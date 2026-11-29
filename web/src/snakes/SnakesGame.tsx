@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 19701)
+Total output lines: 1012
+
 import { reportGame } from "../lib/report";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RoomClient, deviceToken, randomPasscode, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
@@ -405,257 +408,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     return () => { live = false; ro?.disconnect(); window.clearTimeout(timer); canvas.removeEventListener("webglcontextlost", lost); built?.dispose(); sceneRef.current = null; };
   }, [sub, !!table, useGL]);
   useEffect(() => { sceneRef.current?.setLook(look); dirty.current = true; }, [look]);
-  useEffect(() => { if (!animating) settle(); }, [useGL]);
-
-  /* Paint the board picture, the base (shadow, edges, leaves) and size the token and effect layers whenever the fit or the wood changes. */
-  useEffect(() => {
-    if (!geo || sub !== "table") return;
-    const board = boardRef.current, base = baseRef.current, pieces = piecesRef.current, fx = fxRef.current;
-    if (!board || !base || !pieces || !fx) return;
-    const paint = () => {
-      const dpr = Math.min(2.5, window.devicePixelRatio || 1), pd = Math.min(2, dpr);
-      const t0 = performance.now();
-      const bdpr = Math.min(2400, Math.round(geo.B * dpr * (geo.A ? 1.3 : 1))) / W;
-      paintBoard(board, bdpr, look, { numbers: false });
-      if (numRef.current) paintNumberLayer(numRef.current, bdpr, look);
-      if (DEBUG) (window as unknown as { __slPaints?: number[] }).__slPaints = [...((window as unknown as { __slPaints?: number[] }).__slPaints ?? []), Math.round(performance.now() - t0)];
-      for (const c of [base, pieces]) { c.width = Math.round(geo.sw * pd); c.height = Math.round(geo.sh * pd); }
-      const bg = base.getContext("2d")!; bg.setTransform(pd, 0, 0, pd, 0, 0);
-      paintBase(bg, (x, y, z) => project(geo, x, y, z), look);
-      fx.width = fx.height = Math.round(Math.min(lowPower() ? 900 : 1600, geo.B * pd));
-      dirty.current = true;
-    };
-    paint();
-    let live = true;
-    // repaint once the number font has arrived (only if it was still loading)
-    if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => { if (live) paint(); }).catch(() => undefined);
-    return () => { live = false; };
-  }, [geo, look, sub]);
-
-  /* Each frame (only when something moved): tokens upright at their projected spots, back to front; snake effects on their own layer. */
-  /** The sparkles and landing ring still showing (ages 0..1); keeps the board redrawing while any are alive. */
-  const frozenFx = useRef<ReturnType<typeof liveEffects> | null>(null);
-  const liveEffects = (): { sparks: { x: number; y: number; h: number; age: number }[]; burst?: { x: number; y: number; k: number } } => {
-    if (frozenFx.current) return frozenFx.current;
-    const now = performance.now(), e = effects.current;
-    e.sparks = e.sparks.filter(k => now - k.born < SPARK_MS);
-    if (e.burst && now - e.burst.born > BURST_MS) e.burst = null;
-    if (e.sparks.length || e.burst) dirty.current = true;
-    return {
-      sparks: e.sparks.slice(-48).map(k => ({ x: k.x, y: k.y, h: k.h, age: (now - k.born) / SPARK_MS })),
-      burst: e.burst ? { x: e.burst.x, y: e.burst.y, k: (now - e.burst.born) / BURST_MS } : undefined,
-    };
-  };
-  const boxes = useRef<{ seat: number; x0: number; y0: number; x1: number; y1: number }[]>([]);
-  const glGaps = useRef<number[]>([]);
-  useEffect(() => {
-    if (sub !== "table") return;
-    let raf = 0, lastSnakes = 0, snakesBusy = true, paintMs = 6, lastRaf = 0, frameEma = 16, backoff = 0, drewLast = false, slowChecks = 0;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    // the snakes slither at about 30 fps (20 on slower phones); if painting them is slow on this device, less often, so
-    // they never take more than about a quarter of the time and the rest of the page stays smooth
-    // and if the page's own frame rate sags while they slither (the cost of turning the layer into pixels, which the
-    // paint timer cannot see), back off further until it recovers
-    const baseGap = lowPower() ? 66 : 33, snakeGap = () => Math.max(baseGap, paintMs * 4, backoff);
-    const frame = () => {
-      raf = requestAnimationFrame(frame);
-      const sc = sceneRef.current, now = performance.now();
-      const tick = lastRaf ? now - lastRaf : 16;
-      if (lastRaf) frameEma = frameEma * .9 + Math.min(250, tick) * .1;
-      lastRaf = now;
-      // the 3D board's slow-device watchdog: it measures how long the frame after a draw took to come (the real cost of
-      // drawing), not the time between draws, which the snakes' own redraw throttle sets on purpose
-      const sc0 = sceneRef.current;
-      // (it waits 3 s after the board first shows, so start-up work never counts, and needs two slow checks in a row)
-      if (sc0 && drewLast && tick < 1500 && !document.hidden && now - glShownAt.current > 3000 && !(DEBUG && /[?&]keep3d\b/.test(location.search))) {
-        glGaps.current.push(tick);
-        if (glGaps.current.length >= 24) {
-          const med = [...glGaps.current].sort((a, b) => a - b)[12]; glGaps.current = [];
-          if (DEBUG) { const w = window as unknown as { __slGlMeds?: number[] }; w.__slGlMeds = [...(w.__slGlMeds ?? []), Math.round(med)]; }
-          // a slow device loses its shadows; the 3D board (and its 3D tokens) is never swapped for the flat one
-          slowChecks = med > 42 ? slowChecks + 1 : 0;
-          if (slowChecks >= 2) { sc0.degrade(); slowChecks = 0; }
-        }
-      }
-      drewLast = false;
-      if (frameEma > 26) backoff = Math.min(300, Math.max(baseGap, backoff) * 1.04 + 1); else if (frameEma < 19) backoff = Math.max(0, backoff * .97 - .5);
-      // the snakes keep slithering while the page is visible (not with reduced motion); heads keep turning until done
-      const motion = !reduce.matches && !document.hidden, swallowing = !!overlay.current.mouth || !!overlay.current.bulge;
-      // during a swallow the snake redraws every frame (it is brief, and its head must turn and strike smoothly)
-      const snakesDue = swallowing || ((motion || snakesBusy) && now - lastSnakes >= snakeGap());
-      const tokens = () => { const t = tableRef.current; return t ? t.order.map(s => t.pos[s] ?? 0) : []; };
-      if (sc) {
-        const t = tableRef.current;
-        const sceneChanged = dirty.current;                              // tokens or effects moved (not just the snakes' own redraw)
-        if (snakesDue) dirty.current = true;
-        if (!dirty.current) return;                                     // draw only when something changed (saves battery)
-        dirty.current = false;
-        if (!t) return;
-        // the watchdog judges the 3D board by frames where the board itself changed; if the snakes' redraw is what costs
-        // time, they simply redraw less often (the back-off above) rather than the 3D board being switched off
-        drewLast = sceneChanged;
-        const fx3 = liveEffects();
-        const fT0 = performance.now();
-        snakesBusy = sc.frame(pieces3D(t), { ...overlay.current, ...fx3, tokens: tokens(), motion }, snakesDue);
-        if (DEBUG) { const w = window as unknown as { __slFrameMs?: number[] }; (w.__slFrameMs ??= []).push(Math.round((performance.now() - fT0) * 10) / 10); if (w.__slFrameMs.length > 400) w.__slFrameMs.shift(); }
-        if (snakesDue) { lastSnakes = now; if (DEBUG) (window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames = ((window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames ?? 0) + 1; }
-        return;
-      }
-      const v = geoRef.current, pc = piecesRef.current, fx = fxRef.current;
-      if (!v || !pc || !fx || !pc.width) return;
-      // the lighter board: the snake layer repaints on its own clock, the tokens only when something moved
-      if (snakesDue && fx.width) {
-        const art = snakeArt.current ?? (snakeArt.current = new SnakeArt(lowPower() ? 2 : 2.6));
-        const f = fx.getContext("2d")!; f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fx.width, fx.height);
-        const fs = fx.width / W; f.setTransform(fs, 0, 0, fs, 0, 0);
-        snakesBusy = art.paint(f, now, overlay.current, tokens(), motion); lastSnakes = now;
-        paintMs = paintMs * .8 + (performance.now() - now) * .2;
-        if (DEBUG) (window as unknown as { __slSnakePaintMs?: number }).__slSnakePaintMs = paintMs;
-        if (DEBUG) (window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames = ((window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames ?? 0) + 1;
-      }
-      if (!dirty.current) return;
-      dirty.current = false;
-      const t = tableRef.current, pd = pc.width / v.sw;
-      const g = pc.getContext("2d")!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pc.width, pc.height); g.setTransform(pd, 0, 0, pd, 0, 0);
-      if (!t) return;
-      const turn = rollingRef.current ?? (t.phase === "playing" ? t.turn : -1), out: typeof boxes.current = [];
-      const items = t.order.map(s => ({ s, p: disp.current[s] })).filter((i): i is { s: number; p: Disp } => !!i.p).sort((a, b) => a.p.y - b.p.y || a.p.x - b.p.x);
-      for (const { s, p } of items) {
-        const q = project(v, p.x, p.y), sc = p.s ?? 1;
-        paintPiece(g, q.x, q.y, q.u, squash(v, p.x, p.y), COLORS[s], pieceImage(t.pieces[s], () => { dirty.current = true; }), s === turn, sc, p.h ?? 0, p.sway ?? 0);
-        const h = PIECE_H * q.u * sc, w = h * (100 / 120), top = q.y - (p.h ?? 0) * q.u;
-        if (sc > .05) out.push({ seat: s, x0: q.x - w * .34, x1: q.x + w * .34, y0: top - h * .84, y1: q.y });
-      }
-      boxes.current = out;
-      // gold sparkles and the landing ring
-      const fx2 = liveEffects();
-      if (fx2.burst) { const q = project(v, fx2.burst.x, fx2.burst.y), k = fx2.burst.k, r = (12 + k * 30) * q.u; g.strokeStyle = `rgba(255,217,122,${((1 - k) * .9).toFixed(3)})`; g.lineWidth = 3 * q.u * (1 - k * .6); g.beginPath(); g.ellipse(q.x, q.y, r, r * squash(v, fx2.burst.x, fx2.burst.y), 0, 0, Math.PI * 2); g.stroke(); }
-      for (const k of fx2.sparks) {
-        const q = project(v, k.x, k.y), life = 1 - k.age, r = (3 + 4 * Math.sin(Math.min(1, k.age * 3) * Math.PI / 2)) * life * q.u, y = q.y - (k.h + 18 + k.age * 34) * q.u;
-        const gr = g.createRadialGradient(q.x, y, 0, q.x, y, r * 2.2); gr.addColorStop(0, `rgba(255,255,235,${life})`); gr.addColorStop(.3, `rgba(255,222,130,${life * .9})`); gr.addColorStop(1, "rgba(255,190,60,0)");
-        g.fillStyle = gr; g.fillRect(q.x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4);
-      }
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [sub, !!table, glState]);
-  useEffect(() => {
-    if (!DEBUG) return;
-    (window as unknown as { __slPerf?: () => unknown }).__slPerf = () => sceneRef.current?.perf();
-    (window as unknown as { __slForce?: () => void }).__slForce = () => { dirty.current = true; };
-    (window as unknown as { __slOverlay?: (o: typeof overlay.current) => void }).__slOverlay = (o) => { overlay.current = o; dirty.current = true; };
-    (window as unknown as { __slPieces?: (ids: PieceId[]) => void }).__slPieces = (ids) => setLocalPieces(ids);
-    /* a still of the ladder climb (token part-way up ladder a -> b, leaning and swaying, sparkles behind), for photos */
-    (window as unknown as { __slClimbStill?: (a: number, b: number, k: number) => void }).__slClimbStill = (a, b, k) => {
-      const t = tableRef.current; if (!t) return;
-      const p1 = center(a), p2 = center(b), dir = Math.atan2(p2.y - p1.y, p2.x - p1.x), at = (f: number) => ({ x: p1.x + (p2.x - p1.x) * f, y: p1.y + (p2.y - p1.y) * f });
-      disp.current[t.order[0]] = { ...at(k), h: 5, lean: .32, sway: .18, dir };
-      frozenFx.current = { sparks: [.08, .16, .24, .32].flatMap((d, i) => [0, 1, 2].map(j => ({ ...at(Math.max(0, k - d)), x: at(Math.max(0, k - d)).x + (j - 1) * 9, h: 4 + j * 5, age: .15 + i * .2 }))), burst: { ...center(b), k: .35 } };
-      dirty.current = true;
-    };
-    /* a still of the swallow (the snake on `head` facing `facingDeg` degrees, jaws `open` 0..1, a token at its mouth),
-       for photos; any other overlay call (or __slOverlay({})) ends it */
-    (window as unknown as { __slSwallowStill?: (head: number, facingDeg: number, open?: number) => void }).__slSwallowStill = (head, facingDeg, open = 1) => {
-      const t = tableRef.current; if (!t) return;
-      const facing = (facingDeg * Math.PI) / 180, hc = center(head);
-      overlay.current = { mouth: { head, open, facing, lunge: .55, tongue: .75, still: true } };
-      disp.current[t.order[0]] = { x: hc.x + Math.cos(facing) * S * .78, y: hc.y + Math.sin(facing) * S * .78, s: .8 };   // the token just in front of the open jaws
-      dirty.current = true;
-    };
-    /* tests: the snake heads' angles, and moving the tokens in the practice game itself (one square per seat) */
-    (window as unknown as { __slSnakes?: () => unknown }).__slSnakes = () => sceneRef.current?.snakeState() ?? snakeArt.current?.state() ?? null;
-    (window as unknown as { __slSetPos?: (sq: number[]) => void }).__slSetPos = (sq) => {
-      setLocal(g => (g ? { ...g, pos: Object.fromEntries(g.order.map((s, i) => [s, sq[i] ?? g.pos[s]])), last: null } : g));
-      animatedN.current = null; window.setTimeout(settle, 30);
-    };
-    /* place the tokens on given squares (one per seat, 0 = waiting), as a test of where they stand */
-    (window as unknown as { __slPlace?: (sq: number[]) => void }).__slPlace = (sq) => {
-      const t = tableRef.current; if (!t) return;
-      const fake = { ...t, pos: Object.fromEntries(t.order.map((s, i) => [s, sq[i] ?? 0])) };
-      for (const s of t.order) disp.current[s] = restPoint(fake, s) ?? { ...OFF };
-      dirty.current = true;
-    };
-  });
-  /* Test hook (only with ?debug in the address): where tokens and square numbers are on screen, to check none is hidden. */
-  useEffect(() => {
-    if (!DEBUG) return;
-    const w = window as unknown as { __slDebug?: () => unknown };
-    w.__slDebug = () => {
-      const sc = sceneRef.current, st0 = stageRef.current;
-      if (sc && st0 && (window as unknown as { __slPerfOnly?: boolean }).__slPerfOnly) return null;
-      if (sc && st0) {
-        const r = st0.getBoundingClientRect(), d = sc.debug(), off = <T extends { x0: number; x1: number; y0: number; y1: number }>(b: T) => ({ ...b, x0: b.x0 + r.left, x1: b.x1 + r.left, y0: b.y0 + r.top, y1: b.y1 + r.top });
-        const pr = off(d.projRect);
-        return { mode: "webgl", layout: layoutIssues(), A: d.elevation, numbers: d.numbers.map(off), tokens: d.tokens.map(off), topSquare: d.topSquare, bottomSquare: d.bottomSquare, fontTop: d.fontTop, fontBottom: d.fontBottom, projRect: pr, planeRect: pr, stage: { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom } };
-      }
-      const v = geoRef.current, st = stageRef.current; if (!v || !st) return null;
-      const r = st.getBoundingClientRect(), m = document.createElement("canvas").getContext("2d")!; m.font = NUM_FONT;
-      const numbers = Array.from({ length: 100 }, (_, i) => {
-        const n = i + 1, a = numberAt(n), tw = m.measureText(String(n)).width;
-        const c = [[a.x, a.y - 15], [a.x + tw, a.y - 15], [a.x, a.y + 1], [a.x + tw, a.y + 1]].map(([x, y]) => project(v, x, y));
-        return { n, x0: r.left + Math.min(...c.map(p => p.x)), x1: r.left + Math.max(...c.map(p => p.x)), y0: r.top + Math.min(...c.map(p => p.y)), y1: r.top + Math.max(...c.map(p => p.y)) };
-      });
-      const sq = (n: number) => { const c = center(n), a = project(v, c.x - 30, c.y - 30), b = project(v, c.x + 30, c.y + 30); return { w: b.x - a.x, h: b.y - a.y }; };
-      const plane = st.querySelector(".sl-plane")!.getBoundingClientRect(), corners = [[0, 0], [W, 0], [0, W], [W, W]].map(([x, y]) => project(v, x, y));
-      return {
-        A: v.A, B: v.B, numbers, tokens: boxes.current.map(b => ({ ...b, x0: b.x0 + r.left, x1: b.x1 + r.left, y0: b.y0 + r.top, y1: b.y1 + r.top })),
-        topSquare: sq(95), bottomSquare: sq(5), fontTop: project(v, W / 2, 30).u * 21, fontBottom: project(v, W / 2, W - 30).u * 21,
-        planeRect: { x0: plane.left, x1: plane.right, y0: plane.top, y1: plane.bottom },
-        projRect: { x0: r.left + Math.min(...corners.map(p => p.x)), x1: r.left + Math.max(...corners.map(p => p.x)), y0: r.top + Math.min(...corners.map(p => p.y)), y1: r.top + Math.max(...corners.map(p => p.y)) },
-        stage: { x0: r.left, x1: r.right, y0: r.top, y1: r.bottom },
-      };
-    };
-  });
-
-  /** Moves a token along a path over `ms`, with an optional hop and a size change. */
-  const follow = (seat: number, pts: Pt[], ms: number, hop = 0, s0 = 1, s1 = 1) => new Promise<void>(res => {
-    const seg = [0];
-    for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-    const total = seg[seg.length - 1] || 1, dur = Math.max(1, ms * pace), t0 = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, d = e * total;
-      let i = 1; while (i < seg.length - 1 && seg[i] < d) i++;
-      const k = (d - seg[i - 1]) / ((seg[i] - seg[i - 1]) || 1);
-      disp.current[seat] = { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k, h: Math.sin(t * Math.PI) * hop, s: s0 + (s1 - s0) * t };
-      dirty.current = true;
-      if (t < 1) requestAnimationFrame(step); else res();
-    };
-    requestAnimationFrame(step);
-  });
-  /** Runs `f(t)` for every frame over `ms` (t from 0 to 1). */
-  const tween = (ms: number, f: (t: number) => void) => new Promise<void>(res => {
-    const dur = Math.max(1, ms * pace), t0 = performance.now();
-    const step = (now: number) => { const t = Math.min(1, (now - t0) / dur); f(t); dirty.current = true; if (t < 1) requestAnimationFrame(step); else res(); };
-    requestAnimationFrame(step);
-  });
-
-  /** One step from square to square in the token's own gait (same time for every token). */
-  const walk = (seat: number, from: Pt, to: Pt, ms: number, gait: Gait, n: number, extra?: (t: number, d: Disp) => void) => {
-    const dir = Math.atan2(to.y - from.y, to.x - from.x);
-    return tween(ms, t => {
-      const p = stepPose(gait, t, n);
-      const d: Disp = { x: from.x + (to.x - from.x) * p.k, y: from.y + (to.y - from.y) * p.k, h: p.h, s: p.s, sway: p.sway, lean: p.lean, dir };
-      extra?.(t, d);
-      disp.current[seat] = d;
-    });
-  };
-  /** A snake whose head is on or right next to square n (not counting a snake the token is about to land on). */
-  const snakeBeside = (n: number, landing: number) => {
-    const c = center(n);
-    for (const h of Object.keys(SNAKES).map(Number)) {
-      if (h === landing) continue;
-      const hc = center(h), d = Math.hypot(hc.x - c.x, hc.y - c.y);
-      if (h === n || d <= S * 1.05) return h;
-    }
-    return null;
-  };
-
-  /* Rolls the player's own die, next to their name (the same throw as Ludo): it hops up spinning, the face flicking
-     through numbers as it tumbles, then lands with a little squash on `value`. The value always comes from the game
-     (engine or server); this only shows it. Same length as before, so online rooms stay in step. */
-  const throwDie = (seat: number, value: number) => new Promise<void>((resolve) => {
-    const el = dieEls.current[seat], face = el?.querySelector(".sl-face") as HTMLElement | null;
-    const dur = reduced ? 250 : TIMING.die;
+  useEffect(() => { if (!animating) settle(); }, [use…4701 tokens truncated…? 250 : TIMING.die;
     sfx.dice(dur);
     if (!el || !face) { window.setTimeout(resolve, dur); return; }
     const size = el.clientWidth || 44, dir = Math.random() < .5 ? -1 : 1;
@@ -895,7 +648,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         players={seatsWith.map(p => ({ key: p.seat, name: p.seat === view.you ? label("You") : p.name + (!p.connected ? " · offline" : ""), piece: p.piece ?? DEFAULT_PIECES[p.seat], color: COLORS[p.seat], editable: p.seat === view.you }))}
         active={view.you} onActive={() => undefined} onPick={(_, id) => { keep(PIECE_KEY, id); send({ t: "piece", id }); }}
         note="Pick your token — each player's is different." /> : undefined}
-    </WaitingRoom><RoomTextChat enabled={!!view.roomChat?.enabled} game="Snakes & Ladders" mySeat={view.you} messages={view.roomChat?.messages} maxLength={view.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
+    </WaitingRoom><RoomTextChat enabled={!!view.roomChat?.enabled} room game="Snakes & Ladders" mySeat={view.you} messages={view.roomChat?.messages} maxLength={view.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
   }
 
   /* table */
@@ -1008,5 +761,5 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       <div className="sl-chat-phrases">{CHAT_PHRASES.map((p, i) => <button key={p} disabled={chatGap} onClick={() => sendChat("p", i)}>{p}</button>)}</div>
       <div className="sl-chat-emojis">{CHAT_EMOJIS.map((e, i) => <button key={e} disabled={chatGap} onClick={() => sendChat("e", i)} aria-label={`Send ${e}`}>{e}</button>)}</div>
     </div>}
-  </section><RoomTextChat enabled={online && !!view?.roomChat?.enabled} game="Snakes & Ladders" mySeat={view?.you ?? -1} messages={view?.roomChat?.messages} maxLength={view?.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
+  </section><RoomTextChat enabled={online && !!view?.roomChat?.enabled} room={online} game="Snakes & Ladders" mySeat={view?.you ?? -1} messages={view?.roomChat?.messages} maxLength={view?.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
 }

@@ -688,7 +688,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       blocked={!inLobby ? <button className="gold-button rs-wide" onClick={() => setSub("table")}>Return to the board →</button> : undefined}
       msg={roomMsg} onMsg={setRoomMsg} onLeave={leaveRoom}
       note={inLobby ? (view.quick ? "Quick Ludo: 2 tokens each. " : "Classic Ludo: 4 tokens each. ") + "Colours are given when the game starts; two players sit on opposite corners. The host can fill empty seats with computer players." : "If you leave, the game plays for you. You can rejoin from this device with the same code and passcode."} />
-      <RoomTextChat enabled={!!view.roomChat?.enabled} game="Ludo" mySeat={view.you} messages={view.roomChat?.messages} maxLength={view.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} />
+      <RoomTextChat enabled={!!view.roomChat?.enabled} room game="Ludo" mySeat={view.you} messages={view.roomChat?.messages} maxLength={view.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} />
     </>;
   }
 
@@ -819,5 +819,5 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       <button className="gold-button" onClick={() => setSheet("none")}>Done</button>
     </div>}
     {cele && <Celebration key={cele.id} place={cele.place} color={cele.color} name={label(cele.name)} onDone={() => setCele(c => (c && c.id === cele.id ? null : c))} />}
-  </section><RoomTextChat enabled={online && !!view?.roomChat?.enabled} game="Ludo" mySeat={view?.you ?? -1} messages={view?.roomChat?.messages} maxLength={view?.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
+  </section><RoomTextChat enabled={online && !!view?.roomChat?.enabled} room={online} game="Ludo" mySeat={view?.you ?? -1} messages={view?.roomChat?.messages} maxLength={view?.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
 }

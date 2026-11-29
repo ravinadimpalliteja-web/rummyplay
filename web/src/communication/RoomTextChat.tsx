@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 export type RoomTextMessage = { id: string; seat: number; name: string; text: string; at: number };
 export type RoomTextChatState = { enabled: boolean; scope?: string; maxLength: number; messages: RoomTextMessage[] };
@@ -57,5 +58,7 @@ export default function RoomTextChat({ enabled, game, mySeat, messages = [], max
     dock.enabled = roomChatEnabled;
   }, [roomChatEnabled, game, mySeat, maxLength, messages, notice]);
 
-  return <div ref={host} aria-hidden={!roomChatEnabled} />;
+  /* Ludo and Snakes use a clipped, full-screen game shell. Portal the fixed dock to body so that
+     shell overflow and stacking contexts cannot hide it; the custom element remains shared. */
+  return createPortal(<div ref={host} aria-hidden={!roomChatEnabled} />, document.body);
 }

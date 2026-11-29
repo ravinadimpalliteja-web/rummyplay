@@ -21,9 +21,9 @@ assert.strictEqual(consumeRoomChatLimit(limitedSeat, 1000), true);
 assert.strictEqual(consumeRoomChatLimit(limitedSeat, 1500), false);
 assert.strictEqual(consumeRoomChatLimit(limitedSeat, 2100), true);
 
-function makeRoom(scope = 'private-room') {
+function makeRoom(scope = 'private-room', configure = true, kind = 'ludo') {
   const room = {
-    kind: 'ludo',
+    kind,
     seats: [],
     lastActive: Date.now(),
     view(seat) { return { t: 'state', game: 'ludo', you: seat }; },
@@ -45,7 +45,7 @@ function makeRoom(scope = 'private-room') {
     { name: 'Asha', bot: false, connected: true, ws: first },
     { name: 'Dev', bot: false, connected: true, ws: second },
   ];
-  configureRoomChatView(room, scope);
+  if (configure) configureRoomChatView(room, scope);
   return { room, first, second };
 }
 
@@ -70,4 +70,11 @@ message(publicRoom.first, JSON.stringify({ t: 'room-chat', text: 'not allowed' }
 assert.strictEqual(publicRoom.first.sent.at(-1).t, 'room-chat-error');
 assert.strictEqual(publicRoom.room.roomChatMessages.length, 0);
 
-console.log('room text chat: ok (private-room scope, four-game config, validation, rate limits, room broadcast)');
+for (const game of ['chess', 'ludo', 'snakes', 'ekah']) {
+  const olderRoom = makeRoom('private-room', false, game);
+  message(olderRoom.first, JSON.stringify({ t: 'room-chat', text: 'chat from an older room view' }));
+  assert.strictEqual(olderRoom.first.sent.at(-1).roomChat.enabled, true, `${game} legacy room gets chat enabled`);
+  assert.strictEqual(olderRoom.first.sent.at(-1).roomChat.messages[0].text, 'chat from an older room view', `${game} legacy room broadcasts messages`);
+}
+
+console.log('room text chat: ok (private-room scope, four-game config, legacy rooms, validation, rate limits, room broadcast)');

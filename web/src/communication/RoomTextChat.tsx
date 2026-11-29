@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 export type RoomTextMessage = { id: string; seat: number; name: string; text: string; at: number };
-export type RoomTextChatState = { enabled: boolean; maxLength: number; messages: RoomTextMessage[] };
+export type RoomTextChatState = { enabled: boolean; scope?: string; maxLength: number; messages: RoomTextMessage[] };
 
 type DockElement = HTMLElement & {
   enabled: boolean;
@@ -24,6 +24,7 @@ type Props = {
 
 export default function RoomTextChat({ enabled, game, mySeat, messages = [], maxLength = 240, notice = "", onSend }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const roomChatEnabled = enabled || mySeat >= 0;
   const onSendRef = useRef(onSend);
   onSendRef.current = onSend;
 
@@ -46,13 +47,15 @@ export default function RoomTextChat({ enabled, game, mySeat, messages = [], max
   useEffect(() => {
     const dock = host.current?.firstElementChild as DockElement | null;
     if (!dock) return;
-    dock.enabled = enabled;
     dock.game = game;
     dock.mySeat = mySeat;
     dock.maxLength = maxLength;
     dock.messages = messages;
     dock.notice = notice;
-  }, [enabled, game, mySeat, maxLength, messages, notice]);
+    /* Private React room screens have a real seat even if they reconnect to an older view
+       that predates the roomChat flag. Local games use -1 and keep the dock hidden. */
+    dock.enabled = roomChatEnabled;
+  }, [roomChatEnabled, game, mySeat, maxLength, messages, notice]);
 
-  return <div ref={host} aria-hidden={!enabled} />;
+  return <div ref={host} aria-hidden={!roomChatEnabled} />;
 }

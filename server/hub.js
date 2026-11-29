@@ -199,6 +199,11 @@ const { botSeatForJoin } = require('./room-bots');
 const send = (ws, o) => ws.open && ws.send(JSON.stringify(o));
 function handleRoomChat(ws, room, seat, message) {
   try {
+    // A room can outlive the build that created it while a preview WebSocket is still connected.
+    // Upgrade supported private rooms on first use so their current view and chat action stay in sync.
+    if (room.roomChatScope == null && ROOM_CHAT_CONFIG.enabledGames.includes(room.kind)) {
+      configureRoomChatView(room, 'private-room');
+    }
     const normalized = validateRoomChat(message, room.roomChatScope, room.kind);
     const player = room.seats[seat];
     if (!player || player.bot) throw new Error('Only a room player can send a message');

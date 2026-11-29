@@ -13,6 +13,7 @@ import TokenPicker from "./TokenPicker";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
 import { ClubBar, PlayStart, WaitingRoom } from "../room/RoomScreens";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
+import RoomTextChat, { type RoomTextChatState } from "../communication/RoomTextChat";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
 import { gaitOf, rungPose, stepPose, voiceOf, type Gait } from "./motion";
 import { motionReduced, setMotionReduced } from "../lib/motion";
@@ -78,6 +79,7 @@ type SLView = {
   phase: "lobby" | "playing" | "gameEnd"; seats: SeatInfo[];
   order?: number[]; players?: { seat: number; sq: number }[]; turn?: number; streak?: number;
   last?: LastRoll | null; winner?: number | null; deadline?: number | null; moving?: boolean; finished?: number[];
+  roomChat?: RoomTextChatState;
 };
 /** One shape for the table, whether the game runs here (practice) or on the room server (online). */
 type Table = {
@@ -144,6 +146,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const label = useSeatLabel();
   const [roomCode, setRoomCode] = useState(joinCode ?? ""), [roomPass, setRoomPass] = useState(joinPass ?? "");
   const [roomMsg, setRoomMsg] = useState("");
+  const [roomChatNotice, setRoomChatNotice] = useState("");
   const [animating, setAnimating] = useState(false);
   /** While a roll is being shown, the player who rolled stays highlighted (the game has already moved the turn on). */
   const [rolling, setRolling] = useState<number | null>(null);
@@ -244,6 +247,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
 
   /* ---------- room connection (same server as Spades; its own saved room on this device) ---------- */
   const send = (o: object) => clientRef.current?.send(o);
+  const sendRoomChat = (text: string) => { setRoomChatNotice(""); send({ t: "room-chat", text }); };
   /* A new room starts with the host's own start-rule choice. */
   const ruleSynced = useRef<string | null>(null);
   useEffect(() => {
@@ -264,7 +268,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         if (v.phase !== "lobby" && (was === null || was === "lobby")) { setLocal(null); setSub("table"); }
         else if (v.phase === "lobby" && was === null) setSub("room");
         else if (v.phase === "lobby" && was !== "lobby") setSub("room");
-      } else if (m.t === "chat") {
+      } else if (m.t === "room-chat-error") { setRoomChatNotice(String(m.msg ?? "That message could not be sent.")); }
+      else if (m.t === "chat") {
         const seat = Number(m.seat), text = chatText(String(m.k), Number(m.i));
         if (text) { showBubble(seat, text); if (seat !== tableRef.current?.you) sfx.pop(); }
       } else if (m.t === "err") { setRoomMsg(String(m.msg ?? "Something went wrong.")); onRoomAuthError(m); }
@@ -872,7 +877,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
 
   if (sub === "room" && view) {
     const inLobby = view.phase === "lobby", seatsWith = view.seats.filter(Boolean) as NonNullable<SeatInfo>[];
-    return <WaitingRoom className="sl-mode" game="Snakes & Ladders" onBack={() => setSub("lobby")}
+    return <><WaitingRoom className="sl-mode" game="Snakes & Ladders" onBack={() => setSub("lobby")}
       code={view.code} passcode={view.passcode}
       invite={inviteText("Snakes & Ladders", "snakes", view.code, view.passcode)}
       seats={view.seats} you={view.you} hostSeat={view.hostSeat} isHost={view.host} colors={COLORS}
@@ -890,7 +895,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         players={seatsWith.map(p => ({ key: p.seat, name: p.seat === view.you ? label("You") : p.name + (!p.connected ? " · offline" : ""), piece: p.piece ?? DEFAULT_PIECES[p.seat], color: COLORS[p.seat], editable: p.seat === view.you }))}
         active={view.you} onActive={() => undefined} onPick={(_, id) => { keep(PIECE_KEY, id); send({ t: "piece", id }); }}
         note="Pick your token — each player's is different." /> : undefined}
-    </WaitingRoom>;
+    </WaitingRoom><RoomTextChat enabled={!!view.roomChat?.enabled} game="Snakes & Ladders" mySeat={view.you} messages={view.roomChat?.messages} maxLength={view.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
   }
 
   /* table */
@@ -917,7 +922,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   };
   const mine = table.order.includes(table.you), others = mine ? table.order.filter(s => s !== table.you) : table.order;
   const where = online && view ? `Room ${view.code}` : "You vs Comp";
-  return <section className={`sl-screen table-${tableColour} ${view3d === "flat" ? "flat" : ""}`}>
+  return <><section className={`sl-screen table-${tableColour} ${view3d === "flat" ? "flat" : ""}`}>
     <GameBar game="Snakes & Ladders" where={online && view ? `Room ${view.code}` : "Vs Computer"} onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} dark className="sl-head">
       <IconButton label={sound ? "Turn sound off" : "Turn sound on"} pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></IconButton>
       <IconButton label="Settings" expanded={panel === "settings"} onClick={() => togglePanel("settings")}><GearIcon /></IconButton>
@@ -1003,5 +1008,5 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       <div className="sl-chat-phrases">{CHAT_PHRASES.map((p, i) => <button key={p} disabled={chatGap} onClick={() => sendChat("p", i)}>{p}</button>)}</div>
       <div className="sl-chat-emojis">{CHAT_EMOJIS.map((e, i) => <button key={e} disabled={chatGap} onClick={() => sendChat("e", i)} aria-label={`Send ${e}`}>{e}</button>)}</div>
     </div>}
-  </section>;
+  </section><RoomTextChat enabled={online && !!view?.roomChat?.enabled} game="Snakes & Ladders" mySeat={view?.you ?? -1} messages={view?.roomChat?.messages} maxLength={view?.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
 }

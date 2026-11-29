@@ -422,7 +422,9 @@ html body .club-back{flex:none}
     </section>
   </div>
 
+<ambaro-room-chat id="roomChat"></ambaro-room-chat>
 <script src="/ekah/config.js"></script>
+<script src="/communication/room-chat.js"></script>
 <script src="/rc-room.js"></script>
 <script src="/rc-coach.js"></script>
 <script src="engine.js"></script>
@@ -1031,6 +1033,19 @@ html body .club-back{flex:none}
   const ROOM_KEY = 'rc-room-chess';
   let room = null, roomView = null;
   const RC = window.RCRoom;
+  const roomChat = $('roomChat');
+  function syncRoomChat(v) {
+    roomChat.enabled = !!(v && v.roomChat && v.roomChat.enabled);
+    roomChat.game = 'Chess';
+    roomChat.mySeat = v ? v.you : -1;
+    roomChat.messages = v && v.roomChat ? v.roomChat.messages : [];
+    roomChat.maxLength = v && v.roomChat ? v.roomChat.maxLength : 240;
+    if (!v) roomChat.notice = '';
+  }
+  document.addEventListener('am-room-chat-send', (event) => {
+    const text = event.detail && event.detail.text;
+    if (typeof text === 'string' && room) room.send({ t: 'room-chat', text });
+  });
   function seatName(i) { const s = roomView && roomView.seats[i]; return s ? s.name : 'Your friend'; }
   function mpError(msg, signIn) {
     $('mpErr').innerHTML = esc(msg) + (signIn && RC ? ` <a href="${RC.SIGNIN_URL}">Sign in</a>` : '');
@@ -1045,12 +1060,13 @@ html body .club-back{flex:none}
     room = RC.connect({
       game: 'chess', roomKey: ROOM_KEY, first,
       onState: onRoomState,
+      onMessage: (m) => { if (m.t === 'room-chat-error') roomChat.notice = m.msg || 'That message could not be sent.'; },
       onError: (msg, fatal, auth) => {
         if (fatal) { room = null; if (!$('room').hidden || (game && game.mode === 'online')) { game = null; roomView = null; showSetup(); } mpError(msg, auth); }
         else if (!$('room').hidden) $('rmErr').textContent = msg;
         else { const st = document.querySelector('#panel .status'); if (st) st.textContent = msg; }
       },
-      onGone: () => { room = null; roomView = null; if (game && game.mode === 'online') game = null; showSetup(); },
+      onGone: () => { room = null; roomView = null; syncRoomChat(null); if (game && game.mode === 'online') game = null; showSetup(); },
     });
   }
   async function createRoom() {
@@ -1070,7 +1086,7 @@ html body .club-back{flex:none}
     openRoom({ t: 'join', game: 'chess', code, passcode: pass, token: RC.deviceToken(), name: me.username, auth: me.token });
   }
   function leaveOnline(ask) {
-    const go = () => { if (room) room.leave(); room = null; roomView = null; game = null; showSetup(); };
+    const go = () => { if (room) room.leave(); room = null; roomView = null; syncRoomChat(null); game = null; showSetup(); };
     const running = game && game.mode === 'online' && !isOver();
     if (ask && running && typeof window.rcConfirm === 'function') {
       window.rcConfirm({ title: 'Leave this game?', text: 'If you leave the room, your friend wins after 90 seconds.' }).then((ok) => { if (ok) go(); });
@@ -1081,6 +1097,7 @@ html body .club-back{flex:none}
   }
   function onRoomState(v) {
     roomView = v;
+    syncRoomChat(v);
     if (v.phase === 'lobby') { if (game && game.mode === 'online') game = null; paintRoom(v); return; }
     enterOnline(v);
   }

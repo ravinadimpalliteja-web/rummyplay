@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "enabledGames": ["chess", "ludo", "snakes", "ekah"],
+  "maxMessageLength": 240,
+  "historyLimit": 40,
+  "rateLimit": {
+    "windowMs": 10000,
+    "maxMessages": 8,
+    "minimumIntervalMs": 1100
+  }
+}

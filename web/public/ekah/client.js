@@ -183,6 +183,20 @@
 
   // ---------- game view ----------
   let ctrl = null, view = null, lastSeq = null, lastTop = null, prevHand = new Set(), armed = false, pickFor = null;
+  const roomChat = $('roomChat');
+  function syncRoomChat(room) {
+    const chat = room && room.roomChat;
+    roomChat.enabled = !!(chat && chat.enabled);
+    roomChat.game = 'EKAH';
+    roomChat.mySeat = room ? room.you : -1;
+    roomChat.messages = chat ? chat.messages : [];
+    roomChat.maxLength = chat ? chat.maxLength : 240;
+    if (!room) roomChat.notice = '';
+  }
+  document.addEventListener('am-room-chat-send', (event) => {
+    const text = event.detail && event.detail.text;
+    if (typeof text === 'string' && ctrl && ctrl.online) ctrl.send({ t: 'room-chat', text });
+  });
   let celebrated = null, celebrateTimers = [], winnerPi = null, scoresBefore = null, lastPeekSeq = 0, peekTimer = 0, feltCw = 70;
   let dealing = false, dealUntil = 0, dealTimers = [], lastDir = null;
   /* Milliseconds the table still needs before a computer may move (the deal, or tips on screen). */
@@ -918,7 +932,7 @@
     if (view) store.set('rc-played', '1');      // the main site's "Protect your account" reminder waits for a game
     clearCelebration();
     stopDeal();
-    ctrl = null; view = null; lastSeq = null; lastTop = null; prevHand = new Set(); armed = false; lastDir = null;
+    ctrl = null; view = null; syncRoomChat(null); lastSeq = null; lastTop = null; prevHand = new Set(); armed = false; lastDir = null;
     celebrated = null; winnerPi = null; scoresBefore = null;
     show('home');
     showContinue();
@@ -1074,11 +1088,14 @@
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m && m.t === 'ping') { ws.send('{"t":"pong"}'); return; }   // the room server checking the connection
         if (m.t === 'state') {
+          syncRoomChat(m);
           api.room = m; api.isHost = m.host;
           setTurnClock(m.deadline && m.now ? Date.now() + (m.deadline - m.now) : 0, m.view && m.view.phase === 'play' && m.view.turn === m.view.you);
           store.set(ROOM_KEY, m.code);
           if (m.phase === 'lobby') lobby(m);
           else if (m.view) render(m.view);
+        } else if (m.t === 'room-chat-error') {
+          roomChat.notice = m.msg || 'That message could not be sent.';
         } else if (m.t === 'none') {                  // the saved room is gone
           store.del(ROOM_KEY);
           if (first) ws.send(JSON.stringify(first)); else { live = false; ws.close(); goHome(true); }

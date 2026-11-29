@@ -18,6 +18,7 @@ const { SudokuRoom } = require('./sudoku');
 const { ChessRoom } = require('./chess');
 const { playerFor, AuthError } = require('./auth');
 const { recordGame, quitters } = require('./results');
+const { ROOM_CHAT_CONFIG, validateRoomChat, consumeRoomChatLimit, configureRoomChatView } = require('./communication');
 
 const SPEED = Number(typeof process !== 'undefined' && process.env && process.env.SPEED) || 1;
 const AWAY_DELAY_MS = 3000;       // a player who left / is offline / missed 2 turns in a row is auto-played after this
@@ -196,6 +197,25 @@ class Room {
 
 const { botSeatForJoin } = require('./room-bots');
 const send = (ws, o) => ws.open && ws.send(JSON.stringify(o));
+function handleRoomChat(ws, room, seat, message) {
+  try {
+    const normalized = validateRoomChat(message, room.roomChatScope, room.kind);
+    const player = room.seats[seat];
+    if (!player || player.bot) throw new Error('Only a room player can send a message');
+    if (!consumeRoomChatLimit(player)) throw new Error('Please wait before sending another message.');
+    room.roomChatMessages.push({
+      id: crypto.randomUUID(),
+      seat,
+      name: player.name,
+      text: normalized.text,
+      at: Date.now(),
+    });
+    if (room.roomChatMessages.length > ROOM_CHAT_CONFIG.historyLimit) room.roomChatMessages.shift();
+    room.broadcast();
+  } catch (error) {
+    send(ws, { t: 'room-chat-error', msg: error.message || 'That message could not be sent.' });
+  }
+}
 const gameKind = (m) => (m && (m.game === 'snakes' || m.game === 'ludo' || m.game === 'ekah' || m.game === 'sudoku' || m.game === 'chess') ? m.game : 'spades');
 const GAME_NAME = { spades: 'Spades', snakes: 'Snakes & Ladders', ludo: 'Ludo', ekah: 'EKAH', sudoku: 'Sudoku', chess: 'Chess' };
 const cleanName = (n) => String(n || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
@@ -250,6 +270,7 @@ function handle(ws, m) {
         : kind === 'ekah' ? new EkahRoom(code, String(m.passcode), SPEED)
         : kind === 'sudoku' ? new SudokuRoom(code, String(m.passcode), SPEED)
         : kind === 'chess' ? new ChessRoom(code, String(m.passcode), SPEED) : new Room(code, String(m.passcode));
+      configureRoomChatView(room, 'private-room');
       rooms.set(code, room);
       const who = m._player;
       room.seats[0] = { token: m.token, uid: who ? who.id : null, name: who ? who.username : cleanName(m.name), connected: false, ws: null, missed: 0 };
@@ -282,6 +303,7 @@ function handle(ws, m) {
   if (!c) throw new Error('Join a room first');
   const { room, seat } = c;
   room.lastActive = Date.now();
+  if (m.t === 'room-chat') return handleRoomChat(ws, room, seat, m);
   if (room.kind !== 'spades') {
     const left = room.handle(seat, m);
     if (left) { ws.ctx = null; if (room.dead) rooms.delete(room.code); send(ws, { t: 'left' }); }
@@ -359,4 +381,4 @@ function sweep(now = Date.now()) {
 /** True while anything needs the server to stay awake (open sockets or rooms that still exist). */
 const busy = () => sockets.size > 0 || rooms.size > 0;
 
-module.exports = { rooms, sockets, connected, message, closed, heartbeat, sweep, busy, CONFIG, SPEED, Room };
+module.exports = { rooms, sockets, connected, message, closed, heartbeat, sweep, busy, CONFIG, SPEED, Room, configureRoomChatView };

@@ -21,6 +21,7 @@ import { PlayStart, WaitingRoom } from "../room/RoomScreens";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
+import RoomTextChat, { type RoomTextChatState } from "../communication/RoomTextChat";
 
 
 const ROOM_KEY = "rc-ludo-room";
@@ -56,6 +57,7 @@ type LView = {
   dice?: number; sixes?: number; moves?: number[]; ranks?: number[]; last?: LudoEvent | null; deadline?: number | null; moving?: boolean;
   quick?: boolean;       // Quick Ludo room (2 tokens each), chosen by the host
   winCounts?: boolean;   // set once someone finishes 1st: whether that 1st place counts toward token unlocks
+  roomChat?: RoomTextChatState;
 };
 type Mode = "practice" | "pass" | "online";
 /** One shape for the table, whether the game runs here (Practice, Pass & play) or on the room server (Room). */
@@ -343,6 +345,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const chooseDice = (v: DiceId) => { setDice(v); keep(DICE_KEY, v); };
   const dieEls = useRef<Record<number, HTMLElement | null>>({});
   const [msg, setMsg] = useState(""), [sheet, setSheet] = useState<"none" | "rules" | "style">("none"), [sound, setSound] = useState(audioOn());
+  const [roomChatNotice, setRoomChatNotice] = useState("");
   const [bubbles, setBubbles] = useState<{ id: number; seat: number; text: string }[]>([]);
   const [, setTick] = useState(0);
 
@@ -381,6 +384,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
 
   /* ---------- room connection (same server as Spades and Snakes & Ladders; its own saved room on this device) ---------- */
   const send = (o: object) => clientRef.current?.send(o);
+  const sendRoomChat = (text: string) => { setRoomChatNotice(""); send({ t: "room-chat", text }); };
   const openRoom = (first: object) => {
     const url = serverUrl();
     if (!url) { setRoomMsg("The room server address is not set up yet, so rooms are not available."); return; }
@@ -393,7 +397,8 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
         const was = lastPhase.current; lastPhase.current = v.phase;
         if (v.phase !== "lobby" && (was === null || was === "lobby")) { setLocal(null); animatedN.current = null; setSub("table"); }
         else if (v.phase === "lobby" && was !== "lobby") setSub("room");
-      } else if (m.t === "react" && m.game === "ludo") {
+      } else if (m.t === "room-chat-error") { setRoomChatNotice(String(m.msg ?? "That message could not be sent.")); }
+      else if (m.t === "react" && m.game === "ludo") {
         const p = PHRASES[Number(m.i)]; if (p) showBubble(Number(m.seat), p);
       } else if (m.t === "err") { setRoomMsg(String(m.msg ?? "Something went wrong.")); onRoomAuthError(m); }
       else if (m.t === "none" || m.t === "left") {
@@ -675,14 +680,16 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
 
   if (sub === "room" && view) {
     const inLobby = view.phase === "lobby";
-    return <WaitingRoom className="ld-mode" game="Ludo" onBack={() => setSub("lobby")}
+    return <><WaitingRoom className="ld-mode" game="Ludo" onBack={() => setSub("lobby")}
       code={view.code} passcode={view.passcode}
       invite={inviteText("Ludo", "ludo", view.code, view.passcode)}
       seats={view.seats} you={view.you} hostSeat={view.hostSeat} isHost={view.host}
       onAddBot={() => send({ t: "addBot" })} onRemoveBot={() => send({ t: "removeBot" })} onStart={() => send({ t: "start" })}
       blocked={!inLobby ? <button className="gold-button rs-wide" onClick={() => setSub("table")}>Return to the board →</button> : undefined}
       msg={roomMsg} onMsg={setRoomMsg} onLeave={leaveRoom}
-      note={inLobby ? (view.quick ? "Quick Ludo: 2 tokens each. " : "Classic Ludo: 4 tokens each. ") + "Colours are given when the game starts; two players sit on opposite corners. The host can fill empty seats with computer players." : "If you leave, the game plays for you. You can rejoin from this device with the same code and passcode."} />;
+      note={inLobby ? (view.quick ? "Quick Ludo: 2 tokens each. " : "Classic Ludo: 4 tokens each. ") + "Colours are given when the game starts; two players sit on opposite corners. The host can fill empty seats with computer players." : "If you leave, the game plays for you. You can rejoin from this device with the same code and passcode."} />
+      <RoomTextChat enabled={!!view.roomChat?.enabled} game="Ludo" mySeat={view.you} messages={view.roomChat?.messages} maxLength={view.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} />
+    </>;
   }
 
   /* ---------- table ---------- */
@@ -731,7 +738,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const hint = t.stage === "gameEnd" ? "Game over"
     : canRoll ? (t.mode === "pass" ? `${turnName}: tap the dice` : t.sixes > 0 ? "Tap the dice to roll again" : "Tap the dice to roll")
     : holdsTurn && t.stage === "move" && !animating ? "Tap a glowing token" : animating ? "Moving…" : `${turnName}'s turn`;
-  return <section className="ld-screen">
+  return <><section className="ld-screen">
     <PieceDefs />
     <GameBar game="Ludo" where={online && view ? `Room ${view.code}` : t.mode === "pass" ? "Pass & Play" : "Practice"} onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
       <IconButton label={sound ? "Sound on" : "Sound off"} pressed={sound} onClick={() => { const v = !sound; setSound(v); try { window.localStorage.setItem("rc-ludo-sound", v ? "on" : "off"); } catch { /* ignore */ } }}><SoundIcon on={sound} /></IconButton>
@@ -812,5 +819,5 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       <button className="gold-button" onClick={() => setSheet("none")}>Done</button>
     </div>}
     {cele && <Celebration key={cele.id} place={cele.place} color={cele.color} name={label(cele.name)} onDone={() => setCele(c => (c && c.id === cele.id ? null : c))} />}
-  </section>;
+  </section><RoomTextChat enabled={online && !!view?.roomChat?.enabled} game="Ludo" mySeat={view?.you ?? -1} messages={view?.roomChat?.messages} maxLength={view?.roomChat?.maxLength} notice={roomChatNotice} onSend={sendRoomChat} /></>;
 }

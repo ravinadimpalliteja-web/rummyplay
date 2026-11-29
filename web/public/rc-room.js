@@ -93,6 +93,7 @@
           if (!joined) { live = false; ws.close(); }
           o.onError && o.onError(m.msg, !joined, !!m.auth);
         } else if (m.t === 'left') { store.del(o.roomKey); }
+        else if (o.onMessage) { o.onMessage(m); }
       };
       ws.onclose = () => {
         if (!live) return;

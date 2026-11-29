@@ -10,6 +10,11 @@
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Rooms" }]
   },
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "ROOMS", "class_name": "Rooms" }]
+    }
+  },
   // The free Workers plan needs SQLite-backed Durable Objects (the rooms themselves stay in memory).
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Rooms"] }],
   "observability": { "enabled": true }

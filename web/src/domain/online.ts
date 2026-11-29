@@ -23,10 +23,11 @@ declare const __ROOM_SERVER_URL__: string;
 export const serverUrl=():string=>{
   const fromEnv=(typeof __ROOM_SERVER_URL__==="string"?__ROOM_SERVER_URL__:"").trim();
   const host=window.location.hostname;
+  const runtime=(window as Window & {RC_ROOM_SERVER_URL?:string}).RC_ROOM_SERVER_URL?.trim()??"";
   const testing=host==="localhost"||host==="127.0.0.1"||host.startsWith("deploy-preview-")||host.includes("--")||host.startsWith("test.");
   let q=testing?new URLSearchParams(window.location.search).get("server"):null;
   try{if(testing){if(q==="off"){window.sessionStorage.removeItem("rc-server");q=null}else if(q)window.sessionStorage.setItem("rc-server",q);else q=window.sessionStorage.getItem("rc-server")}}catch{/* storage off */}
-  const url=(q||fromEnv).trim();
+  const url=(q||runtime||fromEnv).trim();
   return /^wss?:\/\//.test(url)?url:"";
 };
 

@@ -41,3 +41,14 @@
 .rc-timer.on-dark.low b{color:#FFB46B}
 @keyframes rc-timer-pulse{50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.rc-timer.low{animation:none}}
+
+/* One in-game top bar in the app, for every game (Ludo, Snakes, EKAH here; Chess and Sudoku in app-skin.css):
+   44px rounded-square buttons of dark glass with a gold edge and gold icons, pressed down on tap. */
+html.rc-app .rc-bar{min-height:56px;gap:8px}
+html.rc-app .rc-bar-back,html.rc-app .rc-ibtn{width:44px;height:44px;border-radius:14px;background:rgba(0,0,0,.32);border:1.5px solid rgba(255,226,154,.55);color:#FFE29A;box-shadow:0 4px 0 rgba(0,0,0,.3);font-size:22px}
+html.rc-app .rc-ibtn svg{width:22px;height:22px}
+html.rc-app .rc-ibtn[aria-pressed="false"]{color:rgba(255,226,154,.55)}
+html.rc-app .rc-bar-back:active,html.rc-app .rc-ibtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+html.rc-app .rc-bar-brand img{height:36px}
+html.rc-app .rc-bar-name strong{color:#FFE29A;font-size:16px}
+html.rc-app .rc-bar-name small{color:rgba(255,255,255,.72)}

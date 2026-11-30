@@ -10,6 +10,7 @@ import { celebrate, fireworks } from "./confetti";
 import { victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import TokenPicker from "./TokenPicker";
+import "../app/app-lobby.css";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
 import { isNativeApp } from "../lib/native";
 import { ClubBar, PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
@@ -894,6 +895,16 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     rules={<ul><li>Classic: roll a 6 to enter the board. Quick game: any roll enters.</li><li>A 6 rolls again.</li><li>Three 6s in a row cancel the turn.</li><li>Land exactly on 100. Play goes on for 1st, 2nd and 3rd.</li></ul>} />;
   if (sub === "lobby" || (sub === "room" && !view)) return startScreen;
 
+  if (sub === "tokens" && isNativeApp()) return <section className="al-page sl-mode sl-tokens-app">
+    <div className="al-scroll">
+      <GameBar game="Snakes & Ladders" where="Choose your tokens" onBack={() => setSub("lobby")} backLabel="Back to the lobby" dark className="sl-head sl-tok-bar" />
+      <div className="sl-tok-body">
+        <TokenPicker players={localNames.map((n, i) => ({ key: i, name: label(n), piece: localPieces[i], color: COLORS[i], editable: true }))}
+          active={picking} onActive={setPicking} onPick={pickLocal} note="Tap a player, then a token. Each player's token is different." />
+      </div>
+    </div>
+    <div className="al-foot"><button type="button" className="al-play" onClick={startPractice}><span aria-hidden="true">▶</span>START · VS {localNames.length - 1}</button></div>
+  </section>;
   if (sub === "tokens") return <section className="mode-page sl-mode sl-tokens-page">
     <ClubBar game="Snakes & Ladders" onBack={() => setSub("lobby")} />
     <div className="eyebrow">AMBARO · SNAKES &amp; LADDERS</div>

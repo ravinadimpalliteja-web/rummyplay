@@ -23,6 +23,9 @@ export function reportGame(game: string, result: GameResult, info: GameInfo = {}
     list.push(e);
     window.localStorage.setItem(EVENTS_KEY, JSON.stringify(list.slice(-50)));
   } catch { /* storage off */ }
+  // the lobby's stats strip and the win celebration (public/app-mode.js)
+  const w = window as unknown as { rcTally?: (g: string, r: string) => void; rcCelebrate?: (g: string, r: string, info: GameInfo) => void };
+  try { w.rcTally?.(game, result); w.rcCelebrate?.(game, result, info); } catch { /* app-mode.js not loaded */ }
 }
 
 const OUTCOME: Partial<Record<GameResult, "win" | "loss" | "draw">> = { win: "win", daily: "win", lose: "loss", draw: "draw" };

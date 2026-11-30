@@ -35,14 +35,21 @@ window.rcReport = function (game, result, info) {
     if (n(inf.timeMs) && (result === 'win' || result === 'daily')) e.t = n(inf.timeMs);
     list.push(e);
     window.localStorage.setItem(k, JSON.stringify(list.slice(-50)));
-    // running totals per game for the lobby's stats strip: games, wins, and a streak of days played
+  } catch (e) { /* storage off */ }
+  window.rcTally(game, result);
+  window.rcPractice(game, result, info);
+};
+/** Running totals per game for the lobbies' stats strip: games, wins, and a streak of days played (India time).
+    Called by rcReport here and by reportGame (src/lib/report.ts) for Ludo and Snakes. */
+window.rcTally = function (game, result) {
+  try {
+    if (result === 'spend' || result === 'earn') return;
     var sk = 'rc-stats:' + String(game), st = JSON.parse(window.localStorage.getItem(sk) || 'null') || { played: 0, wins: 0, streak: 0, day: 0 };
-    var today = Math.floor((Date.now() + 19800000) / 86400000);   // India time
+    var today = Math.floor((Date.now() + 19800000) / 86400000);
     st.played++; if (result === 'win' || result === 'daily') st.wins++;
     if (st.day !== today) { st.streak = st.day === today - 1 ? st.streak + 1 : 1; st.day = today; }
     window.localStorage.setItem(sk, JSON.stringify(st));
   } catch (e) { /* storage off */ }
-  window.rcPractice(game, result, info);
 };
 /** This device's totals for one game: { played, wins, streak } (streak = days in a row with a game). */
 window.rcStats = function (game) {

@@ -134,7 +134,14 @@
     var m = mirror(); if (!m || !m.pay || !m.pay[result]) return;
     var r = tally(m, String(game), String(result)); if (!r) return;
     var big = (result === 'win' || result === 'daily') && game !== 'words';   // Word Puzzle has its own level-cleared screen
-    setTimeout(function () { if (big) card(game, result, r); else toast(r); }, big ? 1500 : 600);
+    // A game's own celebration (Ludo and Snakes: the Ambari procession, diyas, petals) sets window.rcCelebrateAfter to
+    // when it ends; the card waits for it rather than covering the elephant.
+    var show = function () {
+      var hold = (window.rcCelebrateAfter || 0) - Date.now();
+      if (hold > 0) { setTimeout(show, hold + 350); return; }
+      if (big) card(game, result, r); else toast(r);
+    };
+    setTimeout(show, big ? 1500 : 600);
   };
 
   /* ---------- looks bought with coins ---------- */

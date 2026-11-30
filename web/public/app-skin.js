@@ -138,6 +138,74 @@
   var kicker = function (t, note) { return el('p', 'as-kicker', esc(t) + (note ? ' <span>· ' + esc(note) + '</span>' : '')); };
 
   var KIT = {
+    /* Chess: stats, three mode tiles, Level with what each step means, compact colour and clock switches, a Learn row
+       that says where you are, and a Start button that names the game. */
+    chess: function () {
+      var setup = document.getElementById('setup');
+      if (!setup || setup.querySelector('.as-stats')) return;
+      html.classList.add('as-kit');
+      var modes = setup.querySelector('.modes');
+      setup.insertBefore(stats('chess'), modes);
+      setup.insertBefore(kicker('How do you want to play?'), modes);
+      var short = { ai: ['Computer', 'easy to hard'], local: ['Pass & Play', 'one phone'], multiplayer: ['Friends', 'room code'] };
+      Array.prototype.forEach.call(modes.querySelectorAll('.mode'), function (b) {
+        var t = short[b.dataset.mode]; if (!t) return;
+        var st = b.querySelector('.as-txt strong, b'), sm = b.querySelector('.as-txt span:not(.as-sub), .as-txt small, b + span');
+        if (st) st.textContent = t[0];
+        if (sm) sm.textContent = t[1];
+      });
+      var DESC = { easy: 'beginner', medium: 'club player', hard: 'strong' };
+      Array.prototype.forEach.call(document.querySelectorAll('#levelSeg button'), function (b) {
+        if (!b.querySelector('small')) b.insertAdjacentHTML('beforeend', '<small>' + DESC[b.dataset.v] + '</small>');
+      });
+      var SHORT = { w: '♔ White', b: '♚ Black', r: 'Random', none: 'None', '2+1': '2+1', '5+0': '5 min', '10+0': '10 min' };
+      Array.prototype.forEach.call(document.querySelectorAll('#colorSeg button, #timeSeg button'), function (b) { if (SHORT[b.dataset.v]) b.textContent = SHORT[b.dataset.v]; });
+      var cl = document.querySelector('#timeField > span'); if (cl) cl.textContent = 'Clock';
+      // Learn Chess: one row, continuing where the player is
+      var learn = document.getElementById('learnLink');
+      if (learn) {
+        var done = 0; try { var lp = JSON.parse(localStorage.getItem('rc-learn-chess-progress') || 'null'); if (lp) done = Array.isArray(lp) ? lp.length : (lp.done ? (Array.isArray(lp.done) ? lp.done.length : Object.keys(lp.done).length) : Object.keys(lp).length); } catch (e) { /* none */ }
+        learn.classList.add('as-learnrow');
+        var lt = learn.querySelector('.learn-txt span'); if (lt) lt.textContent = done ? 'Lesson ' + Math.min(done + 1, 52) + ' of 52 · continue' : '52 classes · first 3 free';
+        setup.insertBefore(learn, document.getElementById('startBtn'));
+      }
+      // the Start button names the game
+      var start = document.getElementById('startBtn');
+      var label = function () {
+        var mode = (setup.querySelector('.mode[aria-pressed="true"]') || {}).dataset || {};
+        if (mode.mode !== 'ai') { start.textContent = mode.mode === 'local' ? 'START · PASS & PLAY' : 'START GAME'; return; }
+        var lv = setup.querySelector('#levelSeg [aria-pressed="true"]'), co = setup.querySelector('#colorSeg [aria-pressed="true"]');
+        var c = co ? co.dataset.v : 'w';
+        start.textContent = 'PLAY ' + (c === 'b' ? 'BLACK' : c === 'r' ? 'RANDOM' : 'WHITE') + ' · ' + (lv ? lv.dataset.v.toUpperCase() : 'MEDIUM');
+      };
+      label(); setup.addEventListener('click', function () { setTimeout(label, 0); });
+    },
+    /* Sudoku: Today's puzzle as one bright row, Race with friends and Learn as rows, levels as tiles. */
+    sudoku: function () {
+      var setup = document.getElementById('setup');
+      if (!setup || setup.querySelector('.as-sudoku')) return;
+      html.classList.add('as-kit');
+      setup.classList.add('as-sudoku');
+      var hero = setup.querySelector('.as-hero'), st = document.getElementById('stats');
+      if (st && hero) hero.parentNode.insertBefore(st, hero.nextSibling);          // its own stats strip, at the top
+      // Race with friends: one row that opens the race panel in a sheet
+      var race = document.getElementById('raceCard');
+      if (race) {
+        var sh = sheet('Race with friends');
+        sh.body.appendChild(race);
+        var r = row('⚡', 'Race with friends', function () { race.hidden = false; sh.open(); });
+        r.set('Same puzzle for everyone · fastest wins');
+        var lv = document.getElementById('levels');
+        lv.parentNode.insertBefore(r.el, lv.nextSibling);
+        if (document.getElementById('backToRace') && !document.getElementById('backToRace').hidden) r.set('You are in a race · tap to return');
+      }
+      var learn = document.getElementById('learnLink');
+      if (learn) learn.classList.add('as-learnrow');
+      var ey = setup.querySelectorAll('.eyebrow'); if (ey[1]) ey[1].textContent = 'Choose a level';
+      // a short Play button leaves room for the date (the page's own script may change its text; keep it short)
+      var go = document.getElementById('dailyGo');
+      if (go) { var fix = function () { if (/today/i.test(go.textContent)) go.textContent = 'Play'; else if (/again|replay/i.test(go.textContent)) go.textContent = 'Replay'; }; fix(); new MutationObserver(fix).observe(go, { childList: true, characterData: true, subtree: true }); }
+    },
     /* EKAH: stats, mode tiles (+ How to play), Computers / Score / Level on screen, More options (house rules, name),
        Table and Cards previews, Start at the bottom. */
     ekah: function () {

@@ -3,7 +3,7 @@
    "Continue your game" card when there is one, "How do you want to play?" mode cards (vs Computer, Pass & Play when the
    game has it, With Friends), that mode's own options, the game's extra options (token sets, dice, start rule…) and a
    big PLAY button at the bottom. Nothing the game offers is removed: the same controls, laid out like an app. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GameArtDefs } from "../home/GameArt";
 import { CPU_LEVELS, RoomAccountLine, type StartProps } from "../room/RoomScreens";
 import { bgVars, useBg } from "./theme";
@@ -36,17 +36,20 @@ export default function AppLobby(p: StartProps) {
   });
   const setMode = (m: Mode) => { setModeState(m); try { window.localStorage.setItem(MODE_KEY(p.game), m); } catch { /* storage off */ } };
   const [rules, setRules] = useState(false);
+  const [look, setLook] = useState<string | null>(null);      // which Look preview was tapped (opens the sheet there)
+  useEffect(() => { if (look) requestAnimationFrame(() => document.getElementById(`look-${look}`)?.scrollIntoView({ block: "start" })); }, [look]);
   const bg = useBg();
 
+  // the three ways to play, as tiles in one row
   const card = (m: Mode, icon: keyof typeof I, title: string, sub: string) =>
-    <button type="button" role="radio" aria-checked={mode === m} className={`al-mode${mode === m ? " on" : ""}`} onClick={() => setMode(m)}>
-      <span className="al-mode-ico"><Ico d={icon} /></span>
-      <span className="al-mode-txt"><strong>{title}</strong><small>{sub}</small></span>
-      <span className="al-check" aria-hidden="true">{mode === m ? "✓" : ""}</span>
+    <button type="button" role="radio" aria-checked={mode === m} className={`al-tile${mode === m ? " on" : ""}`} onClick={() => setMode(m)}>
+      <span className="al-tile-ico"><Ico d={icon} size={22} /></span>
+      <strong>{title}</strong><small>{sub}</small>
     </button>;
 
-  const play = mode === "computer" ? { label: p.vsComputer.playLabel?.replace(/\s*→$/, "") ?? "START GAME", go: p.vsComputer.onPlay, busy: false }
-    : mode === "pass" ? { label: "START GAME", go: p.passStart!, busy: false }
+  const n = p.vsComputer.count;
+  const play = mode === "computer" ? { label: p.vsComputer.playLabel?.replace(/\s*→$/, "") ?? `START · vs ${n}`, go: p.vsComputer.onPlay, busy: false }
+    : mode === "pass" ? { label: "START · PASS & PLAY", go: p.passStart!, busy: false }
     : { label: f.busy ? "Connecting…" : "CREATE A ROOM", go: f.onCreate, busy: f.busy };
 
   return <section className="al-page" style={bgVars(bg)}>
@@ -61,7 +64,7 @@ export default function AppLobby(p: StartProps) {
           {p.rules && <button type="button" className="al-round" onClick={() => setRules(true)} aria-label="How to play" aria-haspopup="dialog"><Ico d="help" size={22} /></button>}
         </div>
         <div className="al-hero-title">
-          <h1>{p.game}</h1>
+          <h1 className={p.game.length > 10 ? "al-long" : undefined}>{p.game}</h1>
           <p>{p.meta ?? p.tagline}</p>
         </div>
       </header>
@@ -69,11 +72,15 @@ export default function AppLobby(p: StartProps) {
       <div className="al-body">
         {p.extra && <div className="al-extra">{p.extra}</div>}
 
+        {p.variant && <div className="al-seg al-variant" role="radiogroup" aria-label={p.variant.label}>
+          {p.variant.options.map(o => <button key={o.id} type="button" role="radio" aria-checked={p.variant!.value === o.id} className={p.variant!.value === o.id ? "on" : ""} onClick={() => p.variant!.onChange(o.id)}>{o.name}{o.sub && <small>{o.sub}</small>}</button>)}
+        </div>}
+
         <p className="al-kicker" id="al-modes">HOW DO YOU WANT TO PLAY?</p>
-        <div className="al-modes" role="radiogroup" aria-labelledby="al-modes">
-          {card("computer", "bot", "vs Computer", "Play anytime · works offline")}
-          {hasPass && card("pass", "phone", "Pass & Play", "One phone, take turns")}
-          {card("friends", "friends", "With Friends", "Create a room or join with a code")}
+        <div className={`al-tiles${hasPass ? "" : " two"}`} role="radiogroup" aria-labelledby="al-modes">
+          {card("computer", "bot", "vs Computer", "works offline")}
+          {hasPass && card("pass", "phone", "Pass & Play", "one phone")}
+          {card("friends", "friends", "Friends", "room code")}
         </div>
 
         {mode === "computer" && <div className="al-box">
@@ -106,7 +113,12 @@ export default function AppLobby(p: StartProps) {
 
         {p.msg && <p className="al-msg" role="alert">{p.msg}</p>}
 
-        {p.after && <>
+        {p.look ? <>
+          <p className="al-kicker">LOOK <span className="al-kicker-note">· tap to change</span></p>
+          <div className="al-looks">{p.look.items.map(it => <button key={it.key} type="button" className="al-look" onClick={() => setLook(it.key)} aria-label={`${it.label}: ${it.value}. Change`}>
+            <span className="al-look-th" aria-hidden="true">{it.thumb}</span><strong>{it.label}</strong><small>{it.value}</small>
+          </button>)}</div>
+        </> : p.after && <>
           <p className="al-kicker">YOUR STYLE &amp; OPTIONS</p>
           <div className="al-after">{p.after}</div>
         </>}
@@ -118,6 +130,14 @@ export default function AppLobby(p: StartProps) {
         <Ico d="play" size={24} />{play.label.toUpperCase()}
       </button>
     </div>
+
+    {look && p.look && <div className="al-sheet-scrim" role="presentation" onClick={() => setLook(null)}>
+      <div className="al-sheet" role="dialog" aria-modal="true" aria-labelledby="al-look-t" onClick={e => e.stopPropagation()}>
+        <div className="al-sheet-head"><h2 id="al-look-t">Look</h2>
+          <button type="button" className="al-round small" onClick={() => setLook(null)} aria-label="Done" autoFocus><Ico d="close" size={20} /></button></div>
+        <div className="al-sheet-body">{p.look.content}</div>
+      </div>
+    </div>}
 
     {rules && p.rules && <div className="al-sheet-scrim" role="presentation" onClick={() => setRules(false)}>
       <div className="al-sheet" role="dialog" aria-modal="true" aria-labelledby="al-rules-t" onClick={e => e.stopPropagation()}>

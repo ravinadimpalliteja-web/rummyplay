@@ -68,7 +68,7 @@ class EkahRoom {
       t: 'state', game: 'ekah', code: this.code, passcode: this.passcode, now: Date.now(), you: seat,
       host: this.hostSeat() === seat,
       phase: g ? 'game' : 'lobby', target: this.target, rules: this.rules,
-      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, bot: !!s.bot, connected: !!s.bot || s.connected, away: g ? this.isAway(i) && !s.bot : false } : null)),
+      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, av: s.av || null, bot: !!s.bot, connected: !!s.bot || s.connected, away: g ? this.isAway(i) && !s.bot : false } : null)),
     };
     if (!g) return base;
     const pi = this.playerOf(seat);

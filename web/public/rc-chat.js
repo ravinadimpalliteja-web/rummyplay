@@ -5,6 +5,11 @@
        parent  element the chat button goes into (the game's top bar)
        send    function (msg) that sends a message to the room server ({t:'say', text|sticker, av})
        mySeat  function () -> this player's seat number (to tell own messages apart)
+       show    optional function (msg) -> true when the game showed it next to the sender's seat (no top pop-up)
+       anchor  optional function (seat) -> the element of that player's seat; the message then appears as a bubble
+               beside it (plain-HTML games), instead of the pop-up at the top
+   Long-press any element marked data-rcc-quick (your own avatar) for your 5 most-used stickers.
+   In the chat sheet, "Mute" next to a player's name hides their messages for the rest of the room.
      chat.receive(m)   pass every {t:'say'} and {t:'sayLog'} message from the server
      chat.setVisible(b) show the chat button only while in a room
      chat.destroy()
@@ -61,14 +66,28 @@
       '.rcc-pop span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
       '@keyframes rcc-pop{from{transform:translate(-50%,-12px) scale(.9);opacity:0}}',
       '@keyframes rcc-bounce{0%{transform:scale(.4)}60%{transform:scale(1.12)}100%{transform:scale(1)}}',
+      '.rcc-seatbub{position:fixed;z-index:2147481500;max-width:min(70vw,260px);padding:6px 11px;border-radius:14px;background:#fffaf0;color:#14251c;font:700 13.5px/1.25 "Baloo 2",system-ui,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.4);pointer-events:none;animation:rcc-pop .22s ease-out;word-break:break-word}',
+      '.rcc-seatbub:after{content:"";position:absolute;left:var(--tail,20px);width:10px;height:10px;margin-left:-5px;background:#fffaf0;transform:rotate(45deg)}',
+      '.rcc-seatbub.down:after{top:-4px}.rcc-seatbub.up:after{bottom:-4px}',
+      '.rcc-seatbub.stk{padding:3px 5px;background:#fffaf0}.rcc-seatbub.stk img{width:70px;height:70px;display:block;animation:rcc-bounce .6s ease-out}',
+      '.rcc-mute{margin-left:8px;border:0;border-radius:99px;padding:0 7px;font:700 10px system-ui,sans-serif;background:rgba(255,255,255,.18);color:inherit;cursor:pointer;vertical-align:1px}',
+      '.rcc-quick{position:fixed;z-index:2147482500;display:flex;gap:4px;padding:6px;border-radius:18px;background:rgba(6,30,22,.95);border:1.5px solid #E9C46A;box-shadow:0 10px 24px rgba(0,0,0,.45);animation:rcc-pop .18s ease-out}',
+      '.rcc-quick button{border:0;background:none;padding:2px;border-radius:12px;cursor:pointer}.rcc-quick button:active{background:rgba(255,255,255,.15)}.rcc-quick img{width:46px;height:46px;display:block}',
       '@media (prefers-reduced-motion:reduce){.rcc-sheet,.rcc-pop,.rcc-pop img{animation:none}}',
     ].join('\n');
     document.head.appendChild(st);
   }
 
+  /* the stickers this player sends most, for the quick tray (long-press your own avatar) */
+  const USE_KEY = 'rc-stk-use';
+  const useCounts = () => { try { return JSON.parse(localStorage.getItem(USE_KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const countUse = (k) => { try { const u = useCounts(); u[k] = (u[k] || 0) + 1; localStorage.setItem(USE_KEY, JSON.stringify(u)); } catch (e) { /* storage off */ } };
+  const favourites = () => { const u = useCounts(); return STICKERS.map((x) => x[0]).sort((a, b) => (u[b] || 0) - (u[a] || 0)).slice(0, 5); };
+
   function mount(o) {
     css();
     const items = [];
+    const muted = new Set();                       // seats this player has muted (this room only)
     let unread = 0, open = false, scrim = null, popTimer = 0, pop = null, lastSticker = 0;
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'rcc-btn'; btn.setAttribute('aria-label', 'Room chat');
@@ -91,13 +110,43 @@
       const b = document.createElement('div'); b.className = 'rcc-bub' + (m.sticker ? ' stk' : '');
       if (m.sticker) { const img = document.createElement('img'); img.src = src(m.sticker); img.alt = LABEL[m.sticker] || 'Sticker'; b.appendChild(img); }
       else {
-        if (!isMe(m)) { const n = document.createElement('small'); n.textContent = m.name || 'Player'; b.appendChild(n); }
+        if (!isMe(m)) {
+          const n = document.createElement('small'); n.textContent = m.name || 'Player';
+          const mu = document.createElement('button'); mu.type = 'button'; mu.className = 'rcc-mute'; mu.textContent = 'Mute';
+          mu.setAttribute('aria-label', 'Mute ' + (m.name || 'this player'));
+          mu.addEventListener('click', () => { muted.add(m.seat); for (let i = items.length - 1; i >= 0; i--) if (items[i].seat === m.seat && !isMe(items[i])) items.splice(i, 1); paintList(); if (err) err.textContent = (m.name || 'Player') + ' is muted for this room.'; });
+          n.appendChild(mu); b.appendChild(n);
+        }
         b.appendChild(document.createTextNode(m.text));
       }
       row.appendChild(b);
       return row;
     }
+    const seatBubbles = {};
+    function atSeat(m) {
+      const host = o.anchor && o.anchor(m.seat);
+      if (!host || !host.getBoundingClientRect) return false;
+      const r = host.getBoundingClientRect();
+      if (!r.width) return false;
+      if (seatBubbles[m.seat]) { seatBubbles[m.seat].el.remove(); clearTimeout(seatBubbles[m.seat].t); }
+      const b = document.createElement('div');
+      b.className = 'rcc-seatbub' + (m.sticker ? ' stk' : '');
+      b.setAttribute('role', 'status');
+      if (m.sticker) { const img = document.createElement('img'); img.src = src(m.sticker); img.alt = (m.name || 'Player') + ': ' + (LABEL[m.sticker] || 'sticker'); b.appendChild(img); }
+      else b.textContent = m.text;
+      document.body.appendChild(b);
+      const below = r.top < window.innerHeight * 0.55;              // seats at the top: bubble hangs below; at the bottom: rises above
+      const bw = b.offsetWidth, bh = b.offsetHeight;
+      const x = Math.max(8, Math.min(window.innerWidth - bw - 8, r.left + r.width / 2 - bw / 2));
+      b.style.left = x + 'px';
+      b.style.top = (below ? r.bottom + 8 : r.top - bh - 8) + 'px';
+      b.classList.add(below ? 'down' : 'up');
+      b.style.setProperty('--tail', Math.max(12, Math.min(bw - 12, r.left + r.width / 2 - x)) + 'px');
+      seatBubbles[m.seat] = { el: b, t: setTimeout(() => { b.remove(); delete seatBubbles[m.seat]; }, m.sticker ? 3000 : 4000) };
+      return true;
+    }
     function popup(m) {
+      if (atSeat(m)) return;
       if (isMe(m)) return;
       if (pop) pop.remove();
       clearTimeout(popTimer);
@@ -134,6 +183,7 @@
         const b = e.target.closest('button'); if (!b) return;
         if (Date.now() - lastSticker < 2000) { err.textContent = 'One sticker every 2 seconds.'; return; }
         lastSticker = Date.now(); err.textContent = '';
+        countUse(b.dataset.k);
         o.send({ t: 'say', sticker: b.dataset.k, av: av() });
       });
       scrim.querySelector('form').addEventListener('submit', (e) => {
@@ -161,11 +211,44 @@
     }
     function add(m, quiet) {
       if (!m || (!m.text && !m.sticker)) return;
+      if (!isMe(m) && muted.has(m.seat)) return;    // muted player: nothing shows
       items.push(m); if (items.length > 60) items.shift();
       if (open) paintList();
       else if (!quiet && !isMe(m)) { unread++; paintBadge(); }
-      if (!quiet) popup(m);
+      if (!quiet && !(o.show && o.show(m))) popup(m);   // the game may show it at the sender's seat instead
     }
+    /* quick stickers: long-press your own avatar (any element marked data-rcc-quick) for your 5 favourites */
+    let pressT = 0, qtray = null;
+    const closeTray = () => { if (qtray) { qtray.remove(); qtray = null; } };
+    const openTray = (host) => {
+      closeTray();
+      const r = host.getBoundingClientRect();
+      qtray = document.createElement('div'); qtray.className = 'rcc-quick'; qtray.setAttribute('role', 'dialog'); qtray.setAttribute('aria-label', 'Quick stickers');
+      qtray.innerHTML = favourites().map((k) => '<button type="button" data-k="' + k + '" aria-label="' + LABEL[k] + '"><img src="' + src(k) + '" alt=""></button>').join('');
+      document.body.appendChild(qtray);
+      const w = qtray.offsetWidth, h = qtray.offsetHeight;
+      qtray.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+      qtray.style.top = (r.top > h + 16 ? r.top - h - 10 : r.bottom + 10) + 'px';
+      qtray.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (Date.now() - lastSticker < 2000) return;
+        lastSticker = Date.now(); countUse(b.dataset.k);
+        o.send({ t: 'say', sticker: b.dataset.k, av: av() }); closeTray();
+      });
+    };
+    const onDown = (e) => {
+      const host = e.target.closest && e.target.closest('[data-rcc-quick]');
+      if (!host || btn.hidden) return;
+      clearTimeout(pressT);
+      pressT = setTimeout(() => { openTray(host); try { navigator.vibrate && navigator.vibrate(20); } catch (x) { /* none */ } }, 480);
+    };
+    const cancel = () => clearTimeout(pressT);
+    const outside = (e) => { if (qtray && !qtray.contains(e.target)) closeTray(); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('pointerup', cancel); document.addEventListener('pointercancel', cancel); document.addEventListener('pointermove', (e) => { if (e.movementX * e.movementX + e.movementY * e.movementY > 64) cancel(); });
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-rcc-quick]') && !btn.hidden) e.preventDefault(); });
+
     return {
       receive(m) {
         if (!m) return;
@@ -174,7 +257,7 @@
         else if (m.t === 'err' && open && err && /slow down/i.test(String(m.msg))) err.textContent = 'Slow down a little.';
       },
       setVisible(v) { btn.hidden = !v; if (!v) { close(); items.length = 0; unread = 0; paintBadge(); } },
-      destroy() { close(); btn.remove(); if (pop) pop.remove(); clearTimeout(popTimer); },
+      destroy() { close(); closeTray(); btn.remove(); if (pop) pop.remove(); clearTimeout(popTimer); document.removeEventListener('pointerdown', onDown); document.removeEventListener('pointerdown', outside, true); },
     };
   }
   window.rcChat = { mount, STICKERS: STICKERS.map((s) => s[0]) };

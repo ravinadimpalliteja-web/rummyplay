@@ -125,7 +125,8 @@
       ws.onopen = () => {
         tries = 0;
         const code = store.get(o.roomKey);
-        ws.send(JSON.stringify(code ? { t: 'hello', game: o.game, code, token: deviceToken() } : o.first));
+        var av = window.rcAvatars ? window.rcAvatars.mine() : undefined;
+        ws.send(JSON.stringify(Object.assign({}, code ? { t: 'hello', game: o.game, code, token: deviceToken() } : o.first, av ? { av: av } : {})));
       };
       ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
@@ -143,7 +144,7 @@
             o.onStatus && o.onStatus('reconnecting');
             roomAuth().then((me) => {
               if (!me || !ws || ws.readyState !== 1) { live = false; try { ws.close(); } catch (x) { /* closed */ } o.onGone && o.onGone(); return; }
-              ws.send(JSON.stringify({ t: 'join', game: o.game, code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token }));
+              ws.send(JSON.stringify({ t: 'join', game: o.game, code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token, av: window.rcAvatars ? window.rcAvatars.mine() : undefined }));
             });
           } else { live = false; ws.close(); o.onGone && o.onGone(); }
         } else if (m.t === 'err') {

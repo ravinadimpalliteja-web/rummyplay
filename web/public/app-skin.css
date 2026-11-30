@@ -207,3 +207,136 @@ html.rc-skin-sudoku #game #pauseBtn svg{fill:currentColor;color:#FFE29A}
 /* Word Puzzle follows the chosen app colour like the other games (it had its own amber room); tiles keep their colours. */
 html.rc-skin-words{--bg1:var(--rx-mid,#0B3B2D);--bg2:var(--rx-dark,#072A20)}
 html.rc-skin-words body{background:radial-gradient(120% 80% at 50% 0%,var(--rx-light,#1B6B50) 0%,var(--rx-mid,#0B3B2D) 45%,var(--rx-dark,#072A20) 100%) fixed !important}
+
+/* ===== Lobby kit (round 2): one screen, like the app lobby of Ludo and Snakes (app-skin.js KIT) ===== */
+html.as-kit .as-gone{display:none !important}
+.as-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.as-stats div{padding:8px 4px;border-radius:14px;background:var(--as-glass,rgba(0,0,0,.24));border:1.5px solid var(--as-line,rgba(233,196,106,.35));text-align:center;font-family:'Baloo 2',sans-serif;line-height:1}
+.as-stats b{display:block;font-size:20px;font-weight:800;color:var(--as-gold,#E9C46A)}
+.as-stats small{display:block;margin-top:3px;font-size:11px;font-weight:700;color:rgba(255,248,234,.8)}
+.as-kicker{margin:6px 2px 0;font:800 12px 'Baloo 2',sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--as-gold,#E9C46A)}
+.as-kicker span{font-weight:600;letter-spacing:0;text-transform:none;opacity:.7}
+.as-row{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;padding:9px 12px;border-radius:14px;border:1.5px solid var(--as-line,rgba(233,196,106,.35));background:rgba(0,0,0,.2);color:var(--as-ivory,#FFF8EA);font:inherit;text-align:left;cursor:pointer}
+.as-row-ico{flex:none;display:flex;width:32px;height:32px;border-radius:10px;align-items:center;justify-content:center;background:rgba(233,196,106,.2);color:var(--as-gold,#E9C46A)}
+.as-row-txt{flex:1;min-width:0;display:grid;line-height:1.15}
+.as-row-txt strong{font:800 15px 'Baloo 2',sans-serif}
+.as-row-txt small{font-size:11.5px;font-weight:600;color:var(--as-gold,#E9C46A);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-row-go{font-size:22px;color:var(--as-gold,#E9C46A)}
+.as-looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.as-look{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px 7px;border-radius:14px;border:1.5px solid var(--as-line,rgba(233,196,106,.35));background:rgba(0,0,0,.24);color:var(--as-ivory,#FFF8EA);font:inherit;cursor:pointer;line-height:1.1;min-width:0}
+.as-look-th{width:100%;height:46px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:4px;background:rgba(0,0,0,.25);font-size:24px}
+.as-look strong{font:800 13px 'Baloo 2',sans-serif}
+.as-look small{font-size:10.5px;font-weight:700;color:var(--as-gold,#E9C46A)}
+.as-cards-th{--cw:20px;display:flex}.as-cards-th .card{margin-left:-8px;box-shadow:none}.as-cards-th .card:first-child{margin-left:0}
+.as-scrim{position:fixed;inset:0;z-index:2147480000;background:rgba(4,12,9,.55);display:flex;align-items:flex-end;justify-content:center}
+.as-scrim[hidden]{display:none}
+.as-sheet{width:min(100%,560px);max-height:82svh;display:flex;flex-direction:column;border-radius:24px 24px 0 0;background:linear-gradient(180deg,var(--rx-light,#1B6B50),var(--rx-dark,#072A20));border-top:2px solid var(--as-gold,#E9C46A);color:#FFF8EA;padding-bottom:env(safe-area-inset-bottom,0px);animation:as-up .22s ease-out}
+@keyframes as-up{from{transform:translateY(30px);opacity:0}}
+.as-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px}
+.as-sheet-head b{font:800 19px 'Baloo 2',sans-serif}
+.as-sheet-body{overflow-y:auto;padding:4px 16px 18px;display:flex;flex-direction:column;gap:10px}
+.as-sheet-body .opt,.as-sheet-body .profile,.as-sheet-body .table-pick{margin:0 !important}
+.as-round.small{width:38px;height:38px}
+/* EKAH: the mode buttons and How to play as three tiles in one row */
+html.as-kit.rc-skin-ekah #home .modes::before{margin-top:2px}
+html.as-kit.rc-skin-ekah #home .tabs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html.as-kit.rc-skin-ekah #home .tabs .as-mode{flex-direction:column;justify-content:center;text-align:center;gap:3px;padding:10px 4px !important;min-height:0 !important;border-radius:16px !important}
+html.as-kit.rc-skin-ekah #home .tabs .as-mode .as-txt{align-items:center}
+html.as-kit.rc-skin-ekah #home .tabs .as-mode .as-txt strong{font-size:14px !important}
+html.as-kit.rc-skin-ekah #home .tabs .as-mode .as-sub{font-size:10.5px !important}
+html.as-kit.rc-skin-ekah #home .tabs .as-check{display:none}
+html.as-kit.rc-skin-ekah #home .tabs .as-howto{border:1.5px solid var(--as-line);background:rgba(0,0,0,.24);color:var(--as-ivory);font:inherit;cursor:pointer;display:flex;align-items:center}
+html.as-kit.rc-skin-ekah #home .tabs .as-howto .as-ico{display:flex;width:38px;height:38px;border-radius:12px;align-items:center;justify-content:center;background:rgba(233,196,106,.2);color:var(--as-gold)}
+html.as-kit.rc-skin-ekah #panelLocal .opt{margin:0 0 6px !important}
+html.as-kit.rc-skin-ekah #home .home-wrap{gap:8px}
+html.as-kit.rc-skin-ekah #home .as-hero{height:clamp(120px,30vw,170px) !important}
+/* EKAH kit: fit one phone screen */
+html.as-kit.rc-skin-ekah #home .as-hero{height:118px !important}
+html.as-kit .as-stats div{padding:5px 4px}
+html.as-kit .as-stats b{font-size:17px}
+html.as-kit.rc-skin-ekah #home .tabs .as-ico,html.as-kit.rc-skin-ekah #home .tabs .as-howto .as-ico{width:32px !important;height:32px !important}
+html.as-kit.rc-skin-ekah #home .tabs .as-mode{padding:7px 4px !important}
+html.as-kit.rc-skin-ekah #home .mode{padding:8px 10px !important}
+html.as-kit.rc-skin-ekah #panelLocal .opt{margin:0 0 4px !important}
+html.as-kit.rc-skin-ekah #panelLocal .opt-label{font-size:11px !important;margin-bottom:3px !important}
+html.as-kit.rc-skin-ekah #panelLocal .chips button{min-height:34px !important;padding:4px 6px !important;font-size:14px !important}
+html.as-kit.rc-skin-ekah #panelLocal .chips.level button small{display:none}
+html.as-kit.rc-skin-ekah #panelLocal .as-row{margin-top:4px;padding:6px 10px}
+html.as-kit.rc-skin-ekah #panelLocal .as-row-ico{width:28px;height:28px}
+html.as-kit.rc-skin-ekah #panelLocal .as-looks{margin:4px 0 8px}
+html.as-kit.rc-skin-ekah #panelLocal .as-look-th{height:34px}
+html.as-kit.rc-skin-ekah #playLocal{min-height:52px !important;font-size:20px !important}
+html.as-kit.rc-skin-ekah #home .modes::before{font-size:11px;margin:0 2px}
+/* kit heroes are short: the name sits below the round buttons and the line under it stays on one line */
+html.as-kit .as-hero{height:122px !important}
+html.as-kit .as-title{top:54px;bottom:auto;right:46%}
+html.as-kit .as-name{font-size:clamp(24px,7vw,34px)}
+html.as-kit .as-meta{white-space:nowrap}
+html.as-kit.rc-skin-ekah #panelLocal .as-look{flex-direction:row;gap:8px;padding:5px 8px;text-align:left;justify-content:flex-start}
+html.as-kit.rc-skin-ekah #panelLocal .as-look-th{width:44px;height:30px;flex:none;margin:0}
+html.as-kit.rc-skin-ekah #panelLocal .as-look strong{display:block}
+.as-look-txt{display:flex;flex-direction:column;align-items:center;line-height:1.1;min-width:0}
+html.as-kit.rc-skin-ekah #panelLocal .as-look-txt{align-items:flex-start}
+html.as-kit.rc-skin-ekah #home .home-wrap{padding-bottom:6px !important;gap:6px}
+html.as-kit.rc-skin-ekah #panelLocal .err:empty{display:none}
+
+/* ===== No sideways panning on any app lobby or game page (some WebViews let the blurred header art leak) ===== */
+html.rc-skin,html.rc-skin body{overflow-x:hidden;max-width:100%}
+html.rc-skin .as-hero{overflow:hidden;contain:paint}
+html.rc-skin #setup,html.rc-skin #home{overflow-x:clip}
+
+/* ===== Chess kit: one screen ===== */
+html.as-kit.rc-skin-chess #setup:not([hidden]){gap:7px;padding-bottom:8px !important}
+html.as-kit.rc-skin-chess #setup .modes::before{display:none}
+html.as-kit.rc-skin-chess #setup .modes{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html.as-kit.rc-skin-chess #setup .modes .as-mode{flex-direction:column;align-items:center;text-align:center;gap:3px;padding:8px 4px !important;min-height:0 !important;border-radius:16px !important}
+html.as-kit.rc-skin-chess #setup .modes .as-txt{align-items:center;min-width:0}
+html.as-kit.rc-skin-chess #setup .modes .as-txt b,html.as-kit.rc-skin-chess #setup .modes .as-txt strong{font-size:14px !important;white-space:nowrap}
+html.as-kit.rc-skin-chess #setup .modes .as-txt span{font-size:10.5px !important;line-height:1.2}
+html.as-kit.rc-skin-chess #setup .modes .as-check{display:none}
+html.as-kit.rc-skin-chess #setup .modes .as-ico{width:32px !important;height:32px !important}
+html.as-kit.rc-skin-chess #setup .field{display:flex !important;align-items:center;gap:10px;padding:6px 10px !important}
+html.as-kit.rc-skin-chess #setup .field>span{flex:none;width:64px;font-size:11px !important;letter-spacing:.08em !important}
+html.as-kit.rc-skin-chess #setup .field .seg{flex:1;min-width:0;display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+html.as-kit.rc-skin-chess #setup .field .seg button{min-width:0 !important;padding:6px 2px !important;font-size:13px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+html.as-kit.rc-skin-chess #setup #levelSeg button small{display:block;font-size:9.5px;font-weight:600;opacity:.75;white-space:nowrap}
+html.as-kit.rc-skin-chess #setup .field#namesField{flex-direction:column;align-items:stretch}
+html.as-kit.rc-skin-chess #setup .names{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+html.as-kit.rc-skin-chess #setup .names input{min-width:0;width:100%}
+html.as-kit.rc-skin-chess #setup .as-learnrow{display:flex !important;align-items:center;gap:10px;padding:8px 12px !important;margin:0 !important;border-radius:14px !important;background:linear-gradient(90deg,rgba(86,180,233,.18),rgba(0,0,0,.2)) !important;border:1.5px solid rgba(86,180,233,.45) !important}
+html.as-kit.rc-skin-chess #setup .as-learnrow .learn-txt{display:grid;line-height:1.15;min-width:0}
+html.as-kit.rc-skin-chess #setup .as-learnrow .learn-txt span{font-size:11.5px;color:#bfe6ff}
+html.as-kit.rc-skin-chess #setup>.note{display:none !important}
+html.as-kit.rc-skin-chess #startBtn{min-height:52px !important;font-size:19px !important}
+html.as-kit.rc-skin-chess .mp-join{display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+html.as-kit.rc-skin-chess .mp-join input{min-width:0;width:100%}
+html.as-kit.rc-skin-chess #setup .modes .mode-wide{grid-column:auto !important}
+html.as-kit.rc-skin-chess #setup .field[hidden]{display:none !important}
+
+/* ===== Sudoku kit ===== */
+html.as-kit.rc-skin-sudoku #setup.as-sudoku{gap:8px !important}
+html.as-kit.rc-skin-sudoku #stats{display:grid !important;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 !important}
+html.as-kit.rc-skin-sudoku #stats .stat{padding:5px 4px !important;border-radius:14px !important;background:var(--as-glass) !important;border:1.5px solid var(--as-line) !important;text-align:center}
+html.as-kit.rc-skin-sudoku #stats .stat b{font:800 17px 'Baloo 2',sans-serif !important;color:var(--as-gold) !important}
+html.as-kit.rc-skin-sudoku #stats .stat small{font-size:10.5px !important}
+html.as-kit.rc-skin-sudoku #dailyBtn{display:grid !important;grid-template-columns:auto 1fr auto;grid-template-areas:"tag tag go" "title title go" "meta streak go";align-items:center;gap:0 8px;padding:10px 12px !important;min-height:0 !important;border-radius:16px !important;text-align:left}
+html.as-kit.rc-skin-sudoku #dailyBtn .deco{display:none}
+html.as-kit.rc-skin-sudoku #dailyBtn .tag{grid-area:tag;justify-self:start;font-size:10px !important;padding:1px 8px !important}
+html.as-kit.rc-skin-sudoku #dailyBtn strong{grid-area:title;font-size:17px !important;margin:2px 0 0 !important}
+html.as-kit.rc-skin-sudoku #dailyBtn .meta{grid-area:meta;font-size:11.5px !important}
+html.as-kit.rc-skin-sudoku #dailyBtn .streak{grid-area:streak;justify-self:start;font-size:11px !important;padding:1px 6px !important;margin:0 !important}
+html.as-kit.rc-skin-sudoku #dailyBtn .go{grid-area:go;margin:0 !important;padding:10px 14px !important;font-size:14px !important;min-height:0 !important;white-space:nowrap}
+html.as-kit.rc-skin-sudoku #levels{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important}
+html.as-kit.rc-skin-sudoku #levels .level{padding:8px 10px !important;min-height:0 !important;text-align:left;border-radius:14px !important}
+html.as-kit.rc-skin-sudoku #levels .level b{font-size:16px !important}
+html.as-kit.rc-skin-sudoku #levels .level span:not(.dots){font-size:11px !important;line-height:1.2}
+html.as-kit.rc-skin-sudoku #levels .level em{font-size:11px !important}
+html.as-kit.rc-skin-sudoku #setup>.lede{display:none !important}
+html.as-kit.rc-skin-sudoku .as-learnrow{display:flex !important;align-items:center;gap:10px;padding:8px 12px !important;margin:0 !important;border-radius:14px !important;background:var(--as-glass) !important;border:1.5px solid var(--as-line) !important}
+html.as-kit.rc-skin-sudoku .as-learnrow .learn-txt span{font-size:11.5px}
+html.as-kit.rc-skin-sudoku .as-sheet-body .race-card{margin:0 !important}
+html.as-kit.rc-skin-sudoku #dailyBtn{grid-template-columns:minmax(0,1fr) auto !important;grid-template-areas:"tag go" "title go" "meta go" "streak go" !important;row-gap:2px !important}
+html.as-kit.rc-skin-sudoku #dailyBtn strong{font-size:15px !important;line-height:1.15 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.as-kit.rc-skin-sudoku #dailyBtn .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html.as-kit.rc-skin-sudoku #dailyBtn .streak{display:inline-flex !important;flex-direction:row !important;gap:3px;width:auto !important;height:auto !important;border-radius:99px !important;white-space:nowrap}
+html.as-kit.rc-skin-sudoku #dailyBtn .go{align-self:center}

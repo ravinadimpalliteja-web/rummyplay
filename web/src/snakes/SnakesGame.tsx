@@ -11,7 +11,9 @@ import { victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import TokenPicker from "./TokenPicker";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
+import { isNativeApp } from "../lib/native";
 import { ClubBar, PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
+import { Avatar, useMyAvatar } from "../app/avatar";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
 import { gaitOf, rungPose, stepPose, voiceOf, type Gait } from "./motion";
@@ -72,7 +74,7 @@ const wait = (ms: number) => new Promise<void>(r => window.setTimeout(r, ms * pa
 /** How long a climb's gold sparkle and the landing ring last (ms; they fade while the game goes on). */
 const SPARK_MS = 650, BURST_MS = 520;
 
-type SeatInfo = { seat: number; name: string; bot?: boolean; connected: boolean; away: boolean; piece?: PieceId } | null;
+type SeatInfo = { seat: number; name: string; bot?: boolean; connected: boolean; away: boolean; piece?: PieceId; av?: string | null } | null;
 type SLView = {
   t: "state"; game: "snakes"; board?: number; quick?: boolean; code: string; passcode: string; now: number; you: number; host: boolean; hostSeat?: number;
   phase: "lobby" | "playing" | "gameEnd"; seats: SeatInfo[];
@@ -155,14 +157,15 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const [tableColour, setTableColour] = useState<TableId>(() => readKey(TABLE_KEY, TABLES.map(t => t.id), "malachite"));
   const [dice, setDice] = useState<DiceId>(() => readKey(DICE_KEY, DICE.map(d => d.id), "ivory"));
   const [panel, setPanel] = useState<"none" | "settings" | "rules" | "chat">("none");
-  const [view3d, setView3d] = useState<"3d" | "flat">(() => readKey(VIEW_KEY, ["3d", "flat"], can3d ? "3d" : "flat"));
+  const [openSet, setOpenSet] = useState<"board" | "table" | "dice" | null>(null);   // which settings line is open
+  const [view3d, setView3d] = useState<"3d" | "flat">(() => readKey(VIEW_KEY, ["3d", "flat"], "flat")   /* the flat 2D board is the default: smoothest on every phone */);
   const [geo, setGeo] = useState<View | null>(null);
   /* full WebGL 3D board: "off" after a failure (falls back to the tilted canvas board) */
   const [glState, setGlState] = useState<"idle" | "loading" | "ready" | "off">("idle");
   const [lessMotion, setLessMotion] = useState(reduced);
   const sceneRef = useRef<Scene3D | null>(null), glRef = useRef<HTMLCanvasElement | null>(null);
   const [sound, setSoundState] = useState(soundOn());
-  const [bubbles, setBubbles] = useState<Record<number, { text: string; id: number }>>({});
+  const [bubbles, setBubbles] = useState<Record<number, { text: string; id: number; sticker?: string }>>({});
   const [banner, setBanner] = useState<{ text: string; big: boolean } | null>(null);
   const [msg, setMsg] = useState(""), [, setTick] = useState(0);
   const [chatGap, setChatGap] = useState(false);
@@ -185,7 +188,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const spotOf = (n: number) => (glMode.current ? spot3D(n) : spot(n));
   const bubbleId = useRef(0);
   const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
-  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you);
+  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you,
+    // room chat: text and stickers appear at the sender's player card (text 4 s, stickers 3 s)
+    m => { if (typeof m.seat !== "number") return false; showBubble(m.seat, m.text ?? "", m.sticker, m.sticker ? 3000 : 4000); return true; });
+  const myAv = useMyAvatar();
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const disp = useRef<Record<number, Disp | null>>({}), dirty = useRef(true);
   const overlay = useRef<SnakeOverlay>({});
@@ -221,10 +227,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const toggleSound = () => { const v = !sound; setSoundState(v); setSound(v); };
 
   /* ---------- chat bubbles ---------- */
-  const showBubble = (seat: number, text: string) => {
+  const showBubble = (seat: number, text: string, sticker?: string, ms = 3200) => {
     const id = ++bubbleId.current;
-    setBubbles(b => ({ ...b, [seat]: { text, id } }));
-    window.setTimeout(() => setBubbles(b => (b[seat]?.id === id ? Object.fromEntries(Object.entries(b).filter(([k]) => +k !== seat)) : b)), 3200);
+    setBubbles(b => ({ ...b, [seat]: { text, id, sticker } }));
+    window.setTimeout(() => setBubbles(b => (b[seat]?.id === id ? Object.fromEntries(Object.entries(b).filter(([k]) => +k !== seat)) : b)), ms);
   };
   const chatText = (k: string, i: number) => (k === "e" ? CHAT_EMOJIS[i] : CHAT_PHRASES[i]) ?? "";
   const botSay = (delay: number, options: [string, number][]) => {
@@ -379,7 +385,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       const w = stage.clientWidth, h = stage.clientHeight; if (w < 40 || h < 40) return;
       const A = view3d === "flat" ? 0 : w > h * 1.15 ? 30 : h > w * 1.2 ? 19 : 24;     // tall space: tilt a little less so the board fills more of it
       const g = geoRef.current;
-      if (g && Math.abs(g.sw - w) < 1 && Math.abs(g.sh - h) < 1 && g.A === A) return;
+      // ignore tiny height changes (a status line wrapping): refitting clears and redraws the board, a visible blink
+      if (g && Math.abs(g.sw - w) < 1 && Math.abs(g.sh - h) < 14 && g.A === A) return;
       setGeo(fitView(w, h, A));
     };
     measure();
@@ -409,7 +416,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       if (!live) return;
       const sc = new m.BoardScene(canvas, look, lowPower(), { testLite: DEBUG && /[?&]gllite\b/.test(location.search) });
       built = sc;
-      const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (w > 40 && h > 40) { sc.resize(w, h, window.devicePixelRatio || 1); dirty.current = true; } };
+      let lastW = 0, lastH = 0;   // ignore tiny height changes (a status line wrapping): a resize clears the 3D canvas
+      const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (w > 40 && h > 40 && (Math.abs(w - lastW) >= 1 || Math.abs(h - lastH) >= 14)) { lastW = w; lastH = h; sc.resize(w, h, window.devicePixelRatio || 1); dirty.current = true; } };
       fit();
       // get every texture and shader ready while the board is still hidden, then fade it in (no stalls once it shows)
       const t = tableRef.current;
@@ -498,7 +506,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       drewLast = false;
       if (frameEma > 26) backoff = Math.min(300, Math.max(baseGap, backoff) * 1.04 + 1); else if (frameEma < 19) backoff = Math.max(0, backoff * .97 - .5);
       // the snakes keep slithering while the page is visible (not with reduced motion); heads keep turning until done
-      const motion = !reduce.matches && !document.hidden, swallowing = !!overlay.current.mouth || !!overlay.current.bulge;
+      // low-power phones: the snakes hold still between swallows (their idle slither costs a full repaint every frame)
+      const motion = !reduce.matches && !document.hidden && !lowPower(), swallowing = !!overlay.current.mouth || !!overlay.current.bulge;
       // during a swallow the snake redraws every frame (it is brief, and its head must turn and strike smoothly)
       const snakesDue = swallowing || ((motion || snakesBusy) && now - lastSnakes >= snakeGap());
       const tokens = () => { const t = tableRef.current; return t ? t.order.map(s => t.pos[s] ?? 0) : []; };
@@ -871,7 +880,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   /* ---------- screens ---------- */
   const pending: SLSave | null = local && local.phase !== "gameEnd" ? { game: local, names: localNames, pieces: localPieces } : saved;
   const startScreen = <PlayStart className="sl-mode" game="Snakes & Ladders" tagline="Climb the ladders, dodge the snakes, first to 100 wins."
-    art={<SnakesArt />} meta="2–4 players · about 10 min"
+    art={<SnakesArt />} meta="2–4 players"
+    variant={{ label: "Start rule", value: quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "roll a 6 to start" }, { id: "quick", name: "Quick", sub: "any roll starts" }], onChange: v => setQuick(v === "quick") }}
     onBack={onHome}
     vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: choosePracticeTokens, playLabel: "Choose tokens →" }}
     friends={{ onCreate: createRoom, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
@@ -880,7 +890,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       : pending ? <div className="rs-panel sl-continue"><h2>Continue your game</h2>
         <p className="rs-note">You vs {pending.names.length - 1} computer player{pending.names.length > 2 ? "s" : ""}. Saved on this phone.</p>
         <button className="gold-button rs-wide" onClick={() => resumePractice(pending)}>Continue →</button></div> : undefined}
-    after={<div className="rs-panel"><RuleChoice quick={quick} onQuick={setQuick} /></div>}
+    after={isNativeApp() ? undefined : <div className="rs-panel"><RuleChoice quick={quick} onQuick={setQuick} /></div>}
     rules={<ul><li>Classic: roll a 6 to enter the board. Quick game: any roll enters.</li><li>A 6 rolls again.</li><li>Three 6s in a row cancel the turn.</li><li>Land exactly on 100. Play goes on for 1st, 2nd and 3rd.</li></ul>} />;
   if (sub === "lobby" || (sub === "room" && !view)) return startScreen;
 
@@ -923,7 +933,9 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const playerCard = (s: number) => {
     const r = rankOf(s), b = bubbles[s], now = rolling !== null ? rolling === s : playing && table.turn === s;
     return <li key={s} className={(now ? "turn " : "") + (r ? "done" : "")} aria-current={now ? "true" : undefined}>
-      <span className="sl-avatar" style={{ borderColor: COLORS[s] }}><img src={pieceUrl(table.pieces[s])} alt={pieceById(table.pieces[s]).name} /></span>
+      <span className="sl-avatar" style={{ borderColor: COLORS[s] }} {...(online && s === table.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}><img src={pieceUrl(table.pieces[s])} alt={pieceById(table.pieces[s]).name} />
+        {/* the player's own avatar, small on the token portrait (rooms: their choice; computers: an animal) */}
+        <span className="sl-avbadge"><Avatar id={(online && view ? view.seats[s]?.av : null) || (s === table.you ? myAv : `a${(s % 5) + 1}`)} size={20} name={table.names[s]} /></span></span>
       <span className="sl-info">
         <span className="sl-name">{label(table.names[s])}{table.away[s] && <em> · away</em>}</span>
         <span className="sl-sq"><i className="sl-dot" style={{ background: COLORS[s] }} />{r ? `${MEDAL[r - 1]} ${PLACE[r - 1]}` : table.pos[s] ? table.pos[s] : "Start"}</span>
@@ -935,7 +947,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         aria-label={myTurn && s === table.you ? (table.streak > 0 ? "Roll the dice again" : "Roll the dice") : `${table.names[s]}'s dice${lastDie[s] ? `, showing ${lastDie[s]}` : ""}`}>
         <span className="sl-face flat"><Face v={lastDie[s] ?? 1} /></span>
       </button>
-      {b && <span key={b.id} className={`sl-bubble ${[...b.text].length <= 2 ? "emoji" : ""}`} role="status">{b.text}</span>}
+      {b && <span key={b.id} className={`sl-bubble ${b.sticker ? "stk" : [...b.text].length <= 2 ? "emoji" : ""}`} role="status">{b.sticker ? <img src={`/stickers/${b.sticker}.webp`} alt={`${label(table.names[s])} sent a sticker`} width={72} height={72} /> : b.text}</span>}
     </li>;
   };
   const mine = table.order.includes(table.you), others = mine ? table.order.filter(s => s !== table.you) : table.order;
@@ -1004,19 +1016,28 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       <p className="sl-champ-sub">🥇 First to finish{table.order.length > 2 ? " · the game goes on for 2nd and 3rd" : ""}</p>
     </div>}
     {panel !== "none" && <div className="sl-backdrop" onClick={() => setPanel("none")} />}
-    {panel === "settings" && <div className="sl-sheet" role="dialog" aria-label="Settings">
-      <b>Board view</b>
-      <div className="sl-opts">{(["3d", "flat"] as const).map(v => <button key={v} className={v === view3d ? "on" : ""} aria-pressed={v === view3d} disabled={v === "3d" && !can3d} onClick={() => chooseView(v)}>{v === "3d" ? "3D board" : "Flat, top-down"}</button>)}</div>
-      <b>Table colour</b>
-      <div className="sl-opts">{TABLES.map(t => <button key={t.id} className={t.id === tableColour ? "on" : ""} aria-pressed={t.id === tableColour} onClick={() => chooseTable(t.id)}><i className="sl-swatch" style={{ background: t.swatch, boxShadow: "inset 0 0 0 2px #c99a3e" }} />{t.name}</button>)}</div>
-      <b>Board model</b>
-      <div className="sl-opts models">{MODEL_IDS.map(m => <button key={m} className={m === model ? "on" : ""} aria-pressed={m === model} onClick={() => chooseModel(m)}><i className={`sl-model m-${m}`} aria-hidden="true" /><span><b>{MODELS[m].name}</b><small>{MODELS[m].blurb}</small></span></button>)}</div>
-      <b>Theme</b>
-      <div className="sl-opts themes">{THEME_IDS.map(t => { const [a, b, c] = THEMES[t].swatch; return <button key={t} className={t === theme ? "on" : ""} aria-pressed={t === theme} onClick={() => chooseTheme(t)}><i className="sl-swatch" style={{ background: `conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0)`, boxShadow: `inset 0 0 0 3px ${c}, 0 0 0 1.5px rgba(255,235,190,.5)` }} />{THEMES[t].name}</button>; })}</div>
-      <b>Dice</b>
-      <div className="sl-opts dice">{DICE.map(d => <button key={d.id} className={d.id === dice ? "on" : ""} aria-pressed={d.id === dice} onClick={() => chooseDice(d.id)}><span className={`sl-mini d-${d.id}`}><span className="sl-face"><Face v={5} /></span></span>{d.name}</button>)}</div>
-      <b>Animations</b>
-      <div className="sl-opts">{([false, true] as const).map(v => <button key={String(v)} className={v === lessMotion ? "on" : ""} aria-pressed={v === lessMotion} onClick={() => { setReduced(v); setLessMotion(v); }}>{v ? "Reduced" : "Full (walks, climbs, snake strikes)"}</button>)}</div>
+    {panel === "settings" && <div className="sl-sheet sl-set" role="dialog" aria-label="Settings">
+      <b>Settings</b>
+      <div className="sl-row"><span>Board view</span><div className="sl-seg">{(["flat", "3d"] as const).map(v => <button key={v} className={v === view3d ? "on" : ""} aria-pressed={v === view3d} disabled={v === "3d" && !can3d} onClick={() => chooseView(v)}>{v === "3d" ? "3D" : "2D"}</button>)}</div></div>
+      {view3d === "3d" && <p className="sl-hint">3D looks best on newer phones. 2D is the smoothest.</p>}
+      {/* one line per setting, showing the current choice; tap to open it (one open at a time) */}
+      <div className={`sl-acc${openSet === "board" ? " open" : ""}`}>
+        <button className="sl-acc-h" aria-expanded={openSet === "board"} onClick={() => setOpenSet(openSet === "board" ? null : "board")}><i className={`sl-model m-${model}`} aria-hidden="true" /><span><b>Board</b><small>{MODELS[model].name} · {THEMES[theme].name}</small></span><em aria-hidden="true">›</em></button>
+        {openSet === "board" && <div className="sl-acc-in">
+          <div className="sl-opts models">{MODEL_IDS.map(m => <button key={m} className={m === model ? "on" : ""} aria-pressed={m === model} onClick={() => chooseModel(m)}><i className={`sl-model m-${m}`} aria-hidden="true" /><span><b>{MODELS[m].name}</b><small>{MODELS[m].blurb}</small></span></button>)}</div>
+          <small className="sl-sub">Colour</small>
+          <div className="sl-opts themes">{THEME_IDS.map(t => { const [a, b] = THEMES[t].swatch; return <button key={t} className={t === theme ? "on" : ""} aria-pressed={t === theme} onClick={() => chooseTheme(t)}><i className="sl-swatch" style={{ background: `conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0)` }} />{THEMES[t].name}</button>; })}</div>
+        </div>}
+      </div>
+      <div className={`sl-acc${openSet === "table" ? " open" : ""}`}>
+        <button className="sl-acc-h" aria-expanded={openSet === "table"} onClick={() => setOpenSet(openSet === "table" ? null : "table")}><i className="sl-swatch" style={{ background: TABLES.find(t => t.id === tableColour)?.swatch }} aria-hidden="true" /><span><b>Table</b><small>{TABLES.find(t => t.id === tableColour)?.name}</small></span><em aria-hidden="true">›</em></button>
+        {openSet === "table" && <div className="sl-acc-in"><div className="sl-opts">{TABLES.map(t => <button key={t.id} className={t.id === tableColour ? "on" : ""} aria-pressed={t.id === tableColour} onClick={() => chooseTable(t.id)}><i className="sl-swatch" style={{ background: t.swatch, boxShadow: "inset 0 0 0 2px #c99a3e" }} />{t.name}</button>)}</div></div>}
+      </div>
+      <div className={`sl-acc${openSet === "dice" ? " open" : ""}`}>
+        <button className="sl-acc-h" aria-expanded={openSet === "dice"} onClick={() => setOpenSet(openSet === "dice" ? null : "dice")}><span className={`sl-mini d-${dice}`} aria-hidden="true"><span className="sl-face"><Face v={5} /></span></span><span><b>Dice</b><small>{DICE.find(d => d.id === dice)?.name}</small></span><em aria-hidden="true">›</em></button>
+        {openSet === "dice" && <div className="sl-acc-in"><div className="sl-opts dice">{DICE.map(d => <button key={d.id} className={d.id === dice ? "on" : ""} aria-pressed={d.id === dice} onClick={() => chooseDice(d.id)}><span className={`sl-mini d-${d.id}`}><span className="sl-face"><Face v={5} /></span></span>{d.name}</button>)}</div></div>}
+      </div>
+      <div className="sl-row"><span>Animations</span><div className="sl-seg">{([false, true] as const).map(v => <button key={String(v)} className={v === lessMotion ? "on" : ""} aria-pressed={v === lessMotion} onClick={() => { setReduced(v); setLessMotion(v); }}>{v ? "Less" : "Full"}</button>)}</div></div>
       <div className="sl-sheet-row"><button className="ghost-button" onClick={() => setPanel("rules")}>Rules</button><button className="gold-button" onClick={() => setPanel("none")}>Done</button></div>
     </div>}
     {panel === "rules" && <div className="sl-sheet sl-rules" role="dialog" aria-label="Rules">

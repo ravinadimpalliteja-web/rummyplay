@@ -264,7 +264,7 @@ class LudoRoom {
       t: 'state', game: 'ludo', code: this.code, passcode: this.passcode, now: Date.now(), you: seat, quick: this.quick,
       host: this.hostSeat() === seat, hostSeat: this.hostSeat(),
       phase: g ? (g.phase === 'gameEnd' ? 'gameEnd' : 'playing') : 'lobby',
-      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, bot: !!s.bot, connected: !!s.bot || s.connected, away: g ? this.isAway(i) : false } : null)),
+      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, av: s.av || null, bot: !!s.bot, connected: !!s.bot || s.connected, away: g ? this.isAway(i) : false } : null)),
     };
     if (!g) return base;
     return {

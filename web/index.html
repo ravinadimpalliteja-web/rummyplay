@@ -30,6 +30,20 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      /* Instant home: when the app comes back to the home screen (for example from EKAH or Chess), show the picture of
+         it saved when the player left, while the app itself starts. React replaces it as soon as it is ready. */
+      (function () {
+        try {
+          if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) && !window.androidBridge) return;
+          if (!/^\/(index\.html)?$/.test(location.pathname) || location.search) return;
+          var s = JSON.parse(sessionStorage.getItem('rc-snap') || 'null');
+          if (!s || Date.now() - s.at > 30 * 60 * 1000) return;
+          var r = document.getElementById('root');
+          r.innerHTML = s.html; r.setAttribute('data-snap', '1');
+        } catch (e) { /* no picture: the app starts as usual */ }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -490,3 +490,6 @@ button.card { cursor: default; }
 :root[data-cards="mandala"] .card .corner:not([data-cards-prev] *), [data-cards-prev="mandala"] .card .corner { color: var(--bgc); filter: brightness(.75); }
 :root[data-cards="mandala"] .card.wild .pill:not([data-cards-prev] *), [data-cards-prev="mandala"] .card.wild .pill { background: var(--gold); color: var(--gold-ink); }
 :root[data-cards="mandala"] .card.wild .corner:not([data-cards-prev] *), [data-cards-prev="mandala"] .card.wild .corner { color: #2A1A45; filter: none; }
+/* player avatars at the table */
+.avatar .seat-av{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;line-height:0}
+.avatar .seat-av svg{width:100%;height:100%;display:block}

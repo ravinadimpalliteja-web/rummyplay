@@ -71,7 +71,7 @@ class ChessRoom {
       t: 'state', game: 'chess', code: this.code, passcode: this.passcode, now: Date.now(), you: seat,
       host: this.hostSeat() === seat, hostSeat: this.hostSeat(),
       phase: g ? g.phase : 'lobby', side: this.side, tc: this.tc,
-      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, connected: s.connected } : null)),
+      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, av: s.av || null, connected: s.connected } : null)),
     };
     if (!g) return base;
     return {

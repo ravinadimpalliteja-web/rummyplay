@@ -45,6 +45,11 @@ export type StartProps = {
   art?: ReactNode;                      // the game's artwork for the top of the lobby
   meta?: string;                        // short line under the name, e.g. "2–4 players · about 15 min"
   passStart?: () => void;               // starts pass & play (shows the Pass & Play mode card with `passPlay` as its options)
+  /** A small switch under the artwork for the game's main variant (Ludo: Classic / Quick). */
+  variant?: { label: string; value: string; options: { id: string; name: string; sub?: string }[]; onChange: (id: string) => void };
+  /** "Look": small live previews (board, tokens, dice…) above the Start button; tapping one opens `content` in a sheet,
+      scrolled to the element with id `look-<key>`. When set, it replaces `after` in the app lobby. */
+  look?: { items: { key: string; label: string; value: string; thumb: ReactNode }[]; content: ReactNode };
 };
 
 /** Who you'll be in rooms: your username, or a prompt to sign in. */
@@ -251,18 +256,19 @@ export function RoomEye({ code, pass, game }: { code: string; pass: string; game
 
 /* ---------- room chat (text + Ambaro elephant stickers), the shared widget in /rc-chat.js ---------- */
 type ChatApi = { receive: (m: unknown) => void; setVisible: (v: boolean) => void; destroy: () => void };
-declare global { interface Window { rcChat?: { mount: (o: { parent: HTMLElement; send: (m: object) => void; mySeat: () => number }) => ChatApi } } }
+export type ChatMsg = { seat: number; name?: string; av?: string; text?: string; sticker?: string };
+declare global { interface Window { rcChat?: { mount: (o: { parent: HTMLElement; send: (m: object) => void; mySeat: () => number; show?: (m: ChatMsg) => boolean }) => ChatApi } } }
 
 /** Room chat for a React game. Put <span ref={chat.host} /> in the game bar; pass every server message to chat.receive. */
-export function useRoomChat(send: (m: object) => void, mySeat: number | undefined) {
+export function useRoomChat(send: (m: object) => void, mySeat: number | undefined, show?: (m: ChatMsg) => boolean) {
   const api = useRef<ChatApi | null>(null);
-  const sendRef = useRef(send), seatRef = useRef(mySeat ?? -1);
-  sendRef.current = send; seatRef.current = mySeat ?? -1;
+  const sendRef = useRef(send), seatRef = useRef(mySeat ?? -1), showRef = useRef(show);
+  sendRef.current = send; seatRef.current = mySeat ?? -1; showRef.current = show;
   const pending = useRef<unknown[]>([]);
   const host = useCallback((el: HTMLSpanElement | null) => {
     if (!el) { api.current?.destroy(); api.current = null; return; }
     if (!window.rcChat || api.current) return;
-    api.current = window.rcChat.mount({ parent: el, send: m => sendRef.current(m), mySeat: () => seatRef.current });
+    api.current = window.rcChat.mount({ parent: el, send: m => sendRef.current(m), mySeat: () => seatRef.current, show: m => !!showRef.current?.(m) });
     for (const m of pending.current) api.current.receive(m);
     pending.current = [];
   }, []);

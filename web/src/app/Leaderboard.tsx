@@ -100,7 +100,10 @@ export default function Leaderboard({ onBack }: { onBack: () => void }) {
       </label>
     </div>
 
-    {board === null && <p className="rx-lb-msg">Loading…</p>}
+    {board === null && <div className="rx-lb-skel" role="status" aria-label="Loading the leaderboard">
+      <div className="rx-lb-skel-pod">{[52, 62, 52].map((h, i) => <span key={i} className="rc-shimmer" style={{ height: 96 + (i === 1 ? 24 : 0) }} />)}</div>
+      {[0, 1, 2, 3, 4].map(i => <span key={i} className="rc-shimmer rx-lb-skel-row" />)}
+    </div>}
     {board === "error" && <p className="rx-lb-msg">The leaderboard isn't available right now. Check your connection and try again.</p>}
     {board && board !== "error" && top.length === 0 && <p className="rx-lb-msg">No scores yet{friends ? " among your friends" : ""}. Win a game to be first on the board!</p>}
 

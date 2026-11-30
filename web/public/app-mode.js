@@ -9,6 +9,22 @@
    Stats: a finished practice game (against the computer, or a solo puzzle) also goes to the player's account as
    running totals (Supabase record_my_practice) when they're signed in. Room games pass info.online and are
    left to the room server, which records them itself. info: { online, place, players, score, timeMs }. */
+/* Larger text (Settings → Text size): grows the small print (labels, notes, chat, hints) on every page by about 15%,
+   without changing game boards, cards or buttons' layout. Stored on this device: localStorage rc-text = "large". */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = 'html.rc-big-text :is(p,small,label,li,figcaption,.rx-note,.rx-small,.al-note,.al-tile-sub,.rcc-msg,.rcc-text,.hint,.sub,.meta){zoom:1.15}'
+    + 'html.rc-big-text :is(p,small,label,li) :is(p,small,label,li){zoom:1}'
+    + 'html.rc-big-text :is(svg,canvas,.board,.card,.cell) :is(p,small,label,li){zoom:1}';
+  (document.head || document.documentElement).appendChild(st);
+  window.rcSetBigText = function (on) {
+    document.documentElement.classList.toggle('rc-big-text', !!on);
+    try { if (on) window.localStorage.setItem('rc-text', 'large'); else window.localStorage.removeItem('rc-text'); } catch (e) { /* storage off */ }
+  };
+  var big = false;
+  try { big = window.localStorage.getItem('rc-text') === 'large'; } catch (e) { /* storage off */ }
+  if (big) document.documentElement.classList.add('rc-big-text');
+})();
 window.rcReport = function (game, result, info) {
   try {
     var k = 'rc-game-events', list = JSON.parse(window.localStorage.getItem(k) || '[]');
@@ -19,8 +35,22 @@ window.rcReport = function (game, result, info) {
     if (n(inf.timeMs) && (result === 'win' || result === 'daily')) e.t = n(inf.timeMs);
     list.push(e);
     window.localStorage.setItem(k, JSON.stringify(list.slice(-50)));
+    // running totals per game for the lobby's stats strip: games, wins, and a streak of days played
+    var sk = 'rc-stats:' + String(game), st = JSON.parse(window.localStorage.getItem(sk) || 'null') || { played: 0, wins: 0, streak: 0, day: 0 };
+    var today = Math.floor((Date.now() + 19800000) / 86400000);   // India time
+    st.played++; if (result === 'win' || result === 'daily') st.wins++;
+    if (st.day !== today) { st.streak = st.day === today - 1 ? st.streak + 1 : 1; st.day = today; }
+    window.localStorage.setItem(sk, JSON.stringify(st));
   } catch (e) { /* storage off */ }
   window.rcPractice(game, result, info);
+};
+/** This device's totals for one game: { played, wins, streak } (streak = days in a row with a game). */
+window.rcStats = function (game) {
+  try {
+    var st = JSON.parse(window.localStorage.getItem('rc-stats:' + game) || 'null') || { played: 0, wins: 0, streak: 0, day: 0 };
+    var today = Math.floor((Date.now() + 19800000) / 86400000);
+    return { played: st.played, wins: st.wins, streak: st.day >= today - 1 ? st.streak : 0 };
+  } catch (e) { return { played: 0, wins: 0, streak: 0 }; }
 };
 /* Practice stats (same rules as src/lib/report.ts for the React games). Never throws; quietly skips when signed out. */
 window.rcPractice = function (game, result, info) {
@@ -102,6 +132,28 @@ window.rcPractice = function (game, result, info) {
     skinJs.src = '/app-skin.js';
     document.head.appendChild(skinJs);
   }
+
+  /* Smooth page changes: a short fade before moving to another page of the app (home <-> EKAH, Chess, Sudoku, Word
+     Puzzle), instead of a sudden blank flash. window.rcNavigate(url) does the same for script-driven moves. */
+  var fadeCss = document.createElement('style');
+  fadeCss.textContent = 'html.rc-app body{transition:opacity .14s ease}html.rc-app.rc-leaving body{opacity:0}' +
+    '@media (prefers-reduced-motion:reduce){html.rc-app body{transition:none}}';
+  (document.head || root).appendChild(fadeCss);
+  window.rcNavigate = function (url) {
+    if (root.classList.contains('rc-leaving')) return;
+    root.classList.add('rc-leaving');
+    setTimeout(function () { window.location.href = url; }, 120);
+    setTimeout(function () { root.classList.remove('rc-leaving'); }, 1500);   // if the move was cancelled
+  };
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || e.defaultPrevented || a.target || a.hasAttribute('download')) return;
+    var href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || /^(mailto|tel|sms|intent|https?:\/\/(?!localhost))/i.test(href)) return;
+    e.preventDefault();
+    window.rcNavigate(a.href);
+  });
+  window.addEventListener('pageshow', function () { root.classList.remove('rc-leaving'); });
 
   var A = C.Plugins && C.Plugins.App;
   var goBack = function () { if (window.history.length > 1) window.history.back(); else window.location.href = '/'; };
@@ -185,6 +237,8 @@ window.rcPractice = function (game, result, info) {
     if (!document.getElementById('game')) return;
     A.addListener('backButton', function () {
       if (openDialog) { openDialog(false); return; }
+      var sheets = window.rcAppBackSheets || [];                    // an open lobby sheet closes first (app-skin.js)
+      for (var i = 0; i < sheets.length; i++) if (sheets[i]()) return;
       if (typeof window.rcAppBack === 'function' && window.rcAppBack()) return;
       if (inGame()) {
         window.rcConfirm({ title: 'Leave this game?', text: 'Games against the computer are saved, so you can continue later.' }).then(function (ok) {
@@ -201,13 +255,26 @@ window.rcPractice = function (game, result, info) {
      plugin when the GOOGLE_SERVICES_JSON secret exists). App crashes are caught natively; this also sends
      JavaScript errors from the games, with the page and line, so we can fix them. No names, coins or game data
      are sent. At most 20 reports per page load. */
+  /* Without Firebase, the same reports go to our own database (supabase/migrations/20261202_app_errors.sql):
+     only the message, the page and the line. At most 5 per page load, each message once. */
   var FC = C.Plugins && C.Plugins.FirebaseCrashlytics;
-  if (FC && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('FirebaseCrashlytics')) {
-    var sent = 0;
-    var report = function (msg) {
-      if (sent++ >= 20) return;
-      try { FC.recordException({ message: String(msg).slice(0, 1000) }).catch(function () {}); } catch (e) { /* plugin off */ }
-    };
+  var hasFC = !!(FC && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('FirebaseCrashlytics'));
+  var sent = 0, seen = {};
+  var report = function (msg) {
+    msg = String(msg).slice(0, 600);
+    if (sent >= (hasFC ? 20 : 5) || seen[msg]) return;
+    sent++; seen[msg] = 1;
+    if (hasFC) { try { FC.recordException({ message: msg }).catch(function () {}); } catch (e) { /* plugin off */ } return; }
+    var url = String(window.RC_SUPABASE_URL || ''), key = String(window.RC_SUPABASE_KEY || '');
+    if (!/^https:\/\//.test(url) || !key || /ResizeObserver loop|Script error\.?$/.test(msg)) return;
+    try {
+      fetch(url + '/rest/v1/rpc/report_app_error', { method: 'POST', keepalive: true,
+        headers: { apikey: key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_message: msg, p_page: location.pathname, p_version: String(window.RC_APP_VERSION || '') || null }) })
+        .catch(function () {});
+    } catch (e) { /* offline */ }
+  };
+  {
     window.addEventListener('error', function (e) {
       var where = (e.filename || location.pathname).replace(location.origin, '') + ':' + (e.lineno || 0);
       report((e.message || 'Error') + ' @ ' + where);

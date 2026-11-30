@@ -103,6 +103,28 @@ window.rcPractice = function (game, result, info) {
     document.head.appendChild(skinJs);
   }
 
+  /* Smooth page changes: a short fade before moving to another page of the app (home <-> EKAH, Chess, Sudoku, Word
+     Puzzle), instead of a sudden blank flash. window.rcNavigate(url) does the same for script-driven moves. */
+  var fadeCss = document.createElement('style');
+  fadeCss.textContent = 'html.rc-app body{transition:opacity .14s ease}html.rc-app.rc-leaving body{opacity:0}' +
+    '@media (prefers-reduced-motion:reduce){html.rc-app body{transition:none}}';
+  (document.head || root).appendChild(fadeCss);
+  window.rcNavigate = function (url) {
+    if (root.classList.contains('rc-leaving')) return;
+    root.classList.add('rc-leaving');
+    setTimeout(function () { window.location.href = url; }, 120);
+    setTimeout(function () { root.classList.remove('rc-leaving'); }, 1500);   // if the move was cancelled
+  };
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || e.defaultPrevented || a.target || a.hasAttribute('download')) return;
+    var href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || /^(mailto|tel|sms|intent|https?:\/\/(?!localhost))/i.test(href)) return;
+    e.preventDefault();
+    window.rcNavigate(a.href);
+  });
+  window.addEventListener('pageshow', function () { root.classList.remove('rc-leaving'); });
+
   var A = C.Plugins && C.Plugins.App;
   var goBack = function () { if (window.history.length > 1) window.history.back(); else window.location.href = '/'; };
 

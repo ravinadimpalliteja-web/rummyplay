@@ -47,8 +47,9 @@
 
   var go = function (sel) {
     var el = document.querySelector(sel);
-    if (!el) { window.location.href = '/'; return; }
-    if (el.tagName === 'A' && el.getAttribute('href')) window.location.href = el.getAttribute('href'); else el.click();
+    var nav = window.rcNavigate || function (u) { window.location.href = u; };
+    if (!el) { nav('/'); return; }
+    if (el.tagName === 'A' && el.getAttribute('href')) nav(el.getAttribute('href')); else el.click();
   };
 
   var build = function () {

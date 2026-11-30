@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
 import { pageHref } from "../lib/native";
@@ -358,21 +358,78 @@ function LookPicker() {
 }
 
 /* ---------- profile ---------- */
+const STAT_GAMES: { id: string; name: string }[] = [
+  { id: "ludo", name: "Ludo" }, { id: "snakes", name: "Snakes & Ladders" }, { id: "ekah", name: "EKAH" },
+  { id: "chess", name: "Chess" }, { id: "sudoku", name: "Sudoku" }, { id: "words", name: "Word Puzzle" },
+];
+const PUZZLES = ["sudoku", "words"];
+const mmss = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+/** My stats: one card, "All games" or one game picked from the list. Only 1st place counts as a win; a solved puzzle
+    counts as won ("Solved" in Sudoku and Word Puzzle). Chess shows draws on their own. */
+function StatsCard() {
+  const w = useWallet();
+  const [pick, setPick] = useState("all");
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!boxRef.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const games = w.life.games;
+  const st = pick === "all" ? R.allStats(w.life) : R.gameStats(games[pick]);
+  const puzzle = PUZZLES.includes(pick);
+  const label = pick === "all" ? "All games" : STAT_GAMES.find(g => g.id === pick)?.name ?? pick;
+  const cells: [string, string, string][] = pick === "chess"
+    ? [["Played", fmtCoins(st.played), ""], ["Won", fmtCoins(st.won), "won"], ["Drawn", fmtCoins(st.drawn), ""], ["Lost", fmtCoins(st.lost), "lost"]]
+    : [["Played", fmtCoins(st.played), ""], [puzzle ? "Solved" : "Won", fmtCoins(st.won), "won"], [puzzle ? "Not solved" : "Lost", fmtCoins(st.lost), "lost"], [puzzle ? "Solved %" : "Win %", `${st.rate}%`, "rate"]];
+  let extra: string;
+  if (pick === "all") {
+    const best = STAT_GAMES.map(g => ({ g, w: games[g.id]?.w ?? 0 })).sort((a, b) => b.w - a.w)[0];
+    extra = st.played === 0 ? "Play a game to start your stats" : best && best.w > 0 ? `Best game: ${best.g.name} · ${best.w} win${best.w === 1 ? "" : "s"}` : `${st.played} game${st.played === 1 ? "" : "s"} played so far`;
+  } else if (st.played === 0 && !st.passPlay) extra = `No ${label} games yet`;
+  else if (pick === "sudoku") extra = [st.bestTime ? `Best time ${mmss(st.bestTime)}` : "", `Daily puzzles: ${st.daily}`].filter(Boolean).join(" · ");
+  else if (pick === "words") extra = `Daily puzzles: ${st.daily} · Best run: ${st.bestStreak}`;
+  else if (pick === "chess") extra = `Win rate ${st.rate}%` + (st.won ? ` · Best win streak: ${st.bestStreak}` : "");
+  else extra = [st.won ? `Best win streak: ${st.bestStreak}` : "No wins yet", st.top2 ? `Top-2 finishes: ${st.top2}` : ""].filter(Boolean).join(" · ");
+  if (pick !== "all" && st.passPlay) extra += ` · Pass & Play: ${st.passPlay}`;
+  const pickIt = (id: string) => { setPick(id); setOpen(false); buzz(10); };
+  return <section className="rx-card-box rx-mystats" aria-label="My stats">
+    <div className="rx-mystats-head">
+      <h2>My stats</h2>
+      <div className="rx-dd" ref={boxRef}>
+        <button type="button" className="rx-dd-btn" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen(o => !o); buzz(10); }}>
+          {pick !== "all" && <img src={`/art/${pick}.svg`} alt="" width={24} height={24} />}
+          <span>{label}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} /></svg>
+        </button>
+        {open && <div className="rx-dd-list" role="listbox" aria-label="Show stats for">
+          {[{ id: "all", name: "All games" }, ...STAT_GAMES].map(g => <button key={g.id} type="button" role="option" aria-selected={pick === g.id} className={pick === g.id ? "on" : ""} onClick={() => pickIt(g.id)}>
+            {g.id === "all" ? <span className="rx-dd-all"><Icon name="play" size={16} /></span> : <img src={`/art/${g.id}.svg`} alt="" width={30} height={30} />}
+            <span>{g.name}</span><small>{fmtCoins(g.id === "all" ? R.allStats(w.life).played : R.gameStats(games[g.id]).played)}</small>
+          </button>)}
+        </div>}
+      </div>
+    </div>
+    <div className="rx-mystats-nums">
+      {cells.map(([t, v, k]) => <div key={t} className={k}><b>{v}</b><small>{t}</small></div>)}
+    </div>
+    <p className="rx-mystats-extra">{extra}</p>
+  </section>;
+}
+
 function ProfileTab({ profile }: { profile: ReactNode }) {
   const w = useWallet();
   const lv = R.levelOf(w.xp);
-  const NAMES: Record<string, string> = { ekah: "EKAH", ludo: "Ludo", snakes: "Snakes & Ladders", chess: "Chess", sudoku: "Sudoku", words: "Word Puzzle" };
   return <div className="rx-page rx-profile">
     <h1 className="rx-title">Profile</h1>
-    <section className="rx-stats" aria-label="Your stats">
+    <section className="rx-stats rx-stats-2" aria-label="Level and streak">
       <div><b>{lv.level}</b><small>Level</small></div>
-      <div><b>{fmtCoins(w.life.played)}</b><small>Games</small></div>
-      <div><b>{fmtCoins(w.life.wins)}</b><small>Wins</small></div>
       <div><b>{w.streak}</b><small>Day streak</small></div>
     </section>
-    {w.life.played > 0 && <section className="rx-card-box rx-bygame" aria-label="By game">
-      {Object.entries(w.life.games).map(([g, s]) => <div key={g}><span>{NAMES[g] ?? g}</span><b>{s.p} played · {s.w} won</b></div>)}
-    </section>}
+    <StatsCard />
     <h2 className="rx-kicker">ACCOUNT</h2>
     <div className="rx-sheet">{profile}</div>
   </div>;

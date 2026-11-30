@@ -13,7 +13,11 @@ window.rcReport = function (game, result, info) {
   try {
     var k = 'rc-game-events', list = JSON.parse(window.localStorage.getItem(k) || '[]');
     if (!Array.isArray(list)) list = [];
-    list.push({ g: String(game), r: String(result), at: Date.now() });
+    var e = { g: String(game), r: String(result), at: Date.now() }, inf = info || {};
+    var n = function (v) { return typeof v === 'number' && isFinite(v) ? Math.round(v) : 0; };
+    if (n(inf.place) && n(inf.players)) { e.p = n(inf.place); e.n = n(inf.players); }   // stats only (place / players / time)
+    if (n(inf.timeMs) && (result === 'win' || result === 'daily')) e.t = n(inf.timeMs);
+    list.push(e);
     window.localStorage.setItem(k, JSON.stringify(list.slice(-50)));
   } catch (e) { /* storage off */ }
   window.rcPractice(game, result, info);

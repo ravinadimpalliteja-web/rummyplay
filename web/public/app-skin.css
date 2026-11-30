@@ -351,3 +351,5 @@ html.as-kit.rc-skin-chess #setup .as-look-th{height:30px !important}
 html.as-kit.rc-skin-chess #setup .as-look{padding:6px !important}
 html.rc-skin-chess .theme-card{overflow:hidden}
 html.rc-skin-chess .theme-preview{width:100%;max-width:100%;box-sizing:border-box}
+html.rc-skin-chess .theme-card.locked .piece-preview{filter:grayscale(.55) brightness(.85)}
+html.rc-skin-chess .theme-card.locked small{color:#B8862B !important;font-weight:800}

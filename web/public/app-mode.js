@@ -37,6 +37,7 @@ window.rcReport = function (game, result, info) {
     window.localStorage.setItem(k, JSON.stringify(list.slice(-50)));
   } catch (e) { /* storage off */ }
   window.rcTally(game, result);
+  if (window.rcCelebrate) window.rcCelebrate(game, result, info);   // rc-rewards.js
   window.rcPractice(game, result, info);
 };
 /** Running totals per game for the lobbies' stats strip: games, wins, and a streak of days played (India time).

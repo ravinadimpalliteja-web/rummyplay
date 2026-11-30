@@ -1364,9 +1364,23 @@
   (function initCards() {
     const box = $('cardThemes'); if (!box) return;
     const sample = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'rin', suit: 'JAL' }, { type: 'mahakal', suit: null }];
-    box.innerHTML = CARD_STYLES.map(([k, n]) => '<button type="button" data-cards="' + k + '" aria-pressed="false"><span class="cs-prev" data-cards-prev="' + k + '">' + sample.map((c) => cardHTML(c)).join('') + backHTML() + '</span>' + n + '</button>').join('');
+    // In the app some card styles are bought with coins (/rc-rewards.js rcLooks; prices in src/economy/rules.ts SHOP "ekah-…")
+    const L = window.rcLooks, locked = (k) => !!(L && L.item('ekah-' + k) && !L.owned('ekah-' + k));
+    const using = store.get('ekahCards');
+    if (L && using && locked(using)) L.keep('ekah-' + using);       // a style already in use before it cost coins stays
+    box.innerHTML = CARD_STYLES.map(([k, n]) => '<button type="button" data-cards="' + k + '" aria-pressed="false"' + (locked(k) ? ' class="locked"' : '') + '><span class="cs-prev" data-cards-prev="' + k + '">' + sample.map((c) => cardHTML(c)).join('') + backHTML() + '</span>' + n
+      + (locked(k) ? '<small class="cs-lock">🔒 ' + L.item('ekah-' + k).price.toLocaleString('en-IN') + '</small>' : '') + '</button>').join('');
     applyCards(store.get('ekahCards'));
-    box.addEventListener('click', (e) => { const b = e.target.closest('button[data-cards]'); if (b) store.set('ekahCards', applyCards(b.dataset.cards)); });
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-cards]'); if (!b) return;
+      if (locked(b.dataset.cards)) { L.ask('ekah-' + b.dataset.cards, (CARD_STYLES.find((x) => x[0] === b.dataset.cards) || [0, ''])[1] + ' cards'); return; }
+      store.set('ekahCards', applyCards(b.dataset.cards));
+    });
+    const bought = L && L.takeBought('ekah-');                       // just unlocked on the home page: use it
+    if (bought) {
+      const k = bought.slice(5), btn = box.querySelector('[data-cards="' + k + '"]');
+      if (btn) { btn.classList.remove('locked'); const lk = btn.querySelector('.cs-lock'); if (lk) lk.remove(); store.set('ekahCards', applyCards(k)); }
+    }
   })();
   $('learnCards').innerHTML = [{ type: 'num', suit: 'JAL', value: 7 }, { type: 'maya', suit: 'VAYU' }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
   $('homeFan').innerHTML = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'maya', suit: 'JAL' }, { type: 'num', suit: 'PRITHVI', value: 9 }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');

@@ -10,6 +10,8 @@ import { celebrate, fireworks } from "./confetti";
 import { victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import TokenPicker from "./TokenPicker";
+import { unlockLook, useWallet } from "../economy/wallet";
+import { SHOP } from "../economy/rules";
 import "../app/app-lobby.css";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
 import { isNativeApp } from "../lib/native";
@@ -153,6 +155,13 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const rollingRef = useRef<number | null>(null); rollingRef.current = rolling;
   const [dieValue, setDieValue] = useState(6);
   const [model, setModel] = useState<ModelId>(() => readKey(MODEL_KEY, MODEL_IDS, "marble"));
+  /* In the app the Palace Inlay board is bought with coins (src/economy/rules.ts SHOP "snakes-inlay"); a board already in
+     use before it cost coins stays (public/rc-rewards.js rcLooks.keep). */
+  const wallet = useWallet();
+  const looks = (window as unknown as { rcLooks?: { item: (id: string) => { price: number } | null; owned: (id: string) => boolean; keep: (id: string) => void } }).rcLooks;
+  const modelLocked = (m: ModelId) => !!(isNativeApp() && SHOP.some(x => x.id === `snakes-${m}`) && !wallet.owned.includes(`snakes-${m}`) && looks?.owned(`snakes-${m}`) === false);
+  const [askModel, setAskModel] = useState<ModelId | null>(null);
+  useEffect(() => { if (modelLocked(model)) looks?.keep(`snakes-${model}`); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [theme, setTheme] = useState<ThemeId>(() => readKey(THEME_KEY, THEME_IDS, "ivory"));
   const look = useMemo<Look>(() => ({ model, theme }), [model, theme]);
   const [tableColour, setTableColour] = useState<TableId>(() => readKey(TABLE_KEY, TABLES.map(t => t.id), "malachite"));
@@ -866,7 +875,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     reported.current = true;
     reportGame("snakes", table.finished[0] === table.you ? "win" : "lose", { online, place: table.finished.indexOf(table.you) + 1, players: table.finished.length });
   }, [showEnd, table?.phase]);
-  const chooseModel = (m: ModelId) => { setModel(m); keep(MODEL_KEY, m); };
+  const chooseModel = (m: ModelId) => { if (modelLocked(m)) { setAskModel(m); return; } setAskModel(null); setModel(m); keep(MODEL_KEY, m); };
   const chooseTheme = (t: ThemeId) => { setTheme(t); keep(THEME_KEY, t); };
   const chooseTable = (t: TableId) => { setTableColour(t); keep(TABLE_KEY, t); };
   const chooseDice = (d: DiceId) => { setDice(d); keep(DICE_KEY, d); };
@@ -1035,7 +1044,15 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       <div className={`sl-acc${openSet === "board" ? " open" : ""}`}>
         <button className="sl-acc-h" aria-expanded={openSet === "board"} onClick={() => setOpenSet(openSet === "board" ? null : "board")}><i className={`sl-model m-${model}`} aria-hidden="true" /><span><b>Board</b><small>{MODELS[model].name} · {THEMES[theme].name}</small></span><em aria-hidden="true">›</em></button>
         {openSet === "board" && <div className="sl-acc-in">
-          <div className="sl-opts models">{MODEL_IDS.map(m => <button key={m} className={m === model ? "on" : ""} aria-pressed={m === model} onClick={() => chooseModel(m)}><i className={`sl-model m-${m}`} aria-hidden="true" /><span><b>{MODELS[m].name}</b><small>{MODELS[m].blurb}</small></span></button>)}</div>
+          <div className="sl-opts models">{MODEL_IDS.map(m => <button key={m} className={`${m === model ? "on" : ""}${modelLocked(m) ? " locked" : ""}`} aria-pressed={m === model} onClick={() => chooseModel(m)}><i className={`sl-model m-${m}`} aria-hidden="true" /><span><b>{MODELS[m].name}</b><small>{modelLocked(m) ? `🔒 ${(SHOP.find(x => x.id === `snakes-${m}`)?.price ?? 0).toLocaleString("en-IN")} coins` : MODELS[m].blurb}</small></span></button>)}</div>
+          {askModel && (() => {
+            const price = SHOP.find(x => x.id === `snakes-${askModel}`)?.price ?? 0, need = price - wallet.coins;
+            return <div className="sl-buy" role="group" aria-label="Unlock board">
+              <p>Unlock <b>{MODELS[askModel].name}</b> for <b>🪙 {price.toLocaleString("en-IN")}</b>?<br /><small>You have 🪙 {wallet.coins.toLocaleString("en-IN")}{need > 0 ? `: ${need.toLocaleString("en-IN")} more to go. Coins come from games, missions and the daily gift.` : "."}</small></p>
+              <span>{need <= 0 && <button className="sl-buy-yes" onClick={() => { if (unlockLook(`snakes-${askModel}`)) { const m = askModel; setAskModel(null); setModel(m); keep(MODEL_KEY, m); } }}>Unlock</button>}
+                <button className="sl-buy-no" onClick={() => setAskModel(null)}>{need > 0 ? "OK" : "Not now"}</button></span>
+            </div>;
+          })()}
           <small className="sl-sub">Colour</small>
           <div className="sl-opts themes">{THEME_IDS.map(t => { const [a, b] = THEMES[t].swatch; return <button key={t} className={t === theme ? "on" : ""} aria-pressed={t === theme} onClick={() => chooseTheme(t)}><i className="sl-swatch" style={{ background: `conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0)` }} />{THEMES[t].name}</button>; })}</div>
         </div>}

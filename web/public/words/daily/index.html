@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <script src="/app-mode.js"></script>
+    <script src="/rc-icons.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ambaro">
 <meta property="og:title" content="Ambaro">
@@ -213,7 +214,7 @@ a.iconbtn{text-decoration:none}
     </span>
     <span class="tools-top">
       <button class="iconbtn" id="bookBtn" aria-label="Word Book" title="Word Book">📖</button>
-      <button class="iconbtn" id="lbBtn" aria-label="Family Board" title="Family Board">🏆</button>
+      <button class="iconbtn" id="lbBtn" aria-label="Family Board" title="Family Board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5.5H4.2c0 3 1.2 4.6 3.4 5M17 5.5h2.8c0 3-1.2 4.6-3.4 5" fill="none" stroke="#F5D06A" stroke-width="2.3" stroke-linecap="round"/><path d="M7 3.5h10v5.2a5 5 0 0 1-10 0z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.6 13.6h2.8l.5 3.4h-3.8z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5"/><path d="M7.5 17h9a1 1 0 0 1 1 1v1.6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V18a1 1 0 0 1 1-1z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5"/></svg></button>
       <button class="iconbtn" id="statsBtn" aria-label="Stats and help" title="Stats">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="9" width="4" height="12" rx="1"/></svg>
       </button>
@@ -226,7 +227,7 @@ a.iconbtn{text-decoration:none}
       <button class="tab" data-mode="practice">Unlimited ∞</button>
     </div>
     <div class="chips">
-      <div class="chip" title="Daily streak">🔥<b id="streakChip">0</b></div>
+      <div class="chip" title="Daily streak"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-.18em"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg><b id="streakChip">0</b></div>
       <div class="chip" id="coinChipBox" title="Your coins"><span class="coin s" aria-hidden="true"></span><b id="coinChip">0</b></div>
     </div>
   </div>
@@ -310,7 +311,7 @@ a.iconbtn{text-decoration:none}
   <p>The <b>Theme</b> (Food, Animals, Sports…) is a free clue. Stuck? Spend coins on 💡 <b>Meaning</b> or 🔤 <b>Letter</b>.</p>
   <p>After every round you get a <b>Word Card</b> with the meaning and an example sentence, saved to your 📖 <b>Word Book</b>.</p>
   <div class="sec">Rewards</div>
-  <p>Solve the daily word for coins and XP, and come back every day to grow your 🔥 streak. Sign in to keep your streak on every phone and to see your family's scores on the 🏆 Family Board.</p>
+  <p>Solve the daily word for coins and XP, and come back every day to grow your <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-.18em"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg> streak. Sign in to keep your streak on every phone and to see your family's scores on the Family Board.</p>
 </div></div>
 
 <script src="../../ekah/config.js" onerror="void 0"></script>
@@ -583,7 +584,7 @@ a.iconbtn{text-decoration:none}
     const daily = mode !== 'practice';
     const pay = daily ? (solved ? [50, 60] : [10, 20]) : (solved ? [25, 50] : [10, 20]);
     $('reward').innerHTML = (fresh ? '<span class="coin" aria-hidden="true"></span><div><b style="color:var(--gold2)">+' + pay[0] + ' coins · +' + pay[1] + ' XP</b><br><span style="color:var(--muted)">' : '<div><span style="color:var(--muted)">')
-      + (daily ? (solved ? '🔥 ' + liveStreak() + '-day ' + (mode === 'easy' ? 'Easy' : 'Classic') + ' streak' : 'Streak reset. Come back tomorrow!') : "Unlimited words don't change your daily streak") + '</span></div>';
+      + (daily ? (solved ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-.18em"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg> ' + liveStreak() + '-day ' + (mode === 'easy' ? 'Easy' : 'Classic') + ' streak' : 'Streak reset. Come back tomorrow!') : "Unlimited words don't change your daily streak") + '</span></div>';
     $('endLbWrap').hidden = !daily;
     if (daily) loadBoard($('endLb'));
     $('nextBox').hidden = !daily;
@@ -605,8 +606,8 @@ a.iconbtn{text-decoration:none}
       const r = await rpc('word_friends_board', { p_mode: key });
       if (r.locked) { el.innerHTML = '<div class="empty">Finish today\'s ' + (key === 'easy' ? 'Easy' : 'Classic') + ' word to see everyone\'s scores. No spoilers!</div>'; return; }
       const ps = r.players || [];
-      el.innerHTML = ps.map((p, i) => '<div class="lbrow ' + (p.me ? 'me' : '') + '"><span style="width:16px;color:var(--muted);font-weight:700">' + (i === 0 && p.tries ? '🏆' : i + 1) + '</span><span class="av" style="background:' + (p.me ? '#ff9933' : COLORS[i % COLORS.length]) + '">' + esc((p.name || '?')[0].toUpperCase()) + '</span><span class="nm">' + esc(p.me ? 'You' : p.name) + '</span><span class="sc">' + (p.tries ? p.tries + '/6' : p.finished ? 'X' : '—') + '</span></div>').join('')
-        + (ps.length <= 1 ? '<div class="demo-note">Add family and friends on the 🏆 Family Board to compare scores.</div>' : '');
+      el.innerHTML = ps.map((p, i) => '<div class="lbrow ' + (p.me ? 'me' : '') + '"><span style="width:16px;color:var(--muted);font-weight:700">' + (i === 0 && p.tries ? (window.rcIcon ? window.rcIcon('medal1', 18) : '1') : i + 1) + '</span><span class="av" style="background:' + (p.me ? '#ff9933' : COLORS[i % COLORS.length]) + '">' + esc((p.name || '?')[0].toUpperCase()) + '</span><span class="nm">' + esc(p.me ? 'You' : p.name) + '</span><span class="sc">' + (p.tries ? p.tries + '/6' : p.finished ? 'X' : '—') + '</span></div>').join('')
+        + (ps.length <= 1 ? '<div class="demo-note">Add family and friends on the Family Board to compare scores.</div>' : '');
     } catch { el.innerHTML = '<div class="empty">Could not load the board. Check your connection.</div>'; }
   }
   async function loadCrown() {
@@ -615,7 +616,7 @@ a.iconbtn{text-decoration:none}
     try {
       const list = await rpc('word_weekly_crown', { p_mode: mode === 'easy' ? 'easy' : 'classic' });
       if (!Array.isArray(list) || list.length < 2) return;
-      el.innerHTML = '<div class="sec">This week\'s top player 🏆</div><div class="lb">' + list.slice(0, 5).map((p, i) => '<div class="lbrow"><span style="width:16px;color:var(--muted);font-weight:700">' + (i === 0 ? '🏆' : i + 1) + '</span><span class="nm">' + esc(p.name) + '</span><span class="sc">' + p.total + '</span></div>').join('') + '</div><div class="demo-note">Fewest guesses over the last 7 days (an unsolved day counts 7).</div>';
+      el.innerHTML = '<div class="sec">This week\'s top player</div><div class="lb">' + list.slice(0, 5).map((p, i) => '<div class="lbrow"><span style="width:16px;color:var(--muted);font-weight:700">' + (i === 0 ? '🏆' : i + 1) + '</span><span class="nm">' + esc(p.name) + '</span><span class="sc">' + p.total + '</span></div>').join('') + '</div><div class="demo-note">Fewest guesses over the last 7 days (an unsolved day counts 7).</div>';
     } catch { /* offline */ }
   }
   async function loadFriends() {

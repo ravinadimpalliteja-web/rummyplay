@@ -14,7 +14,8 @@
   var levelOf = function (xp) { var l = 1; while (xpFor(l + 1) <= xp) l++; return l; };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var calm = function () { var p = null; try { p = localStorage.getItem('rc-reduce-motion'); } catch (e) { /* none */ } return p === 'on' || (p !== 'off' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
-  var coinSvg = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#E9B23A" stroke="#8A5A12" stroke-width="1.6"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#FFE7A3" stroke-width="1.4"/><path d="M12 8.2l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3z" fill="#FFF4CF"/></svg>';
+  /* the Ambaro coin (the same image as the app's: public/brand/coin.webp, src/ui/Coin.tsx) */
+  var coinSvg = '<img src="/brand/coin.webp" width="22" height="22" alt="" aria-hidden="true" draggable="false" style="display:block">';
 
   /** What one finished game gave, worked out like src/economy/rules.ts applyGames: the wallet so far plus the games
       waiting to be collected (this one is the last of them). */
@@ -106,7 +107,7 @@
     el.innerHTML = '<div class="rcw-card"><h2>' + (TITLE[result] || TITLE[game] || 'You won!') + '</h2><p class="rcw-sub">' + (r.capped ? 'Today\'s coin limit is reached: XP still counts.' : 'Here is what you earned') + '</p>'
       + '<div class="rcw-gets">' + (r.coins ? '<span class="rcw-get">' + coinSvg + '+' + r.coins + '</span>' : '') + '<span class="rcw-get">+' + r.xp + ' <small>XP</small></span></div>'
       + '<div class="rcw-lv"><div class="rcw-lv-top"><span>Level <b>' + lvB + '</b></span><span>' + (xpFor(lvB + 1) - r.xpTo) + ' XP to level ' + (lvB + 1) + '</span></div>'
-      + '<div class="rcw-bar"><i style="--a:' + (lvB > lvA ? 0 : span(r.xpFrom, lvA)) + '%"></i></div>' + (lvB > lvA ? '<p class="rcw-up">⭐ Level up! You reached level ' + lvB + '</p>' : '') + '</div>'
+      + '<div class="rcw-bar"><i style="--a:' + (lvB > lvA ? 0 : span(r.xpFrom, lvA)) + '%"></i></div>' + (lvB > lvA ? '<p class="rcw-up">' + (window.rcIcon ? window.rcIcon('star', 18) : '') + ' Level up! You reached level ' + lvB + '</p>' : '') + '</div>'
       + (ms ? '<p class="rcw-kick">TODAY\'S MISSIONS</p><ul class="rcw-ms">' + ms + '</ul>' : '')
       + '<button type="button" class="rcw-go">CONTINUE</button></div>';
     document.body.appendChild(el); open = el;
@@ -134,7 +135,14 @@
     var m = mirror(); if (!m || !m.pay || !m.pay[result]) return;
     var r = tally(m, String(game), String(result)); if (!r) return;
     var big = (result === 'win' || result === 'daily') && game !== 'words';   // Word Puzzle has its own level-cleared screen
-    setTimeout(function () { if (big) card(game, result, r); else toast(r); }, big ? 1500 : 600);
+    // A game's own celebration (Ludo and Snakes: the Ambari procession, diyas, petals) sets window.rcCelebrateAfter to
+    // when it ends; the card waits for it rather than covering the elephant.
+    var show = function () {
+      var hold = (window.rcCelebrateAfter || 0) - Date.now();
+      if (hold > 0) { setTimeout(show, hold + 350); return; }
+      if (big) card(game, result, r); else toast(r);
+    };
+    setTimeout(show, big ? 1500 : 600);
   };
 
   /* ---------- looks bought with coins ---------- */
@@ -160,7 +168,7 @@
       style();
       var have = this.coins(), short = it.price - have;
       var el = document.createElement('div'); el.className = 'rcw-cel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-      el.innerHTML = '<div class="rcw-card"><h2 style="font-size:24px">🔒 ' + esc(label || it.name) + '</h2><p class="rcw-sub">Unlock it for good with coins from playing, missions and the daily gift.</p>'
+      el.innerHTML = '<div class="rcw-card"><h2 style="font-size:24px">' + (window.rcIcon ? window.rcIcon('lock', 24) : '') + ' ' + esc(label || it.name) + '</h2><p class="rcw-sub">Unlock it for good with coins from playing, missions and the daily gift.</p>'
         + '<div class="rcw-gets"><span class="rcw-get">' + coinSvg + it.price.toLocaleString('en-IN') + '</span></div>'
         + '<p class="rcw-sub">You have ' + have.toLocaleString('en-IN') + ' coins' + (short > 0 ? ': ' + short.toLocaleString('en-IN') + ' more to go.' : '.') + '</p>'
         + (short > 0 ? '<button type="button" class="rcw-go" data-x>OK</button>' : '<button type="button" class="rcw-go" data-buy>UNLOCK</button><button type="button" data-x style="margin-top:10px;background:none;border:0;color:#FFF8EA;font:700 15px inherit;font-family:inherit;cursor:pointer">Not now</button>')

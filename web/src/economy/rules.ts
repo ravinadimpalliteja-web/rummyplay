@@ -25,6 +25,7 @@ export interface Wallet {
   chestAt: number;                      // the chest timer runs from here (ms)
   today: DayLog;
   life: { played: number; wins: number; games: Record<string, GameStats> };
+  ach?: string[];                       // achievements whose coins were collected (see ACHIEVEMENTS)
   updatedAt: number;
 }
 
@@ -86,7 +87,8 @@ export function readWallet(x: unknown, now: number): Wallet {
   const base = newWallet(now);
   const out: Wallet = { ...base, ...w, owned: Array.from(new Set([...FREE_LOOKS, ...(Array.isArray(w.owned) ? w.owned : [])])),
     today: w.today && typeof w.today.day === "string" ? { ...emptyDay(w.today.day), ...w.today } : base.today,
-    life: w.life && typeof w.life.played === "number" ? w.life : base.life } as Wallet;
+    life: w.life && typeof w.life.played === "number" ? w.life : base.life,
+    ach: Array.isArray(w.ach) ? w.ach.filter(x => typeof x === "string").slice(0, 100) : [] } as Wallet;
   return newDay(out, now);
 }
 function newDay(w: Wallet, now: number): Wallet {
@@ -258,4 +260,40 @@ export function unlock(w: Wallet, id: string, now: number): { w: Wallet; ok: boo
 export function pickWallet(a: Wallet, b: Wallet): Wallet {
   if (a.xp !== b.xp) return a.xp > b.xp ? a : b;
   return a.updatedAt >= b.updatedAt ? a : b;
+}
+
+/* ---------- achievements: badges on the Profile, each paying coins once ----------
+   Worked out from the wallet's lifetime totals (life.games: p played, w won, bs best win streak, dl daily puzzles),
+   the level and the daily-reward streak, so they follow the player's account and the server's checks like the rest
+   of the wallet. tier: the badge's medal (1 gold, 2 silver, 3 bronze). */
+export interface Achievement { id: string; name: string; text: string; goal: number; coins: number; tier: 1 | 2 | 3; game?: string; progress: (w: Wallet) => number }
+const gs = (w: Wallet, id: string): GameStats => w.life.games[id] ?? { p: 0, w: 0 };
+const WIN_GAMES = ["ludo", "snakes", "ekah", "chess", "sudoku", "words"];
+export const ACHIEVEMENTS: Achievement[] = [
+  { id: "first-win", name: "First victory", text: "Win your first game", goal: 1, coins: 50, tier: 3, progress: w => w.life.wins },
+  { id: "all-rounder", name: "All-rounder", text: "Win at least once in all six games", goal: 6, coins: 300, tier: 1, progress: w => WIN_GAMES.filter(id => gs(w, id).w > 0).length },
+  { id: "games-100", name: "Regular", text: "Play 100 games", goal: 100, coins: 200, tier: 2, progress: w => w.life.played },
+  { id: "streak-5", name: "On fire", text: "Win 5 games in a row in one game", goal: 5, coins: 150, tier: 2, progress: w => Math.max(0, ...Object.values(w.life.games).map(s => s.bs ?? 0)) },
+  { id: "level-10", name: "Royal rank", text: "Reach level 10", goal: 10, coins: 200, tier: 2, progress: w => levelOf(w.xp).level },
+  { id: "gift-7", name: "Loyal guest", text: "Collect the daily gift 7 days in a row", goal: 7, coins: 150, tier: 2, progress: w => w.streak },
+  { id: "ludo-10", name: "Ludo raja", text: "Win 10 games of Ludo", goal: 10, coins: 150, tier: 2, game: "ludo", progress: w => gs(w, "ludo").w },
+  { id: "ludo-50", name: "Ludo maharaja", text: "Win 50 games of Ludo", goal: 50, coins: 400, tier: 1, game: "ludo", progress: w => gs(w, "ludo").w },
+  { id: "snakes-10", name: "Ladder climber", text: "Win 10 games of Snakes & Ladders", goal: 10, coins: 150, tier: 2, game: "snakes", progress: w => gs(w, "snakes").w },
+  { id: "ekah-10", name: "EKAH champion", text: "Win 10 EKAH matches", goal: 10, coins: 200, tier: 2, game: "ekah", progress: w => gs(w, "ekah").w },
+  { id: "chess-10", name: "Grandmaster in making", text: "Win 10 games of Chess", goal: 10, coins: 200, tier: 2, game: "chess", progress: w => gs(w, "chess").w },
+  { id: "sudoku-25", name: "Number sage", text: "Solve 25 Sudoku puzzles", goal: 25, coins: 200, tier: 2, game: "sudoku", progress: w => gs(w, "sudoku").w },
+  { id: "daily-7", name: "Daily devotee", text: "Solve 7 daily puzzles (Sudoku or Word Puzzle)", goal: 7, coins: 150, tier: 3, progress: w => (gs(w, "sudoku").dl ?? 0) + (gs(w, "words").dl ?? 0) },
+  { id: "words-50", name: "Word wizard", text: "Clear 50 Word Puzzle levels", goal: 50, coins: 250, tier: 2, game: "words", progress: w => gs(w, "words").w },
+];
+export function achievementView(w: Wallet) {
+  const got = w.ach ?? [];
+  return ACHIEVEMENTS.map(a => {
+    const p = Math.min(a.goal, Math.max(0, Math.floor(a.progress(w))));
+    return { ...a, now: p, done: p >= a.goal, claimed: got.includes(a.id) };
+  });
+}
+export function claimAchievement(w: Wallet, id: string, now: number): { w: Wallet; coins: number } {
+  const a = achievementView(w).find(x => x.id === id);
+  if (!a || !a.done || a.claimed) return { w, coins: 0 };
+  return { w: touch({ ...w, coins: w.coins + a.coins, ach: [...(w.ach ?? []), id] }, now), coins: a.coins };
 }

@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { Coin } from "../ui/Coin";
 import { reportGame } from "../lib/report";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GameBar, IconButton, PaletteIcon, RulesIcon, SoundIcon, TurnTimer } from "../ui/GameBar";
@@ -14,6 +16,7 @@ import { celebrate } from "../snakes/confetti";
 import { Celebration } from "./Celebration";
 import ambaroMedallion from "../brand/ambaro-medallion.webp";
 import { motionReduced, setMotionReduced } from "../lib/motion";
+import { fastGame, paceFor, setFastGame } from "../lib/speed";
 import { inviteText } from "../lib/share";
 import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./ludo.css";
@@ -23,6 +26,7 @@ import { Avatar, useMyAvatar } from "../app/avatar";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
+import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 
 const ROOM_KEY = "rc-ludo-room";
@@ -46,8 +50,9 @@ const isLudoSave = (d: unknown): d is LudoSave => {
 const ROT: Record<Color, number> = { blue: 0, red: -90, green: 180, yellow: 90 };
 const CORNERS: [number, number][] = [[18, 15], [82, 15], [82, 85], [18, 85]];
 let reduced = motionReduced();
-let pace = reduced ? 0.3 : 1;
-const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace = on ? 0.3 : 1; };
+let pace = paceFor(reduced);
+const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace = paceFor(on); };
+const setSpeed = (fast: boolean) => { setFastGame(fast); pace = paceFor(reduced); };
 const wait = (ms: number) => new Promise<void>(r => window.setTimeout(r, ms * pace));
 const copyTokens = (t: Record<number, Tok[]>) => JSON.parse(JSON.stringify(t)) as Record<number, Tok[]>;
 
@@ -290,9 +295,9 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
     </button>)}</div>
     <b className="ld-style-title" id="look-tokens">Tokens</b>
     <p className="ld-small ld-unlock-rule">Unlock new tokens by finishing 1st in a room with at least one real player, or buy them with your coins.</p>
-    {bought && <p className="ld-bought" role="status">🔓 {bought}</p>}
+    {bought && <p className="ld-bought" role="status"><AmbaroIcon name="unlock" size={16} /> {bought}</p>}
     {asking && <div className="ld-buy" role="dialog" aria-label={`Buy ${asking.name}`}>
-      <p>Buy <b>{asking.name}</b> for <b>🪙 {price.toLocaleString("en-IN")}</b> coins?<br /><small>You have 🪙 {w.coins.toLocaleString("en-IN")}.{w.coins < price ? ` You need ${(price - w.coins).toLocaleString("en-IN")} more: coins come from playing, the daily reward, chests and missions.` : ""}</small></p>
+      <p>Buy <b>{asking.name}</b> for <b className="ld-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b> coins?<br /><small>You have <span className="ld-coinamt"><Coin size={15} />{w.coins.toLocaleString("en-IN")}</span>.{w.coins < price ? ` You need ${(price - w.coins).toLocaleString("en-IN")} more: coins come from playing, the daily reward, chests and missions.` : ""}</small></p>
       <div className="ld-buy-btns">
         <button type="button" className="gold-button" disabled={w.coins < price || !walletReady} onClick={buy}>Buy</button>
         <button type="button" className="ld-buy-cancel" onClick={() => setAsk(null)}>Cancel</button>
@@ -302,8 +307,8 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
       const open = isUnlocked(s.id, wins, w.owned);
       return <button key={s.id} className={`${tokens === s.id ? "on" : ""}${open ? "" : " locked"}`} aria-pressed={tokens === s.id} aria-label={open ? undefined : `${s.name}: locked, buy for ${tokenPrice(s.id)} coins`} onClick={() => (open ? onTokens(s.id) : setAsk(s.id))}>
         <span className="ld-token-row">{COLORS.map(c => <Piece key={c} set={s.id} color={c} />)}</span>
-        <strong>{open ? s.name : `🔒 ${s.name}`}</strong><small>{open ? s.note : unlockText(s.id, wins, signedIn)}</small>
-        {!open && <span className="ld-price">🪙 {tokenPrice(s.id).toLocaleString("en-IN")} · Buy</span>}
+        <strong>{!open && <AmbaroIcon name="lock" size={14} />} {s.name}</strong><small>{open ? s.note : unlockText(s.id, wins, signedIn)}</small>
+        {!open && <span className="ld-price"><Coin size={14} />{tokenPrice(s.id).toLocaleString("en-IN")} · Buy</span>}
       </button>;
     })}</div>
     <b className="ld-style-title" id="look-dice">Dice</b>
@@ -337,6 +342,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const [hits, setHits] = useState<string[]>([]);
   const [duel, setDuel] = useState<{ atk: string; vic: string[] } | null>(null);
   const [lessMotion, setLessMotion] = useState(reduced);
+  const [fast, setFast] = useState(fastGame);
   const [lastDie, setLastDie] = useState<Record<number, number>>({});   // the value showing on each player's die
   const [rollingSeat, setRollingSeat] = useState<number | null>(null);
   const [tokenSet, setTokenSet] = useState<TokenSet>(() => readKey(TOKEN_KEY, TOKEN_SETS.map(x => x.id), "ambaro"));
@@ -838,18 +844,18 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
             {homeFx > 0 && <div key={homeFx} className="ld-homeburst" aria-hidden="true" />}
           </div>
           <div className="ld-fx">{bubbles.map(b => { const [x, y] = corner(b.seat); return <div key={b.id} className={`ld-bubble ld-bd-${t.colors[b.seat]}${b.sticker ? " stk" : ""}`} style={{ left: `${x}%`, top: `${y}%` }}><small>{label(t.names[b.seat])}</small>{b.sticker ? <img src={`/stickers/${b.sticker}.webp`} alt={`${label(t.names[b.seat])} sent a sticker`} width={86} height={86} /> : b.text}</div>; })}</div>
-          {showEnd && <div className="ld-win">
+          {showEnd && createPortal(<div className="ld-win ld-win-end" role="dialog" aria-label="Game result">
             <span className="eyebrow">ROYAL CLUB · LUDO</span>
             <h2>{t.ranks[0] === t.you ? "You take the crown!" : `${t.names[t.ranks[0]]} wins`}</h2>
             <ol className="ld-podium">{t.ranks.map((s, i) => <li key={s}><b>{ORD[i]}</b><span className={`ld-dot ld-bg-${t.colors[s]}`} />{label(t.names[s])}</li>)}</ol>
-            {unlockedNow.length > 0 ? <p className="ld-unlocked">🔓 New tokens unlocked: <b>{unlockedNow.join(", ")}</b>. Try them from Style.</p>
-              : winCounted && <p className="ld-unlocked">🏆 This win counts toward new tokens · {realWins.wins} room win{realWins.wins === 1 ? "" : "s"} so far.</p>}
+            {unlockedNow.length > 0 ? <p className="ld-unlocked"><AmbaroIcon name="unlock" size={16} /> New tokens unlocked: <b>{unlockedNow.join(", ")}</b>. Try them from Style.</p>
+              : winCounted && <p className="ld-unlocked"><AmbaroIcon name="trophy" size={16} /> This win counts toward new tokens · {realWins.wins} room win{realWins.wins === 1 ? "" : "s"} so far.</p>}
             <div className="ld-win-actions">
               {online ? (view?.host ? <button className="gold-button" onClick={() => send({ t: "again" })}>Rematch</button> : <p className="ld-small">Waiting for the host to start a new game.</p>)
                 : <button className="gold-button" onClick={() => startLocal(t.mode === "pass" ? "pass" : "practice")}>Rematch</button>}
               <button className="ghost-button" onClick={() => (online ? leaveRoom() : setSub("lobby"))}>{online ? "Leave room" : "Back to lobby"}</button>
             </div>
-          </div>}
+          </div>, document.body)}
         </div>
       </div>
       <div className="ld-seats bottom">{seatCard(3)}{seatCard(2)}</div>
@@ -874,6 +880,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     </div>}
     {sheet === "style" && <div className="ld-sheet" role="dialog" aria-label="Token and dice style">
       <StylePicker tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} />
+      <div className="ld-speed" role="radiogroup" aria-label="Game speed"><span>Speed</span>{([false, true] as const).map(f => <button key={String(f)} type="button" role="radio" aria-checked={f === fast} className={f === fast ? "on" : ""} onClick={() => { setSpeed(f); setFast(f); }}>{f ? "Fast" : "Normal"}</button>)}</div>
       <label className="ld-motion"><input type="checkbox" checked={lessMotion} onChange={e => { setReduced(e.target.checked); setLessMotion(e.target.checked); }} /> Reduce animations <small>(shorter moves, no capture duel)</small></label>
       <p className="ld-small">Your choice is saved on this device. In a room, everyone sees their own style.</p>
       <button className="gold-button" onClick={() => setSheet("none")}>Done</button>

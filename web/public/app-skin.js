@@ -121,7 +121,7 @@
   /** The stats strip: games · wins · day streak, from this device's totals (app-mode.js rcStats). */
   var stats = function (game) {
     var st = window.rcStats ? window.rcStats(game) : { played: 0, wins: 0, streak: 0 };
-    return el('div', 'as-stats', '<div><b>' + st.played + '</b><small>games</small></div><div><b>' + st.wins + '</b><small>wins</small></div><div><b>' + (st.streak ? '🔥' + st.streak : '0') + '</b><small>day streak</small></div>');
+    return el('div', 'as-stats', '<div><b>' + st.played + '</b><small>games</small></div><div><b>' + st.wins + '</b><small>wins</small></div><div><b>' + (st.streak ? (window.rcIcon ? window.rcIcon('flame', 16) : '') + st.streak : '0') + '</b><small>day streak</small></div>');
   };
   /** Look previews; each opens the sheet. items: [{ label, value(), thumb() }] */
   var looks = function (items, onOpen) {
@@ -159,8 +159,9 @@
       Array.prototype.forEach.call(document.querySelectorAll('#levelSeg button'), function (b) {
         if (!b.querySelector('small')) b.insertAdjacentHTML('beforeend', '<small>' + DESC[b.dataset.v] + '</small>');
       });
-      var SHORT = { w: '♔ White', b: '♚ Black', r: 'Random', none: 'None', '2+1': '2+1', '5+0': '5 min', '10+0': '10 min' };
-      Array.prototype.forEach.call(document.querySelectorAll('#colorSeg button, #timeSeg button'), function (b) { if (SHORT[b.dataset.v]) b.textContent = SHORT[b.dataset.v]; });
+      var K = function (c) { return window.rcIcon ? window.rcIcon(c, 17) + ' ' : ''; };
+      var SHORT = { w: K('kingw') + 'White', b: K('kingb') + 'Black', r: 'Random', none: 'None', '2+1': '2+1', '5+0': '5 min', '10+0': '10 min' };
+      Array.prototype.forEach.call(document.querySelectorAll('#colorSeg button, #timeSeg button'), function (b) { if (SHORT[b.dataset.v]) b.innerHTML = SHORT[b.dataset.v]; });
       var cl = document.querySelector('#timeField > span'); if (cl) cl.textContent = 'Clock';
       // Look: board and pieces, like every game's lobby; both open the Themes dialog
       var dlg = document.getElementById('themeDialog'), topen = document.getElementById('themeOpen');

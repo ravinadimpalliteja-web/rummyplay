@@ -8,6 +8,7 @@ import { GameArtDefs } from "../home/GameArt";
 import { CPU_LEVELS, RoomAccountLine, type StartProps } from "../room/RoomScreens";
 import { bgVars, useBg } from "./theme";
 import "./app-lobby.css";
+import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 /* games · wins · day streak, from this phone's running totals (public/app-mode.js rcTally) */
 const STAT_ID: Record<string, string> = { "Ludo": "ludo", "Snakes & Ladders": "snakes" };
@@ -18,7 +19,7 @@ function Stats({ game }: { game: string }) {
   const st = w.rcStats(id);
   return <div className="al-stats" aria-label="Your stats">
     <div><b>{st.played}</b><small>games</small></div><div><b>{st.wins}</b><small>wins</small></div>
-    <div><b>{st.streak ? `🔥${st.streak}` : 0}</b><small>day streak</small></div>
+    <div><b>{st.streak ? <><AmbaroIcon name="flame" size={16} />{st.streak}</> : 0}</b><small>day streak</small></div>
   </div>;
 }
 

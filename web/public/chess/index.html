@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/app-mode.js"></script>
     <script src="/rc-rewards.js"></script>
+    <script src="/rc-icons.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ambaro">
 <meta property="og:title" content="Ambaro">
@@ -187,6 +188,23 @@ body[data-board-theme="emerald"] { --light-sq:#e1eee2; --dark-sq:#327b5a; --boar
 .status { margin: 0; text-align: center; font-size: 12.5px; color: #e9dcb6; min-height: 1.3em; }
 
 .overlay { position: absolute; inset: 5px; z-index: 20; border-radius: 6px; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 16px; text-align: center; background: rgba(3, 21, 16, .84); }
+/* the result card at the bottom (endCard in the script): dark green and gold everywhere, board stays visible above */
+.end-card { position: fixed; left: 50%; bottom: 0; z-index: 60; width: min(100% - 20px, 520px); transform: translateX(-50%); box-sizing: border-box;
+  margin-bottom: max(10px, env(safe-area-inset-bottom)); padding: 16px 16px 14px; border-radius: 22px; text-align: center; display: grid; gap: 6px; justify-items: center;
+  background: linear-gradient(180deg, #14543f, #0a3527); border: 2px solid #e9c46a; box-shadow: 0 -6px 30px rgba(0,0,0,.45); color: #fff8ea; animation: endUp .42s cubic-bezier(.2,1.1,.4,1) both; }
+.end-card h2 { margin: 0; font: 600 clamp(26px, 7vw, 34px)/1.1 var(--font-display); color: #ffe29a; }
+.end-card p { margin: 0; color: rgba(255,248,234,.82) !important; font-size: 15px; }
+.end-card .end-score { font: 800 12px/1 system-ui, sans-serif; letter-spacing: .2em; color: #e9c46a; }
+.end-card .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+.end-card .row button { min-height: 42px; padding: 0 16px; border-radius: 21px; font: 700 15px system-ui, sans-serif; cursor: pointer; }
+.end-card .row .gold { border: 0; color: #2a1605; background: linear-gradient(180deg, #ffb766, #f28c28); box-shadow: 0 3px 0 #b85d0b; }
+.end-card .row .ghost { border: 1.5px solid rgba(233,196,106,.55); color: #ffe29a; background: rgba(0,0,0,.25); }
+.end-card .end-x { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(233,196,106,.4); background: rgba(0,0,0,.25); color: #ffe29a; font-size: 20px; line-height: 1; cursor: pointer; }
+@keyframes endUp { from { transform: translate(-50%, 110%); } }
+body:has(#game[hidden]) .end-card { display: none; }
+.sq.check.mate::before { animation: matePulse 1s ease-in-out infinite; }
+@keyframes matePulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .end-card, .sq.check.mate::before { animation: none; } }
 .overlay h2 { margin: 0; font: 600 clamp(26px, 7vw, 40px)/1.1 var(--font-display); color: var(--gold-2); }
 .overlay p { margin: 0; color: #d6e2da; }
 .overlay .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -352,11 +370,11 @@ html body .club-back{flex:none}
     <h1>Chess, <em>your move.</em></h1>
     <p class="lead">Play the computer at three levels, a friend on this phone, or a friend online.</p>
     <div class="modes">
-      <button class="mode" type="button" data-mode="ai" aria-pressed="true"><span class="ico">♚</span><b>Play vs Computer</b><span>Easy, Medium or Hard.</span></button>
+      <button class="mode" type="button" data-mode="ai" aria-pressed="true"><span class="ico"><svg viewBox="0 0 45 45" width="26" height="26" aria-hidden="true"><g fill="#2A1E14" stroke="#E9C46A" stroke-width="1.8" stroke-linejoin="round"><path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/><path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/></g></svg></span><b>Play vs Computer</b><span>Easy, Medium or Hard.</span></button>
       <button class="mode" type="button" data-mode="local" aria-pressed="false"><span class="ico">♙</span><b>Pass &amp; Play</b><span>Two players on this phone.</span></button>
       <button class="mode mode-wide" type="button" data-mode="multiplayer" aria-pressed="false"><span class="ico">♟</span><b>Play with Friends</b><span>Create a room or join a friend's with a code.</span></button>
     </div>
-    <a class="learn-card" href="learn.html" id="learnLink"><span class="learn-ico" aria-hidden="true">♔</span><span class="learn-txt"><b>Learn Chess</b><span>52 interactive classes, from first moves to tournaments. First 3 free.</span></span><span class="learn-go" aria-hidden="true">→</span></a>
+    <a class="learn-card" href="learn.html" id="learnLink"><span class="learn-ico" aria-hidden="true"><svg viewBox="0 0 45 45" width="26" height="26"><g fill="#FFF8EA" stroke="#3a2a14" stroke-width="1.8" stroke-linejoin="round"><path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/><path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/></g></svg></span><span class="learn-txt"><b>Learn Chess</b><span>52 interactive classes, from first moves to tournaments. First 3 free.</span></span><span class="learn-go" aria-hidden="true">→</span></a>
     <section class="multiplayer-panel" id="multiplayerPanel" hidden aria-labelledby="multiplayerTitle">
       <div class="multiplayer-heading"><b id="multiplayerTitle">Play with friends</b><span id="mpWho"></span></div>
       <button class="gold mp-wide" id="mpCreate" type="button">Create a room</button>
@@ -533,7 +551,7 @@ html body .club-back{flex:none}
     const L = window.rcLooks, locked = (k) => !!(L && L.item('chess-' + k) && !L.owned('chess-' + k));
     if (L && locked(pieceSet)) L.keep('chess-' + pieceSet);          // a set already in use before it cost coins stays
     const paint = () => {
-      box.innerHTML = Object.keys(PIECE_SETS).map((k) => `<button class="theme-card piece-card${locked(k) ? ' locked' : ''}" type="button" data-set="${k}" aria-pressed="${k === pieceSet}"><span class="piece-preview">${['K', 'Q', 'N', 'k', 'q', 'n'].map((x) => pieceSVG(x, '', k)).join('')}</span><b>${PIECE_SETS[k].name}</b><small>${locked(k) ? '🔒 ' + L.item('chess-' + k).price.toLocaleString('en-IN') + ' coins' : PIECE_SETS[k].note}</small></button>`).join('');
+      box.innerHTML = Object.keys(PIECE_SETS).map((k) => `<button class="theme-card piece-card${locked(k) ? ' locked' : ''}" type="button" data-set="${k}" aria-pressed="${k === pieceSet}"><span class="piece-preview">${['K', 'Q', 'N', 'k', 'q', 'n'].map((x) => pieceSVG(x, '', k)).join('')}</span><b>${PIECE_SETS[k].name}</b><small>${locked(k) ? (window.rcIcon ? window.rcIcon('lock', 13) + ' ' : '') + L.item('chess-' + k).price.toLocaleString('en-IN') + ' coins' : PIECE_SETS[k].note}</small></button>`).join('');
     };
     const pick = (k) => {
       pieceSet = k; store.set(PIECE_KEY, pieceSet);
@@ -625,7 +643,7 @@ html body .club-back{flex:none}
 
   /* ---------- state ---------- */
   const setup = { mode: 'ai', level: 'medium', color: 'w', time: 'none' };
-  let g = new Chess(), game = null, selected = null, orient = 'w', thinking = false, lastAnimated = 0, resignArmed = 0, overInfo = null, promoPending = null, overlayHidden = false;
+  let g = new Chess(), game = null, selected = null, orient = 'w', thinking = false, lastAnimated = 0, resignArmed = 0, overInfo = null, promoPending = null, overlayHidden = false, revealAt = 0;
   let hint = null, hintBusy = false;
 
   /* ---------- clocks: none, 2+1 blitz, 5 or 10 minutes; a player's clock runs on their turn from White's first move ---------- */
@@ -716,6 +734,7 @@ html body .club-back{flex:none}
 
   function showSetup() {
     if (game && game.mode === 'online') { leaveOnline(true); return; }
+    endCard(null);
     $('room').hidden = true;
     if (game && game.clock && !isOver() && !paused) { if (clockOn()) game.clock[g.turn()] = left(g.turn()); paused = true; save(); }   // a timed game waits
     hint = null; hintBusy = false;
@@ -733,7 +752,7 @@ html body .club-back{flex:none}
     g = new Chess();
     for (const s of game.sans) if (!g.move(s)) break;
     orient = game.mode === 'ai' ? game.human : 'w';
-    selected = null; overInfo = null; promoPending = null; overlayHidden = false; lastAnimated = g.history().length;
+    selected = null; overInfo = null; promoPending = null; overlayHidden = false; revealAt = 0; lastAnimated = g.history().length;
     $('setup').hidden = true; $('game').hidden = false; $('topAction').hidden = false;
     $('clubLink').setAttribute('aria-label', 'Back to the Chess menu');
     save(); render(); maybeComputer();
@@ -921,7 +940,7 @@ html body .club-back{flex:none}
     for (let i = 0; i < 64; i++) {
       const row = orient === 'w' ? Math.floor(i / 8) : 7 - Math.floor(i / 8), col = orient === 'w' ? i % 8 : 7 - (i % 8);
       const sq = FILES[col] + (8 - row), p = g.board()[row][col];
-      const cls = ['sq', (row + col) % 2 ? 'd' : '', last && (last.from === sq || last.to === sq) ? (lastByOpp ? 'last opp' : 'last') : '', selected === sq ? 'sel' : '', checkSq === sq ? 'check' : '', hint && (hint.from === sq || hint.to === sq) ? 'hint' : ''].join(' ');
+      const cls = ['sq', (row + col) % 2 ? 'd' : '', last && (last.from === sq || last.to === sq) ? (lastByOpp ? 'last opp' : 'last') : '', selected === sq ? 'sel' : '', checkSq === sq ? (r && r.reason === 'checkmate' ? 'check mate' : 'check') : '', hint && (hint.from === sq || hint.to === sq) ? 'hint' : ''].join(' ');
       const t = targets.get(sq);
       html += `<button class="${cls}" data-sq="${sq}" type="button" role="gridcell" aria-label="${sq}${p ? ' ' + pieceName(p) : ''}">`
         + (i % 8 === 0 ? `<span class="coord r">${8 - row}</span>` : '') + (i >= 56 ? `<span class="coord f">${FILES[col]}</span>` : '')
@@ -930,19 +949,18 @@ html body .club-back{flex:none}
     const board = $('board');
     board.innerHTML = html;
     if (r && !overInfo) overInfo = r;
+    /* The game's end: first the final position stays in view (the mated king glowing, the win or lose sound) for a
+       moment, then the result card slides up at the bottom with the board still visible above it, then the coins card
+       (rc-rewards.js waits for window.rcCelebrateAfter). A game opened already finished shows its card at once. */
+    if (r && !game.ended) {
+      game.ended = true; save();
+      revealAt = Date.now() + (r.reason === 'checkmate' ? 1800 : 1000);
+      window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, revealAt + 1300);
+      setTimeout(() => { if (game && result()) render(); }, revealAt - Date.now() + 20);
+      gameOverEffects(r);
+    }
     if (promoPending) board.insertAdjacentHTML('beforeend', promoHTML());
-    else if (r && !overlayHidden) {
-      const online = game.mode === 'online';
-      const again = online ? (game.isHost ? '<button class="gold" id="oAgain" type="button">Rematch</button>' : '<button class="gold" id="oAgain" type="button" disabled>Waiting for the host</button>')
-        : '<button class="gold" id="oAgain" type="button">Rematch</button>';
-      board.insertAdjacentHTML('beforeend', `<div class="overlay"><span class="eyebrow">${r.result.replace('1/2-1/2', '½–½')}</span><h2>${r.result === '1/2-1/2' ? 'Draw' : resultText(r).split(r.reason === 'abandoned' ? ' as ' : ' by ')[0].replace(/\.$/, '').replace(/ on time$/, '')}</h2><p>${esc(resultText(r))}</p><div class="row">${again}<button class="ghost" id="oNew" type="button">${online ? 'Leave room' : 'Change settings'}</button></div><div class="row"><button class="ghost" id="oPgn" type="button">Save PGN</button><button class="ghost" id="oView" type="button">View board</button></div></div>`);
-    }
-    if (r && !promoPending && !overlayHidden) {
-      $('oAgain').onclick = game.mode === 'online' ? () => room && room.send({ t: 'again' }) : rematch;
-      $('oNew').onclick = game.mode === 'online' ? () => leaveOnline(false) : showSetup;
-      $('oPgn').onclick = showPgn; $('oView').onclick = () => { overlayHidden = true; render(); };
-    }
-    if (r && !game.ended) { game.ended = true; save(); gameOverEffects(r); }
+    endCard(r && !promoPending && !overlayHidden && Date.now() >= revealAt ? r : null);
     if (promoPending) board.querySelectorAll('.promo button').forEach((b) => b.onclick = () => { const m = promoPending; promoPending = null; play(m.from, m.to, b.dataset.p); });
 
     // slide the last moved piece into place (once per move)
@@ -955,6 +973,23 @@ html body .club-back{flex:none}
       }
     }
     lastAnimated = hist.length;
+  }
+  /** The result card at the bottom of the screen (null removes it). */
+  function endCard(r) {
+    let el = document.getElementById('endCard');
+    if (!r) { if (el) el.remove(); return; }
+    const online = game.mode === 'online';
+    const again = online ? (game.isHost ? '<button class="gold" id="oAgain" type="button">Rematch</button>' : '<button class="gold" id="oAgain" type="button" disabled>Waiting for the host</button>')
+      : '<button class="gold" id="oAgain" type="button">Rematch</button>';
+    const title = r.result === '1/2-1/2' ? 'Draw' : resultText(r).split(r.reason === 'abandoned' ? ' as ' : ' by ')[0].replace(/\.$/, '').replace(/ on time$/, '');
+    const html = `<button class="end-x" id="oHide" type="button" aria-label="Hide the result">×</button><span class="end-score">${r.result.replace('1/2-1/2', '½–½')}</span><h2>${esc(title)}</h2><p>${esc(resultText(r))}</p>`
+      + `<div class="row">${again}<button class="ghost" id="oNew" type="button">${online ? 'Leave room' : 'Change settings'}</button><button class="ghost" id="oPgn" type="button">Save PGN</button></div>`;
+    if (!el) { el = document.createElement('section'); el.id = 'endCard'; el.className = 'end-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Game result'); document.body.appendChild(el); }
+    if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+    $('oAgain').onclick = online ? () => room && room.send({ t: 'again' }) : rematch;
+    $('oNew').onclick = online ? () => leaveOnline(false) : showSetup;
+    $('oPgn').onclick = showPgn;
+    $('oHide').onclick = () => { overlayHidden = true; render(); };
   }
   function movesHTML(hist) {
     if (!hist.length) return '<div class="moves"><span class="empty">Moves will appear here.</span></div>';
@@ -1066,7 +1101,7 @@ html body .club-back{flex:none}
   /* ---------- actions ---------- */
   function undo() {
     if (thinking || hintBusy || !g.history().length || game.clock) return;
-    game.result = null; game.ended = false; overInfo = null; promoPending = null; overlayHidden = false; hint = null;
+    game.result = null; game.ended = false; overInfo = null; promoPending = null; overlayHidden = false; revealAt = 0; hint = null;
     g.undo();
     if (game.mode === 'ai' && g.turn() !== game.human && g.history().length) g.undo();   // take back your move and the computer's reply
     selected = null; lastAnimated = g.history().length; save(); render(); maybeComputer();
@@ -1209,7 +1244,7 @@ html body .club-back{flex:none}
       game = { mode: 'online', code: v.code, human: v.color, seat: v.you, names, sans: [], tc: v.tcGame, clock: null, result: null, level: null };
       g = new Chess();
       for (const san of v.sans) if (!g.move(san)) break;
-      orient = v.color || 'w'; selected = null; overInfo = null; promoPending = null; overlayHidden = false; lastAnimated = g.history().length; hint = null;
+      orient = v.color || 'w'; selected = null; overInfo = null; promoPending = null; overlayHidden = false; revealAt = 0; lastAnimated = g.history().length; hint = null;
       $('setup').hidden = true; $('room').hidden = true; $('game').hidden = false; $('topAction').hidden = true;
       $('clubLink').setAttribute('aria-label', 'Leave the game');
       if (!v.sans.length) sound.play('start');

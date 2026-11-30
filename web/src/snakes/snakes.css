@@ -491,3 +491,4 @@
 .sl-buy button{flex:1;min-height:40px;border-radius:12px;border:0;font:800 15px 'Baloo 2',sans-serif;cursor:pointer}
 .sl-buy-yes{background:linear-gradient(180deg,#FFB766,#F28C28);color:#2A1605;box-shadow:0 3px 0 #B85D0B}
 .sl-buy-no{background:rgba(0,0,0,.3);color:#FFF8EA;border:1.5px solid rgba(233,196,106,.4) !important}
+.sl-coinamt{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}

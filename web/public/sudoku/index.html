@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/app-mode.js"></script>
     <script src="/rc-rewards.js"></script>
+    <script src="/rc-icons.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ambaro">
 <meta property="og:title" content="Ambaro">
@@ -140,6 +141,18 @@ h1{margin:0;font:700 30px/1.15 var(--display);color:var(--emerald)}
 
 /* overlay */
 .overlay{position:fixed;inset:0;z-index:30;background:rgba(31,42,36,.45);display:grid;place-items:center;padding:16px}
+.overlay.end{background:transparent;place-items:end center;padding:0 10px max(10px,env(safe-area-inset-bottom))}
+.overlay.end .sheet{background:linear-gradient(180deg,#14543f,#0a3527);border:2px solid #e9c46a;box-shadow:0 -6px 30px rgba(0,0,0,.45);color:#fff8ea;gap:10px;padding:18px 16px 14px;animation:endUp .42s cubic-bezier(.2,1.1,.4,1) both}
+.overlay.end .sheet h2{color:#ffe29a}
+.overlay.end .sheet p{color:rgba(255,248,234,.82)}
+.overlay.end .sheet .row div{background:rgba(0,0,0,.28);box-shadow:none;border:1.5px solid rgba(233,196,106,.35)}
+.overlay.end .sheet .row b{color:#ffe29a}
+.overlay.end .sheet .row small{color:rgba(255,248,234,.75)}
+.overlay.end .btn.primary{background:linear-gradient(180deg,#ffb766,#f28c28);color:#2a1605;box-shadow:0 3px 0 #b85d0b}
+.overlay.end .btn.emerald{box-shadow:none}
+.overlay.end .btn.ghost{background:rgba(0,0,0,.25);border:1.5px solid rgba(233,196,106,.55);color:#ffe29a}
+@keyframes endUp{from{transform:translateY(110%)}}
+@media (prefers-reduced-motion:reduce){.overlay.end .sheet{animation:none}}
 .sheet{width:min(420px,100%);background:var(--ivory);border-radius:22px;box-shadow:0 24px 60px rgba(31,42,36,.3);padding:22px;display:grid;gap:12px;text-align:center}
 .sheet h2{margin:0;font:700 26px/1.2 var(--display);color:var(--emerald)}
 .sheet p{margin:0;color:var(--muted)}
@@ -471,7 +484,7 @@ html body .brand .rc-el + span strong{display:none}
     $('dailyTitle').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     $('dailyMeta').textContent = `${S.LEVELS[lvl].name} · the same puzzle for every player today`;
     const streak = liveStreak(st);
-    $('dailyStreak').innerHTML = `<span>🔥 ${streak} day streak</span>${st.bestStreak ? `<span>Best ${st.bestStreak}</span>` : ''}`;
+    $('dailyStreak').innerHTML = `<span>${window.rcIcon ? window.rcIcon('flame', 16) : ''} ${streak} day streak</span>${st.bestStreak ? `<span>Best ${st.bestStreak}</span>` : ''}`;
     $('dailyGo').textContent = doneMs != null ? `Solved in ${fmt(doneMs)} ✓ · Come back tomorrow` : (game && game.daily === today && !game.done && !game.lost ? 'Continue today\'s puzzle' : 'Play today\'s puzzle');
     $('dailyGo').className = doneMs != null ? 'done' : 'go';
     const saved = game && !game.race && !game.done && !game.lost && !game.daily ? game : null;
@@ -681,8 +694,10 @@ html body .brand .rc-el + span strong{display:none}
   });
 
   /* ---------- end of game ---------- */
-  function sheet(html) { $('sheet').innerHTML = html; $('overlay').hidden = false; }
-  function closeSheet() { $('overlay').hidden = true; }
+  /* end: the game's result (solved, three mistakes): a dark-and-gold card at the bottom with the board still visible above
+     it, like every game's ending. Other sheets stay a centred dialog. */
+  function sheet(html, end) { $('sheet').innerHTML = html; $('overlay').classList.toggle('end', !!end); $('overlay').hidden = false; }
+  function closeSheet() { $('overlay').hidden = true; $('overlay').classList.remove('end'); }
   function win() {
     game.elapsed = elapsed(); game.done = true; stopTimer(); store.set(GAME_KEY, game);
     const st = stats(), t = game.elapsed, prevBest = st.best[game.level];
@@ -694,9 +709,10 @@ html body .brand .rc-el + span strong{display:none}
       st.dailyDone[game.daily] = t;
       st.streak = st.lastDaily === prevDay(game.daily) ? st.streak + 1 : (st.lastDaily === game.daily ? st.streak : 1);
       st.lastDaily = game.daily; st.bestStreak = Math.max(st.bestStreak, st.streak);
-      streakLine = `<p>🔥 ${st.streak} day streak — come back tomorrow for a new puzzle.</p>`;
+      streakLine = `<p>${window.rcIcon ? window.rcIcon('flame', 16) : ''} ${st.streak} day streak — come back tomorrow for a new puzzle.</p>`;
     }
     store.set(STATS_KEY, st);
+    window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + (reduced ? 0 : 900) + 1400);   // the coins card comes after the summary
     if (window.rcReport) window.rcReport('sudoku', game.daily ? 'daily' : 'win', { timeMs: game.elapsed });
     sound.play('win'); buzz([30, 60, 30]); confetti();
     setTimeout(() => sheet(`
@@ -705,7 +721,7 @@ html body .brand .rc-el + span strong{display:none}
       <div class="row"><div><b>${fmt(t)}</b><small>Time</small></div><div><b>${game.mistakes}</b><small>Mistakes</small></div><div><b>${HINTS - game.hints}</b><small>Hints used</small></div></div>
       ${streakLine}
       <button class="btn primary" type="button" data-act="next">${game.daily ? 'Play another puzzle' : 'Next ' + S.LEVELS[game.level].name + ' puzzle'}</button>
-      <button class="btn ghost" type="button" data-act="menu">Back to menu</button>`), reduced ? 0 : 900);
+      <button class="btn ghost" type="button" data-act="menu">Back to menu</button>`, true), reduced ? 0 : 900);
   }
   function lose() {
     game.elapsed = elapsed(); game.lost = true; stopTimer(); store.set(GAME_KEY, game); if (window.rcReport) window.rcReport('sudoku', 'lose');
@@ -716,7 +732,7 @@ html body .brand .rc-el + span strong{display:none}
       <p>${game.secondChance ? 'That was your last chance for this puzzle.' : 'Don\'t give up — take a second chance and keep your progress.'}</p>
       ${game.secondChance ? '' : '<button class="btn primary" type="button" data-act="chance">Second chance (one more mistake)</button>'}
       <button class="btn ${game.secondChance ? 'primary' : 'emerald'}" type="button" data-act="retry">Restart this puzzle</button>
-      <button class="btn ghost" type="button" data-act="menu">Back to menu</button>`);
+      <button class="btn ghost" type="button" data-act="menu">Back to menu</button>`, true);
   }
   $('sheet').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -973,7 +989,7 @@ html body .brand .rc-el + span strong{display:none}
     resultsShown = true; game.done = true;
     const me = meOf(m), first = m.ranking[0] === m.you;
     if (first) { sound.play('win'); confetti(); }
-    const medal = ['🥇', '🥈', '🥉', '4'];
+    const medal = window.rcIcon ? [window.rcIcon('medal1', 22), window.rcIcon('medal2', 22), window.rcIcon('medal3', 22), '4'] : ['1', '2', '3', '4'];
     const rows = m.ranking.map((seat, k) => {
       const x = m.players.find((p) => p.seat === seat), s = m.seats[seat];
       const rs = x.finishedMs !== null ? fmt(x.finishedMs) : x.out ? `Out · ${x.filled}/${m.need}` : `${x.filled}/${m.need} squares`;

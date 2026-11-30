@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 /* Leaderboard (app): This week / Today / All time, Everyone or Friends, all games or one game.
    Data: Supabase leaderboard() (supabase/migrations/20261201_leaderboards_avatars.sql). Points come from finished
    games: friends games count most, practice games a little. */
@@ -6,6 +7,7 @@ import { supabase } from "../lib/supabase";
 import { openAuth, useAccount } from "../auth/account";
 import { Avatar, useMyAvatar } from "./avatar";
 import { Icon } from "./AppShell";
+import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 type Period = "week" | "today" | "all";
 type Row = { rank: number; name: string; avatar: string | null; points: number; wins: number; me: boolean };
@@ -44,15 +46,15 @@ export function useMyRankLine(): string {
   return line || "Top players this week";
 }
 
-/** Word of the Day line for the home screen: today's state and the 🔥 streak (from the Word Puzzle's own save). */
-export function useWordLine(): string {
+/** Word of the Day line for the home screen: today's state and the streak (from the Word Puzzle's own save). */
+export function useWordLine(): ReactNode {
   try {
     const s = JSON.parse(window.localStorage.getItem("rc-words:local") ?? "null") as { stats?: { classic?: { streak: number; lastWin: number | null } } } | null;
     const st = s?.stats?.classic;
     const today = Math.floor((Date.now() + 5.5 * 3600e3) / 86400e3);
     const streak = st && st.lastWin != null && st.lastWin >= today - 1 ? st.streak : 0;
-    if (st && st.lastWin === today) return `Solved today · 🔥 ${streak}-day streak`;
-    return streak ? `New word today · 🔥 ${streak}-day streak` : "A new word every day";
+    if (st && st.lastWin === today) return <>Solved today · <AmbaroIcon name="flame" size={14} /> {streak}-day streak</>;
+    return streak ? <>New word today · <AmbaroIcon name="flame" size={14} /> {streak}-day streak</> : "A new word every day";
   } catch { return "A new word every day"; }
 }
 
@@ -109,7 +111,7 @@ export default function Leaderboard({ onBack }: { onBack: () => void }) {
 
     {podium.length > 0 && <div className="rx-podium" aria-label="Top three">
       {[1, 0, 2].map(i => podium[i] && <div key={i} className={`rx-pd p${i + 1}${podium[i].me ? " me" : ""}`}>
-        {i === 0 && <span className="rx-crown" aria-hidden="true">👑</span>}
+        {i === 0 && <span className="rx-crown" aria-hidden="true"><AmbaroIcon name="crown" size={30} /></span>}
         <Avatar id={podium[i].avatar} size={i === 0 ? 62 : 52} name={podium[i].name} />
         <strong>{podium[i].name}</strong>
         <small>{podium[i].points.toLocaleString("en-IN")} pts</small>

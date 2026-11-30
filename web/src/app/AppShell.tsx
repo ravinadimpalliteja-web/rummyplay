@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
 import { pageHref } from "../lib/native";
@@ -8,12 +8,14 @@ import { useAccount } from "../auth/account";
 import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "../home/GameArt";
 import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
 import * as R from "../economy/rules";
-import { claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
+import { claimAchievement, claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
 import { BGS, isCream, setBg, shellVars, useBg } from "./theme";
 import Glider, { GliderDots } from "./Glider";
 import { Avatar, AvatarPicker, avatarList, setMyAvatar, useMyAvatar } from "./avatar";
 import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
+import { Coin } from "../ui/Coin";
+import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 /* The Android app's own layout, "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
    a player bar (level, XP, coins, settings), the Game Stage home (swipe the big game card or tap a medallion),
@@ -58,38 +60,7 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
     default: return <svg {...p}><path d="M9 6l6 6-6 6" /></svg>;
   }
 }
-export const Coin = ({ size = 22 }: { size?: number }) => {
-  /* The Ambaro coin: a gold rim, a maroon enamel centre and a raised pink lotus with green leaves (design pick "B").
-     Ids are per coin (useId) so many coins on one screen never share gradients. */
-  const u = useId().replace(/:/g, "");
-  const g = (k: string) => `${u}${k}`;
-  return <svg className="rx-coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-    <defs>
-      <linearGradient id={g("r")} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff0a8" /><stop offset=".5" stopColor="#c9952f" /><stop offset="1" stopColor="#7a5414" /></linearGradient>
-      <radialGradient id={g("c")} cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#fff2b0" /><stop offset=".45" stopColor="#f5c542" /><stop offset="1" stopColor="#b8862b" /></radialGradient>
-      <radialGradient id={g("e")} cx="40%" cy="35%" r="75%"><stop offset="0" stopColor="#a3233a" /><stop offset="1" stopColor="#4e0d18" /></radialGradient>
-      <linearGradient id={g("p")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe3ef" /><stop offset=".45" stopColor="#ff8fbd" /><stop offset="1" stopColor="#d6336c" /></linearGradient>
-      <linearGradient id={g("q")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff0f6" /><stop offset=".6" stopColor="#ffb3d1" /><stop offset="1" stopColor="#e8558c" /></linearGradient>
-      <linearGradient id={g("l")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8fe08a" /><stop offset="1" stopColor="#1f7a3a" /></linearGradient>
-      <radialGradient id={g("o")} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#fff7c2" /><stop offset="1" stopColor="#e0a21c" /></radialGradient>
-    </defs>
-    <circle cx="12" cy="12" r="11.2" fill={`url(#${g("r")})`} />
-    <circle cx="12" cy="12" r="9.8" fill={`url(#${g("c")})`} />
-    <circle cx="12" cy="12" r="7.9" fill={`url(#${g("e")})`} />
-    <circle cx="12" cy="12" r="7.9" fill="none" stroke="#ffe08a" strokeWidth=".5" />
-    <path d="M12 7.3a7.9 7.9 0 0 1 7.3 4.9" fill="none" stroke="#000" strokeOpacity=".35" strokeWidth=".9" />
-    <g style={{ filter: "drop-shadow(.5px .7px .4px rgba(40,10,0,.55))" }}>
-      <path d="M12 18.2c-3.2 0-5.6-1.2-6.6-3.3 1.6.9 3.8 1.3 6.6 1.3s5-.4 6.6-1.3c-1 2.1-3.4 3.3-6.6 3.3z" fill={`url(#${g("l")})`} />
-      <path d="M5.2 10.2c2.6.1 4.7 1.7 6.2 5.6-3.9-.6-5.8-2.7-6.2-5.6z" fill={`url(#${g("p")})`} />
-      <path d="M18.8 10.2c-.4 2.9-2.3 5-6.2 5.6 1.5-3.9 3.6-5.5 6.2-5.6z" fill={`url(#${g("p")})`} />
-      <path d="M8 7.6c2 .8 3.4 3 3.6 8-2.8-1.6-4-4.4-3.6-8z" fill={`url(#${g("q")})`} />
-      <path d="M16 7.6c.4 3.6-.8 6.4-3.6 8 .2-5 1.6-7.2 3.6-8z" fill={`url(#${g("q")})`} />
-      <path d="M12 5c1.9 1.9 2.6 4.6 0 10.6C9.4 9.6 10.1 6.9 12 5z" fill={`url(#${g("p")})`} />
-      <ellipse cx="12" cy="15.4" rx="1.6" ry=".8" fill={`url(#${g("o")})`} />
-    </g>
-    <path d="M10.6 6.4c.5-.6 1-1 1.4-1.3" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth=".45" strokeLinecap="round" />
-  </svg>;
-};
+export { Coin };
 function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), ms); return () => window.clearInterval(id); }, [ms]);
@@ -193,7 +164,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
       {NAV.map(n => n.id === "play"
         ? <button key="play" type="button" className="rx-navplay" aria-label={`Play ${games.find(g => g.id === game)?.name ?? ""}`} onClick={() => onOpen(game)}><Icon name="play" size={28} />PLAY</button>
         : <button key={n.id} type="button" className={`rx-navbtn${tab === n.id ? " on" : ""}`} aria-current={tab === n.id ? "page" : undefined} onClick={() => onTab(n.id as AppTab)}>
-            <Icon name={n.icon} size={25} />{n.label}{n.id === "rewards" && <RewardsDot />}
+            <Icon name={n.icon} size={25} />{n.label}{n.id === "rewards" && <RewardsDot />}{n.id === "profile" && <BadgesDot />}
           </button>)}
     </nav>
     {earned && <EarnedDialog e={earned} onClose={() => setEarned(null)} />}
@@ -254,6 +225,11 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
   </div>;
 }
 
+function BadgesDot() {
+  const w = useWallet();
+  const n = R.achievementView(w).filter(a => a.done && !a.claimed).length;
+  return n ? <span className="rx-dot" aria-label={`${n} badge rewards to collect`}>{n}</span> : null;
+}
 function RewardsDot() {
   const w = useWallet(), now = useNow(30_000);
   const m = R.missionView(w, now);
@@ -595,6 +571,7 @@ function ProfileTab({ profile, onTab, onAvatar }: { profile: ReactNode; onTab: (
       <div><b>{lv.level}</b><small>Level</small></div>
       <div><b>{w.streak}</b><small>Day streak</small></div>
     </section>
+    <Achievements />
     <StatsCard />
     <section className="rx-card-box rx-list" aria-label="More">
       <button type="button" className="rx-row rx-link" onClick={() => onTab("settings")}><Icon name="gear" size={20} /><span className="rx-row-text"><strong>Settings</strong></span><Icon name="chevron" size={18} /></button>
@@ -603,6 +580,29 @@ function ProfileTab({ profile, onTab, onAvatar }: { profile: ReactNode; onTab: (
     <h2 className="rx-kicker">ACCOUNT</h2>
     <div className="rx-sheet">{profile}</div>
   </div>;
+}
+
+/* Achievements: a badge for each goal (src/economy/rules.ts ACHIEVEMENTS), the medal in colour once earned, and its
+   coins collected with a tap. Ready ones first, then the closest to done; collected ones last. */
+function Achievements() {
+  const w = useWallet();
+  const [all, setAll] = useState(false);
+  const list = R.achievementView(w).slice().sort((a, b) => Number(b.done && !b.claimed) - Number(a.done && !a.claimed) || Number(a.claimed) - Number(b.claimed) || b.now / b.goal - a.now / a.goal);
+  const got = list.filter(a => a.claimed || a.done).length;
+  const shown = all ? list : list.slice(0, 6);
+  return <section className="rx-card-box rx-ach" aria-label="Achievements">
+    <div className="rx-ach-head"><strong className="rx-box-title">Achievements</strong><span>{got} / {list.length}</span></div>
+    <ul>{shown.map(a => <li key={a.id} className={a.claimed ? "claimed" : a.done ? "ready" : ""}>
+      <span className={`rx-ach-medal${a.done ? "" : " off"}`}><AmbaroIcon name={(`medal${a.tier}`) as "medal1"} size={34} /></span>
+      <span className="rx-ach-txt"><strong>{a.name}</strong><small>{a.text}</small>
+        {!a.done && <span className="rx-ach-bar" aria-label={`${a.now} of ${a.goal}`}><i style={{ width: `${Math.round(a.now / a.goal * 100)}%` }} /></span>}
+        {!a.done && <em>{a.now} / {a.goal}</em>}</span>
+      {a.claimed ? <span className="rx-ach-done"><AmbaroIcon name="tick" size={22} /></span>
+        : a.done ? <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => { const c = claimAchievement(a.id); if (c) toast(`${a.name}: +${fmtCoins(c)} coins`); }}><Coin size={16} />{fmtCoins(a.coins)}</button>
+        : <span className="rx-ach-pay"><Coin size={14} />{fmtCoins(a.coins)}</span>}
+    </li>)}</ul>
+    {list.length > 6 && <button type="button" className="rx-ach-more" onClick={() => setAll(v => !v)}>{all ? "Show fewer" : `Show all ${list.length}`}</button>}
+  </section>;
 }
 
 /* ---------- friends ---------- */

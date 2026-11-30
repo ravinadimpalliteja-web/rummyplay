@@ -3,7 +3,9 @@
      ambari, under a shower of marigold petals, with a crown and "Ambaro Champion". Only 1st place gets this.
    - 2nd, diya lights: a row of oil lamps lights up one by one, with a silver glow.
    - 3rd, a light shower of marigold petals.
-   The last player gets no animation, just the finish screen. Sounds are played by the game (LudoGame). */
+   The last player gets no animation, just the finish screen. Sounds are played by the game (LudoGame).
+   While a celebration plays, window.rcCelebrateAfter holds when it ends, so the coins and XP card (public/rc-rewards.js)
+   waits for it instead of covering the elephant. */
 import { useEffect, type CSSProperties } from "react";
 import type { Color } from "./engine";
 import { Piece } from "./pieces";
@@ -59,6 +61,8 @@ const Diya = ({ i }: { i: number }) => <svg className="ld-diya" viewBox="0 0 40 
 export function Celebration({ place, color, name, onDone }: { place: number; color: Color; name: string; onDone: () => void }) {
   const ms = place === 0 ? 4600 : place === 1 ? 3200 : 2600;
   useEffect(() => {
+    const w = window as unknown as { rcCelebrateAfter?: number };
+    w.rcCelebrateAfter = Math.max(w.rcCelebrateAfter ?? 0, Date.now() + ms);
     if (place === 0) petals(ms, 140); else if (place === 2) petals(ms, 70);
     const id = window.setTimeout(onDone, ms);
     return () => window.clearTimeout(id);

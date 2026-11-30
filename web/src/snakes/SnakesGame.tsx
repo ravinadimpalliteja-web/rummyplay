@@ -11,6 +11,7 @@ import { victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import TokenPicker from "./TokenPicker";
 import { unlockLook, useWallet } from "../economy/wallet";
+import { Coin } from "../ui/Coin";
 import { SHOP } from "../economy/rules";
 import "../app/app-lobby.css";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
@@ -21,6 +22,7 @@ import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
 import { gaitOf, rungPose, stepPose, voiceOf, type Gait } from "./motion";
 import { motionReduced, setMotionReduced } from "../lib/motion";
+import { fastGame, paceFor, setFastGame } from "../lib/speed";
 import { inviteText } from "../lib/share";
 import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./snakes.css";
@@ -63,8 +65,9 @@ const isSLSave = (d: unknown): d is SLSave => {
 const PIPS: Record<number, number[]> = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const PLACE = ["1st", "2nd", "3rd", "4th"], MEDAL = ["🥇", "🥈", "🥉", "🎖️"];
 let reduced = motionReduced();
-let pace = reduced ? 0.3 : 1;
-const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace = on ? 0.3 : 1; };
+let pace = paceFor(reduced);
+const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace = paceFor(on); };
+const setSpeed = (fast: boolean) => { setFastGame(fast); pace = paceFor(reduced); };
 const can3d = typeof CSS !== "undefined" && !!CSS.supports?.("transform-style", "preserve-3d");
 /** Can this device draw WebGL (for the full 3D board)? Checked once, without loading the 3D code. */
 let glOk: boolean | null = null;
@@ -173,6 +176,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   /* full WebGL 3D board: "off" after a failure (falls back to the tilted canvas board) */
   const [glState, setGlState] = useState<"idle" | "loading" | "ready" | "off">("idle");
   const [lessMotion, setLessMotion] = useState(reduced);
+  const [fast, setFast] = useState(fastGame);
   const sceneRef = useRef<Scene3D | null>(null), glRef = useRef<HTMLCanvasElement | null>(null);
   const [sound, setSoundState] = useState(soundOn());
   const [bubbles, setBubbles] = useState<Record<number, { text: string; id: number; sticker?: string }>>({});
@@ -1048,7 +1052,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
           {askModel && (() => {
             const price = SHOP.find(x => x.id === `snakes-${askModel}`)?.price ?? 0, need = price - wallet.coins;
             return <div className="sl-buy" role="group" aria-label="Unlock board">
-              <p>Unlock <b>{MODELS[askModel].name}</b> for <b>🪙 {price.toLocaleString("en-IN")}</b>?<br /><small>You have 🪙 {wallet.coins.toLocaleString("en-IN")}{need > 0 ? `: ${need.toLocaleString("en-IN")} more to go. Coins come from games, missions and the daily gift.` : "."}</small></p>
+              <p>Unlock <b>{MODELS[askModel].name}</b> for <b className="sl-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b>?<br /><small>You have <span className="sl-coinamt"><Coin size={15} />{wallet.coins.toLocaleString("en-IN")}</span>{need > 0 ? `: ${need.toLocaleString("en-IN")} more to go. Coins come from games, missions and the daily gift.` : "."}</small></p>
               <span>{need <= 0 && <button className="sl-buy-yes" onClick={() => { if (unlockLook(`snakes-${askModel}`)) { const m = askModel; setAskModel(null); setModel(m); keep(MODEL_KEY, m); } }}>Unlock</button>}
                 <button className="sl-buy-no" onClick={() => setAskModel(null)}>{need > 0 ? "OK" : "Not now"}</button></span>
             </div>;
@@ -1065,6 +1069,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         <button className="sl-acc-h" aria-expanded={openSet === "dice"} onClick={() => setOpenSet(openSet === "dice" ? null : "dice")}><span className={`sl-mini d-${dice}`} aria-hidden="true"><span className="sl-face"><Face v={5} /></span></span><span><b>Dice</b><small>{DICE.find(d => d.id === dice)?.name}</small></span><em aria-hidden="true">›</em></button>
         {openSet === "dice" && <div className="sl-acc-in"><div className="sl-opts dice">{DICE.map(d => <button key={d.id} className={d.id === dice ? "on" : ""} aria-pressed={d.id === dice} onClick={() => chooseDice(d.id)}><span className={`sl-mini d-${d.id}`}><span className="sl-face"><Face v={5} /></span></span>{d.name}</button>)}</div></div>}
       </div>
+      <div className="sl-row"><span>Speed</span><div className="sl-seg">{([false, true] as const).map(f => <button key={String(f)} className={f === fast ? "on" : ""} aria-pressed={f === fast} onClick={() => { setSpeed(f); setFast(f); }}>{f ? "Fast" : "Normal"}</button>)}</div></div>
       <div className="sl-row"><span>Animations</span><div className="sl-seg">{([false, true] as const).map(v => <button key={String(v)} className={v === lessMotion ? "on" : ""} aria-pressed={v === lessMotion} onClick={() => { setReduced(v); setLessMotion(v); }}>{v ? "Less" : "Full"}</button>)}</div></div>
       <div className="sl-sheet-row"><button className="ghost-button" onClick={() => setPanel("rules")}>Rules</button><button className="gold-button" onClick={() => setPanel("none")}>Done</button></div>
     </div>}

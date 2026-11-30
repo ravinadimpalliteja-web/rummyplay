@@ -688,8 +688,9 @@ function FriendsTab({ onOpen, onJoin, initial }: { onOpen: (id: GameId) => void;
 const VIBRATE_KEY = "rc-vibrate";
 const readVibrate = () => { try { return window.localStorage.getItem(VIBRATE_KEY) !== "off"; } catch { return true; } };
 
-function Switch({ label, sub, on, onChange }: { label: string; sub: string; on: boolean; onChange: (v: boolean) => void }) {
+function Switch({ label, sub, on, onChange, icon }: { label: string; sub: string; on: boolean; onChange: (v: boolean) => void; icon?: ReactNode }) {
   return <div className="rx-row">
+    {icon && <span className="rx-row-ico" aria-hidden="true">{icon}</span>}
     <div className="rx-row-text"><strong>{label}</strong><span>{sub}</span></div>
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={`rx-switch${on ? " on" : ""}`} onClick={() => onChange(!on)}><span /></button>
   </div>;
@@ -733,7 +734,7 @@ function SettingsTab() {
         if (w.rcSetBigText) w.rcSetBigText(v);
         else try { if (v) window.localStorage.setItem("rc-text", "large"); else window.localStorage.removeItem("rc-text"); } catch { /* storage off */ }
       }} />
-      <Switch label="Music" sub="Soft tanpura and sitar in the background" on={music} onChange={v => {
+      <Switch label="Music" sub="A slow sitar melody in the background (off for now)" icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>} on={music} onChange={v => {
         setMusic(v);
         const m = (window as unknown as { rcMusic?: { set: (on: boolean) => void } }).rcMusic;
         if (m) m.set(v); else try { if (v) window.localStorage.setItem("rc-music", "on"); else window.localStorage.removeItem("rc-music"); } catch { /* storage off */ }

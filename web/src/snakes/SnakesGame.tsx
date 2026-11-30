@@ -11,6 +11,7 @@ import { victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import TokenPicker from "./TokenPicker";
 import { unlockLook, useWallet } from "../economy/wallet";
+import { Coin } from "../ui/Coin";
 import { SHOP } from "../economy/rules";
 import "../app/app-lobby.css";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
@@ -1048,7 +1049,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
           {askModel && (() => {
             const price = SHOP.find(x => x.id === `snakes-${askModel}`)?.price ?? 0, need = price - wallet.coins;
             return <div className="sl-buy" role="group" aria-label="Unlock board">
-              <p>Unlock <b>{MODELS[askModel].name}</b> for <b>🪙 {price.toLocaleString("en-IN")}</b>?<br /><small>You have 🪙 {wallet.coins.toLocaleString("en-IN")}{need > 0 ? `: ${need.toLocaleString("en-IN")} more to go. Coins come from games, missions and the daily gift.` : "."}</small></p>
+              <p>Unlock <b>{MODELS[askModel].name}</b> for <b className="sl-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b>?<br /><small>You have <span className="sl-coinamt"><Coin size={15} />{wallet.coins.toLocaleString("en-IN")}</span>{need > 0 ? `: ${need.toLocaleString("en-IN")} more to go. Coins come from games, missions and the daily gift.` : "."}</small></p>
               <span>{need <= 0 && <button className="sl-buy-yes" onClick={() => { if (unlockLook(`snakes-${askModel}`)) { const m = askModel; setAskModel(null); setModel(m); keep(MODEL_KEY, m); } }}>Unlock</button>}
                 <button className="sl-buy-no" onClick={() => setAskModel(null)}>{need > 0 ? "OK" : "Not now"}</button></span>
             </div>;

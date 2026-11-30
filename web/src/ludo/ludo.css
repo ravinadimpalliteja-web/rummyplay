@@ -733,3 +733,6 @@ html.rc-app .ld-screen .ld-board-wrap{filter:drop-shadow(0 18px 30px rgba(0,0,0,
 .ld-win.ld-win-end .ghost-button{background:rgba(0,0,0,.25);border:1.5px solid rgba(233,196,106,.55);color:#ffe29a}
 @keyframes ldWinUp{from{transform:translate(-50%,110%)}}
 @media (prefers-reduced-motion:reduce){.ld-win.ld-win-end{animation:none}}
+/* amounts with the Ambaro coin (src/ui/Coin.tsx) */
+.ld-coinamt,.ld-price{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.ld-coinamt .rx-coin,.ld-price .rx-coin{flex:none}

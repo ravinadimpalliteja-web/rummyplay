@@ -14,7 +14,8 @@
   var levelOf = function (xp) { var l = 1; while (xpFor(l + 1) <= xp) l++; return l; };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var calm = function () { var p = null; try { p = localStorage.getItem('rc-reduce-motion'); } catch (e) { /* none */ } return p === 'on' || (p !== 'off' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
-  var coinSvg = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#E9B23A" stroke="#8A5A12" stroke-width="1.6"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#FFE7A3" stroke-width="1.4"/><path d="M12 8.2l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3z" fill="#FFF4CF"/></svg>';
+  /* the Ambaro coin (the same image as the app's: public/brand/coin.webp, src/ui/Coin.tsx) */
+  var coinSvg = '<img src="/brand/coin.webp" width="22" height="22" alt="" aria-hidden="true" draggable="false" style="display:block">';
 
   /** What one finished game gave, worked out like src/economy/rules.ts applyGames: the wallet so far plus the games
       waiting to be collected (this one is the last of them). */

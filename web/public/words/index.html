@@ -36,7 +36,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .where b{display:block;font-size:22px;font-weight:800}
 .where span{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;color:var(--gold)}
 .coin{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 4px;border-radius:99px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1.5px rgba(233,196,106,.55);font-weight:800;font-size:18px;flex:none}
-.coin svg{width:32px;height:32px}
+.coin svg,.coin img{width:32px;height:32px;flex:none}
 .coin.bump{animation:bump .45s}
 @keyframes bump{40%{transform:scale(1.14)}}
 .toast{position:fixed;left:50%;top:92px;transform:translate(-50%,-8px);opacity:0;z-index:80;pointer-events:none;transition:.2s;
@@ -160,7 +160,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .stars svg.off.in{animation-name:starOff}
 @keyframes starOff{to{opacity:.55;transform:none}}
 .earn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px 0 4px;border-radius:99px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1.5px var(--gold);font-size:22px;font-weight:800}
-.earn svg{width:32px;height:32px}
+.earn svg,.earn img{width:32px;height:32px;flex:none}
 .wcard{margin:14px 0 10px;text-align:left;padding:13px 16px;border-radius:20px;color:var(--ink);background:linear-gradient(180deg,#FFFDF6,#F7EAD0);
   box-shadow:inset 0 0 0 2px #E9C46A,inset 0 0 0 5px #FFFDF6,inset 0 0 0 6.5px rgba(184,134,43,.5),0 10px 24px rgba(0,0,0,.4)}
 .wcard .tag{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;color:#1B6B50}
@@ -261,7 +261,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
     <div class="mapTop">
       <a class="gbtn" href="/" id="mapBack" aria-label="Back to Ambaro"><svg><use href="#back"/></svg></a>
       <div class="where"><b>Word Puzzle</b><span id="starTotal">0 stars</span></div>
-      <div class="coin"><svg><use href="#lotus"/></svg><span class="cn">0</span></div>
+      <div class="coin"><img src="/brand/coin.webp" alt="" width="32" height="32" draggable="false"><span class="cn">0</span></div>
     </div>
     <div class="wtabs" role="tablist" aria-label="Word Puzzle">
       <button type="button" role="tab" id="tabLevels" aria-selected="true" class="on">🗺️ Levels</button>
@@ -296,7 +296,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
     <div class="bar">
       <button class="gbtn" id="lvBack" type="button" aria-label="Back to the map"><svg><use href="#back"/></svg></button>
       <div class="where"><b id="lvWorld">Kitchen</b><span id="lvNo">Level 1 of 15</span></div>
-      <div class="coin"><svg><use href="#lotus"/></svg><span class="cn">0</span></div>
+      <div class="coin"><img src="/brand/coin.webp" alt="" width="32" height="32" draggable="false"><span class="cn">0</span></div>
     </div>
     <div class="prog" id="prog"></div>
     <div class="trayWrap" id="trayWrap"><div class="tray"><div class="grid" id="grid"></div></div></div>
@@ -305,7 +305,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
       <div class="plate" id="plate" role="application" aria-label="Letter wheel. Swipe across the letters to make a word, or type on a keyboard."><svg class="trail" id="trail"></svg></div>
       <button class="tool pot" id="potBtn" type="button" aria-label="Bonus words"><span class="r"><span class="potin"><span class="potfill" id="potFill" style="height:0"></span></span><span class="potn" id="potN">0</span></span>Bonus</button>
       <button class="tool shuf" id="shufBtn" type="button" aria-label="Shuffle letters"><span class="r"><svg><use href="#shuffle"/></svg></span>Shuffle</button>
-      <button class="tool hint" id="hintBtn" type="button" aria-label="Hint: show one letter for 20 lotus coins"><span class="r"><svg viewBox="0 0 40 36"><use href="#diyaOn"/></svg><span class="badge"><svg><use href="#lotus"/></svg>20</span></span>Hint</button>
+      <button class="tool hint" id="hintBtn" type="button" aria-label="Hint: show one letter for 20 lotus coins"><span class="r"><svg viewBox="0 0 40 36"><use href="#diyaOn"/></svg><span class="badge"><img src="/brand/coin.webp" alt="" width="32" height="32" draggable="false">20</span></span>Hint</button>
     </div>
   </div>
 </section>
@@ -316,7 +316,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
     <h1 id="celTitle">Wonderful!</h1>
     <div class="sub" id="celSub"></div>
     <div class="stars" id="stars"></div>
-    <span class="earn"><svg><use href="#lotus"/></svg><span id="earnN">+10</span></span>
+    <span class="earn"><img src="/brand/coin.webp" alt="" width="32" height="32" draggable="false"><span id="earnN">+10</span></span>
     <div class="xp" id="xpN"></div>
     <div class="wcard" id="wcard"></div>
     <div class="wlhead" id="wlHead">Words in this level</div>

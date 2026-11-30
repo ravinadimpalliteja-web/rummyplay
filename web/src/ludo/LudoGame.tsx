@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { Coin } from "../ui/Coin";
 import { reportGame } from "../lib/report";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GameBar, IconButton, PaletteIcon, RulesIcon, SoundIcon, TurnTimer } from "../ui/GameBar";
@@ -293,7 +294,7 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
     <p className="ld-small ld-unlock-rule">Unlock new tokens by finishing 1st in a room with at least one real player, or buy them with your coins.</p>
     {bought && <p className="ld-bought" role="status">🔓 {bought}</p>}
     {asking && <div className="ld-buy" role="dialog" aria-label={`Buy ${asking.name}`}>
-      <p>Buy <b>{asking.name}</b> for <b>🪙 {price.toLocaleString("en-IN")}</b> coins?<br /><small>You have 🪙 {w.coins.toLocaleString("en-IN")}.{w.coins < price ? ` You need ${(price - w.coins).toLocaleString("en-IN")} more: coins come from playing, the daily reward, chests and missions.` : ""}</small></p>
+      <p>Buy <b>{asking.name}</b> for <b className="ld-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b> coins?<br /><small>You have <span className="ld-coinamt"><Coin size={15} />{w.coins.toLocaleString("en-IN")}</span>.{w.coins < price ? ` You need ${(price - w.coins).toLocaleString("en-IN")} more: coins come from playing, the daily reward, chests and missions.` : ""}</small></p>
       <div className="ld-buy-btns">
         <button type="button" className="gold-button" disabled={w.coins < price || !walletReady} onClick={buy}>Buy</button>
         <button type="button" className="ld-buy-cancel" onClick={() => setAsk(null)}>Cancel</button>
@@ -304,7 +305,7 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
       return <button key={s.id} className={`${tokens === s.id ? "on" : ""}${open ? "" : " locked"}`} aria-pressed={tokens === s.id} aria-label={open ? undefined : `${s.name}: locked, buy for ${tokenPrice(s.id)} coins`} onClick={() => (open ? onTokens(s.id) : setAsk(s.id))}>
         <span className="ld-token-row">{COLORS.map(c => <Piece key={c} set={s.id} color={c} />)}</span>
         <strong>{open ? s.name : `🔒 ${s.name}`}</strong><small>{open ? s.note : unlockText(s.id, wins, signedIn)}</small>
-        {!open && <span className="ld-price">🪙 {tokenPrice(s.id).toLocaleString("en-IN")} · Buy</span>}
+        {!open && <span className="ld-price"><Coin size={14} />{tokenPrice(s.id).toLocaleString("en-IN")} · Buy</span>}
       </button>;
     })}</div>
     <b className="ld-style-title" id="look-dice">Dice</b>

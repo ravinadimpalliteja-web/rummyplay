@@ -129,3 +129,21 @@ export function refreshDay() {
   const w = R.readWallet(wallet, Date.now());
   if (w.today.day !== wallet.today.day) commit(w);
 }
+
+/* A read-only copy of the wallet for the plain-HTML games (public/app-mode.js: the win celebration and rcLooks, which
+   show coins, missions and locked looks). localStorage rc-wallet-mirror. Never read back here: the wallet stays the
+   only source of truth, and looks are only bought here (Rewards, or the ?buy= page the games send players to). */
+function mirror() {
+  try {
+    const w = wallet, lv = R.levelOf(w.xp);
+    window.localStorage.setItem("rc-wallet-mirror", JSON.stringify({
+      coins: w.coins, xp: w.xp, level: lv.level, levelFrom: R.xpFor(lv.level), levelTo: R.xpFor(lv.level + 1),
+      owned: w.owned, today: w.today, cap: R.DAILY_GAME_CAP, pay: R.GAME_PAY,
+      missions: R.missionsFor(R.dayKey(Date.now())).map(m => ({ id: m.id, text: m.text, goal: m.goal, track: m.track })),
+      missionCoins: R.MISSION_COINS, shop: R.SHOP.filter(x => !x.id.startsWith("bg-")).map(x => ({ id: x.id, name: x.name, price: x.price })),
+      at: Date.now(),
+    }));
+  } catch { /* storage off */ }
+}
+mirror();
+subscribeWallet(mirror);

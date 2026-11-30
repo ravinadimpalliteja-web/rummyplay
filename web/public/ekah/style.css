@@ -493,3 +493,5 @@ button.card { cursor: default; }
 /* player avatars at the table */
 .avatar .seat-av{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;line-height:0}
 .avatar .seat-av svg{width:100%;height:100%;display:block}
+#cardThemes button.locked .cs-prev{filter:grayscale(.5) brightness(.8)}
+#cardThemes .cs-lock{display:block;font-size:11px;font-weight:800;color:#E9C46A}

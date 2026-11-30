@@ -9,6 +9,19 @@ import { CPU_LEVELS, RoomAccountLine, type StartProps } from "../room/RoomScreen
 import { bgVars, useBg } from "./theme";
 import "./app-lobby.css";
 
+/* games · wins · day streak, from this phone's running totals (public/app-mode.js rcTally) */
+const STAT_ID: Record<string, string> = { "Ludo": "ludo", "Snakes & Ladders": "snakes" };
+function Stats({ game }: { game: string }) {
+  const id = STAT_ID[game];
+  const w = window as unknown as { rcStats?: (g: string) => { played: number; wins: number; streak: number } };
+  if (!id || !w.rcStats) return null;
+  const st = w.rcStats(id);
+  return <div className="al-stats" aria-label="Your stats">
+    <div><b>{st.played}</b><small>games</small></div><div><b>{st.wins}</b><small>wins</small></div>
+    <div><b>{st.streak ? `🔥${st.streak}` : 0}</b><small>day streak</small></div>
+  </div>;
+}
+
 type Mode = "computer" | "pass" | "friends";
 const MODE_KEY = (game: string) => `rc-tab-${game.toLowerCase().replace(/[^a-z]+/g, "-")}`;
 
@@ -70,6 +83,7 @@ export default function AppLobby(p: StartProps) {
       </header>
 
       <div className="al-body">
+        <Stats game={p.game} />
         {p.extra && <div className="al-extra">{p.extra}</div>}
 
         {p.variant && <div className="al-seg al-variant" role="radiogroup" aria-label={p.variant.label}>

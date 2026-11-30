@@ -135,7 +135,7 @@ html.rc-skin-chess body,html.rc-skin-sudoku body{background:radial-gradient(elli
 html.rc-skin-chess .rc-watermark,html.rc-skin-sudoku .rc-watermark{opacity:.05 !important;filter:invert(1) sepia(1) saturate(3) hue-rotate(5deg)}
 html.rc-skin-chess .top,html.rc-skin-sudoku .top{height:auto !important;min-height:56px;padding:max(8px,env(safe-area-inset-top)) 2px 6px !important;gap:8px !important}
 html.rc-skin-chess .club-back,html.rc-skin-sudoku .club-back,html.rc-skin-chess .top .iconbtn,html.rc-skin-chess .top .chip,html.rc-skin-chess .top button,html.rc-skin-sudoku .top .chip,html.rc-skin-sudoku .top button{
-  min-width:44px !important;height:44px !important;border-radius:16px !important;display:inline-flex !important;align-items:center;justify-content:center;gap:6px;padding:0 12px !important;
+  min-width:44px !important;height:44px !important;border-radius:14px !important;display:inline-flex !important;align-items:center;justify-content:center;gap:6px;padding:0 12px !important;
   background:rgba(0,0,0,.32) !important;border:1.5px solid rgba(255,226,154,.55) !important;box-shadow:0 4px 0 rgba(0,0,0,.3) !important;color:#FFE29A !important;font:800 15px 'Baloo 2',sans-serif !important}
 html.rc-skin-chess .club-back,html.rc-skin-sudoku .club-back{width:44px !important;padding:0 !important;font-size:22px !important}
 html.rc-skin-chess .club-back[hidden],html.rc-skin-sudoku .club-back[hidden]{display:inline-flex !important}
@@ -143,6 +143,9 @@ html.rc-skin-chess .top [hidden]:not(.club-back),html.rc-skin-sudoku .top [hidde
 html.rc-skin-chess .top button svg,html.rc-skin-sudoku .top button svg{color:#FFE29A !important;fill:currentColor}
 html.rc-skin-chess .club-back:active,html.rc-skin-sudoku .club-back:active,html.rc-skin-chess .top button:active,html.rc-skin-sudoku .top button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3) !important}
 html.rc-skin-chess .brand .brand-mark,html.rc-skin-sudoku .brand .brand-mark{display:none !important}
+/* icon-only tools, like the other games' bars */
+html.rc-skin-chess .top .as-icon-only,html.rc-skin-sudoku .top .as-icon-only{width:44px !important;padding:0 !important}
+html.rc-skin-chess .top .as-icon-only svg,html.rc-skin-sudoku .top .as-icon-only svg{width:22px;height:22px;fill:none !important;stroke:currentColor}
 html.rc-skin-chess .brand strong,html.rc-skin-chess .brand small,html.rc-skin-sudoku .brand strong,html.rc-skin-sudoku .brand small{font:700 21px/1 'Cinzel',Georgia,serif !important;letter-spacing:.02em !important;color:#FFE29A !important;text-shadow:0 3px 0 rgba(0,0,0,.4);text-transform:none !important}
 @media (min-width:600px){html.rc-skin-chess .club-back,html.rc-skin-sudoku .club-back{width:52px !important;height:52px !important;border-radius:18px !important;font-size:26px !important}}
 
@@ -239,7 +242,7 @@ html.as-kit .as-gone{display:none !important}
 .as-round.small{width:38px;height:38px}
 /* EKAH: the mode buttons and How to play as three tiles in one row */
 html.as-kit.rc-skin-ekah #home .modes::before{margin-top:2px}
-html.as-kit.rc-skin-ekah #home .tabs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html.as-kit.rc-skin-ekah #home .tabs{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 html.as-kit.rc-skin-ekah #home .tabs .as-mode{flex-direction:column;justify-content:center;text-align:center;gap:3px;padding:10px 4px !important;min-height:0 !important;border-radius:16px !important}
 html.as-kit.rc-skin-ekah #home .tabs .as-mode .as-txt{align-items:center}
 html.as-kit.rc-skin-ekah #home .tabs .as-mode .as-txt strong{font-size:14px !important}
@@ -340,3 +343,13 @@ html.as-kit.rc-skin-sudoku #dailyBtn strong{font-size:15px !important;line-heigh
 html.as-kit.rc-skin-sudoku #dailyBtn .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 html.as-kit.rc-skin-sudoku #dailyBtn .streak{display:inline-flex !important;flex-direction:row !important;gap:3px;width:auto !important;height:auto !important;border-radius:99px !important;white-space:nowrap}
 html.as-kit.rc-skin-sudoku #dailyBtn .go{align-self:center}
+.as-stats{margin-bottom:10px}
+.as-pc-th{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:radial-gradient(circle,#1D7A59,#0B3B2D)}
+.as-pc-th svg{width:50%;height:auto}
+html.as-kit.rc-skin-chess #setup .as-looks{margin-bottom:10px}
+html.as-kit.rc-skin-chess #setup .as-look-th{height:30px !important}
+html.as-kit.rc-skin-chess #setup .as-look{padding:6px !important}
+html.rc-skin-chess .theme-card{overflow:hidden}
+html.rc-skin-chess .theme-preview{width:100%;max-width:100%;box-sizing:border-box}
+html.rc-skin-chess .theme-card.locked .piece-preview{filter:grayscale(.55) brightness(.85)}
+html.rc-skin-chess .theme-card.locked small{color:#B8862B !important;font-weight:800}

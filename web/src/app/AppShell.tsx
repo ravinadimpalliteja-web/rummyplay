@@ -37,10 +37,11 @@ const GAME_KEY = "rc-app-game";
 const fmtCoins = (n: number) => n.toLocaleString("en-IN");
 
 /* ---------- small pieces ---------- */
-type IconName = "home" | "friends" | "gift" | "user" | "gear" | "plus" | "play" | "bot" | "fire" | "check" | "lock" | "chevron" | "trophy" | "star";
+type IconName = "home" | "friends" | "gift" | "user" | "gear" | "plus" | "play" | "bot" | "fire" | "check" | "lock" | "chevron" | "trophy" | "star" | "target";
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (name) {
+    case "target": return <svg {...p}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.3" fill="currentColor" /></svg>;
     case "home": return <svg {...p}><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></svg>;
     case "friends": return <svg {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5" /><circle cx="17" cy="9" r="2.5" /><path d="M17 14c2.3.2 4 1.8 4.5 4.5" /></svg>;
     case "gift": return <svg {...p}><rect x="3" y="8" width="18" height="13" rx="2" /><path d="M12 8v13M3 12h18" /><path d="M12 8c-2-4-6-4-6-1.5S9 8 12 8c3 0 6-1 6-1.5S14 4 12 8z" /></svg>;
@@ -175,6 +176,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
   return <div className={`rx${isCream(shown) ? " rx-light" : ""}`} style={shellVars(shown) as CSSProperties}>
     <GameArtDefs />
     <Toast />
+    <BuyFromGame />
     <div className="rx-top">
       <Hud onTab={onTab} onAvatar={() => setPicking(true)} />
     </div>
@@ -320,6 +322,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
         <span className="rx-slim-text"><strong>Back to your room</strong><small>{tile.name} · Room {room.code}</small></span>
         <Icon name="chevron" size={18} />
       </button>}
+      <MissionsRow onOpen={() => onTab("rewards")} />
       <button type="button" className="rx-slim" onClick={() => onTab("leaderboard")}>
         <span className="rx-slim-ico"><Icon name="trophy" size={18} /></span>
         <span className="rx-slim-text"><strong>Leaderboard</strong><small>{rankLine}</small></span>
@@ -332,6 +335,22 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
       </a>
     </div>
   </div>;
+}
+
+/* Today's three missions on Home: how many are done, the next one to do, and coins waiting to be collected in Rewards. */
+function MissionsRow({ onOpen }: { onOpen: () => void }) {
+  const w = useWallet();
+  const m = R.missionView(w, Date.now());
+  const done = m.list.filter(x => x.done).length, waiting = m.list.filter(x => x.done && !x.claimed).length + (m.bonusReady ? 1 : 0);
+  const next = m.list.find(x => !x.done);
+  return <button type="button" className={`rx-slim rx-missions-row${waiting ? " ready" : ""}`} onClick={onOpen}>
+    <span className="rx-slim-ico"><Icon name="target" size={18} /></span>
+    <span className="rx-slim-text"><strong>Today's missions · {done}/{m.list.length}</strong>
+      <small>{waiting ? `${waiting} reward${waiting > 1 ? "s" : ""} to collect` : next ? `${next.text}${next.goal > 1 ? ` (${next.progress}/${next.goal})` : ""}` : "All done for today. New ones tomorrow"}</small>
+      <span className="rx-mbar" aria-hidden="true">{m.list.map(x => <i key={x.id} className={x.done ? "on" : ""} style={{ ["--p" as string]: `${Math.round(x.progress / x.goal * 100)}%` } as CSSProperties} />)}</span>
+    </span>
+    {waiting ? <span className="rx-mready">{waiting}</span> : <Icon name="chevron" size={18} />}
+  </button>;
 }
 
 function EarnedDialog({ e, onClose }: { e: Earned; onClose: () => void }) {
@@ -408,6 +427,7 @@ function RewardsTab() {
 
     <h2 className="rx-kicker">SPEND COINS</h2>
     <LookPicker />
+    <GameLooks />
     <p className="rx-note">Coins are earned by playing and spent only on looks. They can't be bought, cashed out or used to bet.</p>
   </div>;
 }
@@ -440,6 +460,60 @@ function LookPicker() {
         onYes={() => { if (s.afford && unlockLook(ask.id)) { setBg(ask.id); toast(`${ask.name} unlocked`); } setAsk(null); }} />;
     })()}
   </section>;
+}
+
+/* Looks for the games, bought with coins: Ludo tokens, Chess pieces, EKAH cards, a Snakes board (rules.ts SHOP). */
+const LOOK_GAME: Record<string, { name: string; art: () => ReactNode }> = {
+  ludo: { name: "Ludo", art: ART.ludo }, chess: { name: "Chess", art: ART.chess }, ekah: { name: "EKAH", art: ART.ekah }, snakes: { name: "Snakes & Ladders", art: ART.snakes },
+};
+function GameLooks() {
+  const w = useWallet();
+  const [ask, setAsk] = useState<R.ShopItem | null>(null);
+  const items = R.SHOP.filter(x => LOOK_GAME[R.lookGame(x.id)]);
+  return <section className="rx-card-box" aria-label="Game looks">
+    <strong className="rx-box-title">Game looks</strong>
+    <ul className="rx-looks">
+      {items.map(x => {
+        const g = LOOK_GAME[R.lookGame(x.id)], own = w.owned.includes(x.id);
+        return <li key={x.id}>
+          <span className="rx-looks-art" aria-hidden="true">{g.art()}</span>
+          <span className="rx-looks-txt"><strong>{x.name.replace(/ (chess pieces|EKAH cards|Snakes board)$/, "")}</strong><small>{g.name}{/pieces$/.test(x.name) ? " · pieces" : /cards$/.test(x.name) ? " · cards" : /board$/.test(x.name) ? " · board" : " · tokens"}</small></span>
+          {own ? <span className="rx-looks-own"><Icon name="check" size={16} />Yours</span>
+            : <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => setAsk(x)}><Coin size={16} />{fmtCoins(x.price)}</button>}
+        </li>;
+      })}
+    </ul>
+    {ask && (() => {
+      const afford = w.coins >= ask.price;
+      return <RxDialog title={`Unlock ${ask.name}?`}
+        text={afford ? `It costs ${fmtCoins(ask.price)} coins. You have ${fmtCoins(w.coins)}. It's yours for good, and you can pick it in the game.` : `It costs ${fmtCoins(ask.price)} coins and you have ${fmtCoins(w.coins)}. Play games, finish missions and collect the daily gift to earn more.`}
+        yes={afford ? `UNLOCK · ${fmtCoins(ask.price)}` : "OK"} no="Not now"
+        onNo={() => setAsk(null)}
+        onYes={() => { if (afford && unlockLook(ask.id)) toast(`${ask.name} unlocked`); setAsk(null); }} />;
+    })()}
+  </section>;
+}
+
+/** A game sent the player here to unlock a look (public/rc-rewards.js rcLooks.ask: /?buy=<id>&back=<page>):
+    take the coins and go straight back to the game, which then picks the new look. */
+function BuyFromGame() {
+  const ready = useWalletReady();
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search), id = q.get("buy"), back = q.get("back") || "/";
+    if (!id || !ready) return;
+    const safe = /^\/[a-z]+\/[^\s]*$/.test(back) && !back.startsWith("//") ? back : "/";
+    const item = R.SHOP.find(x => x.id === id);
+    const ok = !!item && unlockLook(id);
+    setMsg(ok ? `${item!.name} unlocked` : "Not enough coins yet");
+    const t = window.setTimeout(() => {
+      const nav = (window as unknown as { rcNavigate?: (u: string) => void }).rcNavigate;
+      if (nav) nav(pageHref(safe)); else window.location.href = pageHref(safe);
+    }, ok ? 900 : 1600);
+    return () => window.clearTimeout(t);
+  }, [ready]);
+  if (!msg) return null;
+  return <div className="rx-scrim" role="presentation"><div className="rx-dialog" role="status"><h2>{msg}</h2><p>Taking you back to the game…</p></div></div>;
 }
 
 /* ---------- profile ---------- */

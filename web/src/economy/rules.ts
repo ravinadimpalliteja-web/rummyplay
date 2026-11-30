@@ -37,7 +37,7 @@ export const CHEST_COINS = 40;
 export const DAILY_GAME_CAP = 40;                                     // games per day that pay coins (XP has no cap)
 export const MISSION_COINS = 50;
 export const MISSION_BONUS = 100;                                     // all three missions done
-const GAME_PAY: Record<string, { coins: number; xp: number }> = {
+export const GAME_PAY: Record<string, { coins: number; xp: number }> = {
   win: { coins: 25, xp: 50 }, lose: { coins: 10, xp: 20 }, draw: { coins: 15, xp: 30 }, done: { coins: 10, xp: 20 }, daily: { coins: 50, xp: 60 },
 };
 /* Free looks. bg-cream (Festive Cream) is free in the app only: the database's save_wallet() list doesn't have it, so it
@@ -55,7 +55,17 @@ export const SHOP: ShopItem[] = [
   { id: "ludo-tiger", name: "Toy tigers", price: 1000, level: 999 },
   { id: "ludo-peacock", name: "Peacocks", price: 1500, level: 999 },
   { id: "ludo-chariot", name: "Chariots", price: 2000, level: 999 },
+  // looks for the other games, bought with coins in the app (the website keeps every look free):
+  // Chess piece sets (public/chess PIECE_SETS), EKAH card styles (public/ekah CARD_STYLES), a Snakes board (src/snakes/board.ts)
+  { id: "chess-marble", name: "Marble & Jade chess pieces", price: 750, level: 999 },
+  { id: "chess-sandal", name: "Sandalwood chess pieces", price: 1200, level: 999 },
+  { id: "ekah-neon", name: "Neon Night EKAH cards", price: 750, level: 999 },
+  { id: "ekah-mandala", name: "Mandala EKAH cards", price: 1000, level: 999 },
+  { id: "ekah-folk", name: "Madhubani EKAH cards", price: 1500, level: 999 },
+  { id: "snakes-inlay", name: "Palace Inlay Snakes board", price: 1000, level: 999 },
 ];
+/** Which game a shop look belongs to (its id's prefix); "bg" looks are the app's own colours. */
+export const lookGame = (id: string) => id.split("-")[0];
 
 /* ---------- days ---------- */
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -191,17 +201,17 @@ export function applyGames(w: Wallet, events: GameEvent[], now: number): { w: Wa
 }
 
 /* ---------- daily missions: three a day, the same for everyone that day ---------- */
-export interface Mission { id: string; text: string; goal: number; progress: (d: DayLog) => number }
+export interface Mission { id: string; text: string; goal: number; track: string; progress: (d: DayLog) => number }   // track: what counts, for the plain-HTML games (public/app-mode.js)
 const POOL: Mission[] = [
-  { id: "play3", text: "Play 3 games", goal: 3, progress: d => d.total },
-  { id: "win1", text: "Win a game", goal: 1, progress: d => d.totalWins },
-  { id: "win3", text: "Win 3 games", goal: 3, progress: d => d.totalWins },
-  { id: "ludo", text: "Finish a game of Ludo", goal: 1, progress: d => d.played.ludo ?? 0 },
-  { id: "snakes", text: "Finish a game of Snakes & Ladders", goal: 1, progress: d => d.played.snakes ?? 0 },
-  { id: "chess", text: "Finish a game of Chess", goal: 1, progress: d => d.played.chess ?? 0 },
-  { id: "ekah", text: "Finish a game of EKAH", goal: 1, progress: d => d.played.ekah ?? 0 },
-  { id: "sudoku", text: "Solve a Sudoku", goal: 1, progress: d => d.wins.sudoku ?? 0 },
-  { id: "play5", text: "Play 5 games", goal: 5, progress: d => d.total },
+  { id: "play3", text: "Play 3 games", goal: 3, track: "total", progress: d => d.total },
+  { id: "win1", text: "Win a game", goal: 1, track: "wins", progress: d => d.totalWins },
+  { id: "win3", text: "Win 3 games", goal: 3, track: "wins", progress: d => d.totalWins },
+  { id: "ludo", text: "Finish a game of Ludo", goal: 1, track: "played:ludo", progress: d => d.played.ludo ?? 0 },
+  { id: "snakes", text: "Finish a game of Snakes & Ladders", goal: 1, track: "played:snakes", progress: d => d.played.snakes ?? 0 },
+  { id: "chess", text: "Finish a game of Chess", goal: 1, track: "played:chess", progress: d => d.played.chess ?? 0 },
+  { id: "ekah", text: "Finish a game of EKAH", goal: 1, track: "played:ekah", progress: d => d.played.ekah ?? 0 },
+  { id: "sudoku", text: "Solve a Sudoku", goal: 1, track: "won:sudoku", progress: d => d.wins.sudoku ?? 0 },
+  { id: "play5", text: "Play 5 games", goal: 5, track: "total", progress: d => d.total },
 ];
 export function missionsFor(day: string): Mission[] {
   let h = 0; for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0;

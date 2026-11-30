@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/app-mode.js"></script>
+    <script src="/rc-rewards.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ambaro">
 <meta property="og:title" content="Ambaro">
@@ -528,13 +529,25 @@ html body .club-back{flex:none}
   // the piece-set picker, in the Themes dialog under the boards
   (function piecePicker() {
     const box = $('pieceCards'); if (!box) return;
-    box.innerHTML = Object.keys(PIECE_SETS).map((k) => `<button class="theme-card piece-card" type="button" data-set="${k}" aria-pressed="${k === pieceSet}"><span class="piece-preview">${['K', 'Q', 'N', 'k', 'q', 'n'].map((x) => pieceSVG(x, '', k)).join('')}</span><b>${PIECE_SETS[k].name}</b><small>${PIECE_SETS[k].note}</small></button>`).join('');
+    // In the app some sets are bought with coins (/rc-rewards.js rcLooks; prices in src/economy/rules.ts SHOP "chess-…")
+    const L = window.rcLooks, locked = (k) => !!(L && L.item('chess-' + k) && !L.owned('chess-' + k));
+    if (L && locked(pieceSet)) L.keep('chess-' + pieceSet);          // a set already in use before it cost coins stays
+    const paint = () => {
+      box.innerHTML = Object.keys(PIECE_SETS).map((k) => `<button class="theme-card piece-card${locked(k) ? ' locked' : ''}" type="button" data-set="${k}" aria-pressed="${k === pieceSet}"><span class="piece-preview">${['K', 'Q', 'N', 'k', 'q', 'n'].map((x) => pieceSVG(x, '', k)).join('')}</span><b>${PIECE_SETS[k].name}</b><small>${locked(k) ? '🔒 ' + L.item('chess-' + k).price.toLocaleString('en-IN') + ' coins' : PIECE_SETS[k].note}</small></button>`).join('');
+    };
+    const pick = (k) => {
+      pieceSet = k; store.set(PIECE_KEY, pieceSet);
+      box.querySelectorAll('[data-set]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.set === k)));
+      if (typeof render === 'function' && !$('game').hidden) render();
+    };
+    paint();
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-set]'); if (!b) return;
-      pieceSet = b.dataset.set; store.set(PIECE_KEY, pieceSet);
-      box.querySelectorAll('[data-set]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      if (typeof render === 'function' && !$('game').hidden) render();
+      if (locked(b.dataset.set)) { L.ask('chess-' + b.dataset.set, PIECE_SETS[b.dataset.set].name + ' pieces'); return; }
+      pick(b.dataset.set);
     });
+    const bought = L && L.takeBought('chess-');                      // just unlocked on the home page: use it
+    if (bought && PIECE_SETS[bought.slice(6)]) { paint(); pick(bought.slice(6)); }
   })();
   /* ---------- sound: wooden pieces set on a wooden board, and soft chimes, made with the Web Audio API (no sound files) ---------- */
   const sound = (() => {

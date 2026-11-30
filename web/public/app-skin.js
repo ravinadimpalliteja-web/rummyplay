@@ -34,7 +34,7 @@
      and the mode buttons to decorate ([selector, icon, short line]). */
   var GAMES = {
     ekah: { screen: '#home', title: 'EKAH', meta: '2–6 players', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
-      modes: [['#tabLocal', 'bot', 'works offline'], ['#tabFriends', 'friends', 'room code'], ['#tabOnline', 'friends', 'Coming soon']] },
+      modes: [['#tabLocal', 'bot', 'works offline', 'vs Computer'], ['#tabFriends', 'friends', 'room code', 'Friends'], ['#tabOnline', 'friends', 'Coming soon']] },
     chess: { screen: '#setup', title: 'Chess', meta: '2 players · three computer levels', back: '#clubLink', info: ['#learnLink', 'learn', 'Learn Chess'],
       modes: [['[data-mode="ai"]', 'bot', ''], ['[data-mode="local"]', 'phone', ''], ['[data-mode="multiplayer"]', 'friends', '']] },
     sudoku: { screen: '#setup', title: 'Sudoku', meta: 'A new daily puzzle · 4 levels', back: '#clubLink', info: ['#learnLink', 'learn', 'Learn Sudoku'], modes: [] },
@@ -86,6 +86,7 @@
         if (n.nodeType === 3) { if (!n.textContent.trim()) return; var s = document.createElement('strong'); s.textContent = n.textContent.trim(); txt.appendChild(s); n.remove(); return; }
         txt.appendChild(n);
       });
+      if (m[3]) { var nm = txt.querySelector('strong'); if (nm) nm.textContent = m[3]; }   // the same names as every game's lobby
       if (m[2]) { var sub = document.createElement('small'); sub.className = 'as-sub'; sub.textContent = m[2]; txt.appendChild(sub); }
       b.insertAdjacentHTML('afterbegin', '<span class="as-ico" aria-hidden="true">' + svg(m[1]) + '</span>');
       b.appendChild(txt);
@@ -147,7 +148,7 @@
       var modes = setup.querySelector('.modes');
       setup.insertBefore(stats('chess'), modes);
       setup.insertBefore(kicker('How do you want to play?'), modes);
-      var short = { ai: ['Computer', 'easy to hard'], local: ['Pass & Play', 'one phone'], multiplayer: ['Friends', 'room code'] };
+      var short = { ai: ['vs Computer', 'easy to hard'], local: ['Pass & Play', 'one phone'], multiplayer: ['Friends', 'room code'] };
       Array.prototype.forEach.call(modes.querySelectorAll('.mode'), function (b) {
         var t = short[b.dataset.mode]; if (!t) return;
         var st = b.querySelector('.as-txt strong, b'), sm = b.querySelector('.as-txt span:not(.as-sub), .as-txt small, b + span');
@@ -161,6 +162,20 @@
       var SHORT = { w: '♔ White', b: '♚ Black', r: 'Random', none: 'None', '2+1': '2+1', '5+0': '5 min', '10+0': '10 min' };
       Array.prototype.forEach.call(document.querySelectorAll('#colorSeg button, #timeSeg button'), function (b) { if (SHORT[b.dataset.v]) b.textContent = SHORT[b.dataset.v]; });
       var cl = document.querySelector('#timeField > span'); if (cl) cl.textContent = 'Clock';
+      // Look: board and pieces, like every game's lobby; both open the Themes dialog
+      var dlg = document.getElementById('themeDialog'), topen = document.getElementById('themeOpen');
+      if (dlg && topen) {
+        var cs = function () { var b = getComputedStyle(document.body); return [b.getPropertyValue('--light-sq').trim() || '#e1eee2', b.getPropertyValue('--dark-sq').trim() || '#327b5a']; };
+        var lk = looks([
+          { label: 'Board', value: function () { var b = document.querySelector('#themeDialog .theme-card[data-theme][aria-pressed="true"] b'); return b ? b.textContent : 'Emerald Classic'; },
+            thumb: function () { var c = cs(); return '<span style="display:block;width:100%;height:100%;background:conic-gradient(' + c[1] + ' 0 25%,' + c[0] + ' 0 50%,' + c[1] + ' 0 75%,' + c[0] + ' 0) 0 0/50% 50%"></span>'; } },
+          { label: 'Pieces', value: function () { var b = document.querySelector('#pieceCards [aria-pressed="true"] b'); return b ? b.textContent : 'Ambaro Royal'; },
+            thumb: function () { var sv = document.querySelectorAll('#pieceCards [aria-pressed="true"] .piece-preview svg'); return sv.length ? '<span class="as-pc-th">' + sv[0].outerHTML + sv[3].outerHTML + '</span>' : '♞'; } },
+        ], function () { topen.click(); });
+        new MutationObserver(function () { if (dlg.hidden) lk.paint(); }).observe(dlg, { attributes: true, attributeFilter: ['hidden'] });
+        setup.insertBefore(kicker('Look', 'tap to change'), document.getElementById('startBtn'));
+        setup.insertBefore(lk.el, document.getElementById('startBtn'));
+      }
       // Learn Chess: one row, continuing where the player is
       var learn = document.getElementById('learnLink');
       if (learn) {
@@ -206,7 +221,7 @@
       var go = document.getElementById('dailyGo');
       if (go) { var fix = function () { if (/today/i.test(go.textContent)) go.textContent = 'Play'; else if (/again|replay/i.test(go.textContent)) go.textContent = 'Replay'; }; fix(); new MutationObserver(fix).observe(go, { childList: true, characterData: true, subtree: true }); }
     },
-    /* EKAH: stats, mode tiles (+ How to play), Computers / Score / Level on screen, More options (house rules, name),
+    /* EKAH: stats, mode tiles, Computers / Score / Level on screen, More options (house rules, name),
        Table and Cards previews, Start at the bottom. */
     ekah: function () {
       var home = document.getElementById('home'), wrap = home && home.querySelector('.home-wrap');
@@ -215,10 +230,7 @@
       html.classList.add('as-kit');
       var modes = wrap.querySelector('.modes'), tabs = wrap.querySelector('.tabs');
       wrap.insertBefore(stats('ekah'), modes);
-      // How to play as a third tile
-      var how = el('button', 'as-mode as-howto', '<span class="as-ico" aria-hidden="true">' + svg('help') + '</span><span class="as-txt"><strong>How to play</strong><small class="as-sub">2 minutes</small></span>');
-      how.type = 'button'; how.addEventListener('click', function () { var g = document.getElementById('openGuide'); if (g) g.click(); });
-      tabs.appendChild(how);
+      // How to play stays on the ? button at the top, like every other game
       // More options: house rules and the player's name
       var more = sheet('More options');
       var house = document.getElementById('houseLocal').closest('.opt');
@@ -257,6 +269,27 @@
     },
   };
 
-  var run = function () { build(); if (KIT[id]) { try { KIT[id](); } catch (e) { /* keep the page as it was */ } } };
+  /* One top bar for every game: icon-only round tools (like Ludo, Snakes and EKAH), the name in words for screen readers. */
+  var ICONS = {
+    palette: '<svg viewBox="0 0 24 24" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>',
+    fresh: '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
+  };
+  var iconOnly = function (btn, icon, label) {
+    if (!btn || btn.classList.contains('as-icon-only')) return;
+    var name = label || btn.textContent.trim();
+    btn.innerHTML = ICONS[icon]; btn.classList.add('as-icon-only');
+    btn.setAttribute('aria-label', name); btn.setAttribute('title', name);
+  };
+  var bars = function () {
+    if (id === 'chess') { iconOnly(document.getElementById('themeOpen'), 'palette', 'Themes'); }
+    var fresh = document.getElementById(id === 'chess' ? 'topAction' : id === 'sudoku' ? 'newBtn' : '');
+    if (fresh) {
+      // the page sets this button's words when it changes what it does: keep them as the label, show the icon
+      var sync = function () { var t = fresh.textContent.trim(); if (t) { fresh.dataset.name = t; fresh.classList.remove('as-icon-only'); iconOnly(fresh, 'fresh', t); } };
+      sync(); new MutationObserver(sync).observe(fresh, { childList: true, characterData: true, subtree: true });
+    }
+  };
+
+  var run = function () { build(); try { bars(); } catch (e) { /* keep the bar as it was */ } if (KIT[id]) { try { KIT[id](); } catch (e) { /* keep the page as it was */ } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

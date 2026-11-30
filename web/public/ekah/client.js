@@ -712,6 +712,8 @@
     }
     celebrated = key;
     winnerPi = v.winner;
+    // the coins and XP card (rc-rewards.js) waits until the win banner and the scores have shown
+    if (v.phase === 'matchOver' && !first) window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + 4600 + 1400);
     if (v.phase === 'matchOver' && !first && window.rcReport) window.rcReport('ekah', v.winner === v.you ? 'win' : 'lose', { online: !!(ctrl && ctrl.online), score: v.players[v.you] ? v.players[v.you].score : undefined });
     renderSeats(v); renderMe(v); layout();
     if (first || !prev || prev.phase !== 'play') { showResults(v, false); return; }

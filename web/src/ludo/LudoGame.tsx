@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { reportGame } from "../lib/report";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GameBar, IconButton, PaletteIcon, RulesIcon, SoundIcon, TurnTimer } from "../ui/GameBar";
@@ -838,7 +839,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
             {homeFx > 0 && <div key={homeFx} className="ld-homeburst" aria-hidden="true" />}
           </div>
           <div className="ld-fx">{bubbles.map(b => { const [x, y] = corner(b.seat); return <div key={b.id} className={`ld-bubble ld-bd-${t.colors[b.seat]}${b.sticker ? " stk" : ""}`} style={{ left: `${x}%`, top: `${y}%` }}><small>{label(t.names[b.seat])}</small>{b.sticker ? <img src={`/stickers/${b.sticker}.webp`} alt={`${label(t.names[b.seat])} sent a sticker`} width={86} height={86} /> : b.text}</div>; })}</div>
-          {showEnd && <div className="ld-win">
+          {showEnd && createPortal(<div className="ld-win ld-win-end" role="dialog" aria-label="Game result">
             <span className="eyebrow">ROYAL CLUB · LUDO</span>
             <h2>{t.ranks[0] === t.you ? "You take the crown!" : `${t.names[t.ranks[0]]} wins`}</h2>
             <ol className="ld-podium">{t.ranks.map((s, i) => <li key={s}><b>{ORD[i]}</b><span className={`ld-dot ld-bg-${t.colors[s]}`} />{label(t.names[s])}</li>)}</ol>
@@ -849,7 +850,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
                 : <button className="gold-button" onClick={() => startLocal(t.mode === "pass" ? "pass" : "practice")}>Rematch</button>}
               <button className="ghost-button" onClick={() => (online ? leaveRoom() : setSub("lobby"))}>{online ? "Leave room" : "Back to lobby"}</button>
             </div>
-          </div>}
+          </div>, document.body)}
         </div>
       </div>
       <div className="ld-seats bottom">{seatCard(3)}{seatCard(2)}</div>

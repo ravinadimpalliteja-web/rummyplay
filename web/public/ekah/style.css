@@ -495,3 +495,10 @@ button.card { cursor: default; }
 .avatar .seat-av svg{width:100%;height:100%;display:block}
 #cardThemes button.locked .cs-prev{filter:grayscale(.5) brightness(.8)}
 #cardThemes .cs-lock{display:block;font-size:11px;font-weight:800;color:#E9C46A}
+
+/* The round / match result: a card at the bottom with the table still visible above it, like every game's ending */
+#resultOverlay { align-items: flex-end; background: rgba(10, 4, 24, .32); padding: 0 10px max(10px, env(safe-area-inset-bottom)); }
+#resultOverlay .sheet { gap: 12px; padding: 18px 16px 14px; border: 2px solid #e9c46a; box-shadow: 0 -6px 30px rgba(0,0,0,.45); animation: resUp .42s cubic-bezier(.2,1.1,.4,1) both; }
+#resultOverlay .sheet h2 { font-size: 30px; }
+@keyframes resUp { from { transform: translateY(110%); } }
+@media (prefers-reduced-motion: reduce) { #resultOverlay .sheet { animation: none; } }

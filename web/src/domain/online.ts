@@ -49,6 +49,8 @@ export const lastRoom=(game:string):LastRoom|null=>{try{const v=JSON.parse(read(
 export const randomPasscode=()=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return String(b[0]%10000).padStart(4,"0")};
 
 /* ---------- connection ---------- */
+/** This player's avatar id (public/rc-avatars.js), sent with hello / create / join so everyone in the room sees it. */
+const myAv=():{av?:string}=>{try{const a=(window as unknown as {rcAvatars?:{mine:()=>string}}).rcAvatars;return a?{av:a.mine()}:{}}catch{return{}}};
 export type NetStatus="idle"|"connecting"|"open"|"down";
 export class RoomClient{
   private ws:WebSocket|null=null;private closed=false;private retries=0;private timer=0;
@@ -56,7 +58,7 @@ export class RoomClient{
   private connect(){
     this.onStatus("connecting");
     const ws=new WebSocket(this.url);this.ws=ws;
-    ws.onopen=()=>{this.retries=0;this.onStatus("open");const code=savedRoom(this.opts.roomKey);ws.send(JSON.stringify(code?{t:"hello",code,token:deviceToken(),...(this.opts.game?{game:this.opts.game}:{})}:this.first))};
+    ws.onopen=()=>{this.retries=0;this.onStatus("open");const code=savedRoom(this.opts.roomKey);ws.send(JSON.stringify({...(code?{t:"hello",code,token:deviceToken(),...(this.opts.game?{game:this.opts.game}:{})}:this.first),...myAv()}))};
     /* {t:"ping"}: the room server checking this connection is alive (Cloudflare has no WebSocket ping), so answer it. */
     ws.onmessage=e=>{try{const m=JSON.parse(String(e.data));if(m&&m.t==="ping"){ws.send('{"t":"pong"}');return}this.onMessage(m)}catch{/* ignore malformed */}};
     ws.onclose=()=>{if(this.closed||this.ws!==ws)return;this.ws=null;if(!savedRoom(this.opts.roomKey)){this.onStatus("idle");return}this.onStatus("down");this.timer=window.setTimeout(()=>this.connect(),Math.min(8000,700*2**this.retries++))};

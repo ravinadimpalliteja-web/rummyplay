@@ -234,6 +234,15 @@
     if (v.phase !== 'play') { $('pickerOverlay').classList.add('hidden'); $('jodiOverlay').classList.add('hidden'); }
   }
 
+  /** A seat's avatar: a room player's own choice, otherwise an animal for computer players (letter if none load). */
+  function seatAvatar(i, p) {
+    const A = window.rcAvatars;
+    if (!A) return esc(p.name.charAt(0).toUpperCase());
+    let id = null;
+    if (ctrl && ctrl.online && eyeRoom && eyeRoom.seats) { const s = eyeRoom.seats.find((x) => x && x.name === p.name); if (s && s.av) id = s.av; }
+    if (!id) id = p.isBot || !(ctrl && ctrl.online) ? 'a' + ((i % 5) + 1) : 'p' + (i % 6);
+    return '<span class="seat-av">' + A.svg(id, 40) + '</span>';
+  }
   function renderSeats(v) {
     const n = v.players.length;
     let html = '';
@@ -243,7 +252,7 @@
       html += '<div class="seat' + (active ? ' active' : '') + (p.away ? ' away' : '') + (winnerPi === i ? ' winner' : '') + '" data-seat="' + i + '">' +
         (winnerPi === i ? CROWN : '') +
         (p.count === 1 && v.phase === 'play' ? '<span class="badge">EKAH</span>' : '') +
-        '<div class="avatar" style="--c:' + avatarColor(i) + '">' + esc(p.name.charAt(0).toUpperCase()) + '</div>' +
+        '<div class="avatar" style="--c:' + avatarColor(i) + '">' + seatAvatar(i, p) + '</div>' +
         '<div class="sinfo"><div class="name">' + esc(p.name) + (p.away ? ' (away)' : '') + '</div>' +
         '<div class="count"><b>' + p.count + '</b> ' + (p.count === 1 ? 'card' : 'cards') + '<br>' + p.score + ' pts</div></div>' +
         (active ? '<span class="dots" aria-label="Thinking"><i></i><i></i><i></i></span>' : '') +
@@ -258,7 +267,7 @@
     const el = $('meSeat');
     el.className = 'meseat' + (v.phase === 'play' && v.turn === v.you ? ' active' : '') + (winnerPi === v.you ? ' winner' : '');
     el.innerHTML = (winnerPi === v.you ? CROWN : '') +
-      '<div class="avatar" style="--c:' + avatarColor(v.you) + '">' + esc(me.name.charAt(0).toUpperCase()) + '</div>' +
+      '<div class="avatar" style="--c:' + avatarColor(v.you) + '"' + (ctrl && ctrl.online ? ' data-rcc-quick title="Hold for quick stickers"' : '') + '>' + (window.rcAvatars ? '<span class="seat-av">' + window.rcAvatars.svg(window.rcAvatars.mine(), 40) + '</span>' : esc(me.name.charAt(0).toUpperCase())) + '</div>' +
       '<div class="count"><b>' + esc(me.name) + '</b><br>' + me.score + ' pts</div>';
   }
 
@@ -1072,7 +1081,9 @@
   const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
   let eyeRoom = null;
   const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-tools'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
-  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('#game .topbar .rc-bar-tools'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1) }) : null;
+  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('#game .topbar .rc-bar-tools'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1),
+    // messages appear as a bubble beside the sender's seat at the table (yours: above your hand)
+    anchor: (seat) => (eyeRoom && seat === eyeRoom.you ? document.getElementById('meSeat') : document.querySelector('#opps [data-seat="' + seat + '"]')) }) : null;
   if (chat) chat.setVisible(false);
   function OnlineGame(first) {
     let ws = null, live = true, tries = 0, timer = 0, rejoin = null;
@@ -1082,7 +1093,8 @@
       ws.onopen = () => {
         tries = 0;
         const code = store.get(ROOM_KEY);
-        ws.send(JSON.stringify(code ? { t: 'hello', game: 'ekah', code: code, token: deviceToken() } : first));
+        const av = window.rcAvatars ? window.rcAvatars.mine() : undefined;
+        ws.send(JSON.stringify(Object.assign({}, code ? { t: 'hello', game: 'ekah', code: code, token: deviceToken() } : first, av ? { av: av } : {})));
       };
       ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
@@ -1106,7 +1118,7 @@
             toast('Reconnecting to room ' + last.code + '…', true);
             roomAuth().then((me) => {
               if (!me || !ws || ws.readyState !== 1) { live = false; try { ws.close(); } catch (x) { /* closed */ } goHome(true); return; }
-              ws.send(JSON.stringify({ t: 'join', game: 'ekah', code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token }));
+              ws.send(JSON.stringify({ t: 'join', game: 'ekah', code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token, av: window.rcAvatars ? window.rcAvatars.mine() : undefined }));
             });
           } else { live = false; ws.close(); goHome(true); }
         } else if (m.t === 'err') {

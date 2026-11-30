@@ -70,7 +70,7 @@ class Room {
       t: 'state', code: this.code, passcode: this.passcode, now: Date.now(), you: seat,
       host: this.hostSeat() === seat,
       phase: this.game ? this.game.phase : 'lobby',
-      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, connected: s.connected, away: this.game ? this.isAway(i) : false } : null)),
+      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, av: s.av || null, connected: s.connected, away: this.game ? this.isAway(i) : false } : null)),
     };
     const g = this.game;
     if (!g) return base;
@@ -222,7 +222,7 @@ function roomSay(room, seat, m) {
   if (s.chatTimes.length && now - s.chatTimes[s.chatTimes.length - 1] < CHAT_GAP_MS) throw new Error('Slow down a little');
   if (s.chatTimes.length >= CHAT_BURST) throw new Error('Slow down a little');
   const msg = { t: 'say', seat, name: s.name, at: now };
-  if (typeof m.av === 'string' && /^[pa][0-5]$/.test(m.av)) { s.av = m.av; }
+  if (typeof m.av === 'string' && AV_RE.test(m.av) && s.av !== m.av) { s.av = m.av; if (room.broadcast) room.broadcast(); }
   if (s.av) msg.av = s.av;
   if (typeof m.sticker === 'string') {
     if (!STICKERS.includes(m.sticker)) throw new Error('Unknown sticker');
@@ -242,8 +242,10 @@ const gameKind = (m) => (m && (m.game === 'snakes' || m.game === 'ludo' || m.gam
 const GAME_NAME = { spades: 'Spades', snakes: 'Snakes & Ladders', ludo: 'Ludo', ekah: 'EKAH', sudoku: 'Sudoku', chess: 'Chess' };
 const cleanName = (n) => String(n || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
 
-function attach(ws, room, seat) {
+const AV_RE = /^[pa][0-5]$/;
+function attach(ws, room, seat, av) {
   const s = room.seats[seat];
+  if (typeof av === 'string' && AV_RE.test(av)) s.av = av;   // the player's avatar, shown to everyone in the room
   if (s.ws && s.ws !== ws && s.ws.open) { s.ws.ctx = null; s.ws.terminate(); }
   s.ws = ws; s.connected = true; s.missed = 0; s.quit = false;   // back in the room: not a quit any more
   ws.ctx = { room, seat };
@@ -278,7 +280,7 @@ function handle(ws, m) {
       const room = rooms.get(String(m.code || '').toUpperCase());
       const seat = room && room.kind === gameKind(m) && tokenOk(m.token) ? room.seatOf(m.token) : -1;
       if (seat < 0) return send(ws, { t: 'none' });
-      return attach(ws, room, seat);
+      return attach(ws, room, seat, m.av);
     }
     case 'create': {
       if (ws.ctx) throw new Error('You are already in a room');
@@ -297,7 +299,7 @@ function handle(ws, m) {
       const who = m._player;
       room.seats[0] = { token: m.token, uid: who ? who.id : null, name: who ? who.username : cleanName(m.name), connected: false, ws: null, missed: 0 };
       room.hostToken = m.token;
-      return attach(ws, room, 0);
+      return attach(ws, room, 0, m.av);
     }
     case 'join': {
       if (ws.ctx) throw new Error('You are already in a room');
@@ -318,7 +320,7 @@ function handle(ws, m) {
         if (seat < 0) throw new Error('That room is full');
         room.seats[seat] = { token: m.token, uid: who ? who.id : null, name: who ? who.username : cleanName(m.name), connected: false, ws: null, missed: 0 };
       }
-      return attach(ws, room, seat);
+      return attach(ws, room, seat, m.av);
     }
   }
   const c = ws.ctx;

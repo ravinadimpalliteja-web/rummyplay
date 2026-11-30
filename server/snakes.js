@@ -173,7 +173,7 @@ class SnakesRoom {
       host: this.hostSeat() === seat, hostSeat: this.hostSeat(),
       phase: g ? g.phase : 'lobby',
       quick: g ? !!g.quick : !!this.quick,
-      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, bot: !!s.bot, connected: !!s.bot || s.connected, away: g ? this.isAway(i) : false, piece: s.piece } : null)),
+      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, av: s.av || null, bot: !!s.bot, connected: !!s.bot || s.connected, away: g ? this.isAway(i) : false, piece: s.piece } : null)),
     };
     if (!g) return base;
     return {

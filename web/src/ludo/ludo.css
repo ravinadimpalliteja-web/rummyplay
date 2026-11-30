@@ -704,6 +704,14 @@ html.rc-app .ld-screen .ld-board-wrap{filter:drop-shadow(0 18px 30px rgba(0,0,0,
 @keyframes ldGlow{0%,100%{opacity:.55}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ld-glow-outer{animation:none;opacity:.9}}
 .ld-look-tok{display:flex;align-items:center;justify-content:center;width:46px;height:46px}
-.ld-look-tok .ld-piece,.ld-look-tok svg{width:100%;height:100%}
+.ld-look-tok>svg:not([width="0"]),.ld-look-tok>.ld-piece{width:100%;height:100%}
+.ld-look-tok>svg[width="0"]{position:absolute;width:0;height:0;pointer-events:none}
 .al-look-th .ld-minib{width:46px;height:46px;display:block}
 .al-look-th .ld-mini{width:34px;height:34px}
+/* each seat shows the player's avatar, ringed in their colour */
+.ld-seat-av{flex:none;width:36px;height:36px;border-radius:50%;padding:0;box-shadow:0 0 0 2.5px var(--c),0 2px 4px rgba(0,0,0,.25);overflow:hidden;line-height:0}
+.ld-seat-av .av,.ld-seat-av .av svg{width:100% !important;height:100% !important;display:block}
+.ld-bubble.stk{padding:4px 6px 2px;background:#fffaf0}
+.ld-bubble.stk img{width:72px;height:72px;display:block;animation:ldStk .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ldStk{from{transform:scale(.3)}}
+@media (prefers-reduced-motion:reduce){.ld-bubble.stk img{animation:none}}

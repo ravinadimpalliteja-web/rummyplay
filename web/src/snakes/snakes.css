@@ -470,3 +470,11 @@
 .sl-acc-h .sl-mini{width:30px;height:30px;--ds:30px;flex:none}
 .sl-acc-in{padding:0 10px 10px;display:grid;gap:6px}
 .sl-sub{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sl-gold)}
+/* the player's own avatar, small on the token portrait */
+.sl-avatar{position:relative}
+.sl-avbadge{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;overflow:hidden;line-height:0;box-shadow:0 0 0 2px #fff6df,0 1px 3px rgba(0,0,0,.4)}
+.sl-avbadge .av svg{width:20px;height:20px;display:block}
+.sl-bubble.stk{padding:2px 4px;background:#fffaf0}
+.sl-bubble.stk img{width:64px;height:64px;display:block;animation:slStk .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes slStk{from{transform:scale(.3)}}
+@media (prefers-reduced-motion:reduce){.sl-bubble.stk img{animation:none}}

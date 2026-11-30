@@ -13,6 +13,7 @@ import TokenPicker from "./TokenPicker";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
 import { isNativeApp } from "../lib/native";
 import { ClubBar, PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
+import { Avatar, useMyAvatar } from "../app/avatar";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
 import { gaitOf, rungPose, stepPose, voiceOf, type Gait } from "./motion";
@@ -73,7 +74,7 @@ const wait = (ms: number) => new Promise<void>(r => window.setTimeout(r, ms * pa
 /** How long a climb's gold sparkle and the landing ring last (ms; they fade while the game goes on). */
 const SPARK_MS = 650, BURST_MS = 520;
 
-type SeatInfo = { seat: number; name: string; bot?: boolean; connected: boolean; away: boolean; piece?: PieceId } | null;
+type SeatInfo = { seat: number; name: string; bot?: boolean; connected: boolean; away: boolean; piece?: PieceId; av?: string | null } | null;
 type SLView = {
   t: "state"; game: "snakes"; board?: number; quick?: boolean; code: string; passcode: string; now: number; you: number; host: boolean; hostSeat?: number;
   phase: "lobby" | "playing" | "gameEnd"; seats: SeatInfo[];
@@ -164,7 +165,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const [lessMotion, setLessMotion] = useState(reduced);
   const sceneRef = useRef<Scene3D | null>(null), glRef = useRef<HTMLCanvasElement | null>(null);
   const [sound, setSoundState] = useState(soundOn());
-  const [bubbles, setBubbles] = useState<Record<number, { text: string; id: number }>>({});
+  const [bubbles, setBubbles] = useState<Record<number, { text: string; id: number; sticker?: string }>>({});
   const [banner, setBanner] = useState<{ text: string; big: boolean } | null>(null);
   const [msg, setMsg] = useState(""), [, setTick] = useState(0);
   const [chatGap, setChatGap] = useState(false);
@@ -187,7 +188,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const spotOf = (n: number) => (glMode.current ? spot3D(n) : spot(n));
   const bubbleId = useRef(0);
   const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
-  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you);
+  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you,
+    // room chat: text and stickers appear at the sender's player card (text 4 s, stickers 3 s)
+    m => { if (typeof m.seat !== "number") return false; showBubble(m.seat, m.text ?? "", m.sticker, m.sticker ? 3000 : 4000); return true; });
+  const myAv = useMyAvatar();
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const disp = useRef<Record<number, Disp | null>>({}), dirty = useRef(true);
   const overlay = useRef<SnakeOverlay>({});
@@ -223,10 +227,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const toggleSound = () => { const v = !sound; setSoundState(v); setSound(v); };
 
   /* ---------- chat bubbles ---------- */
-  const showBubble = (seat: number, text: string) => {
+  const showBubble = (seat: number, text: string, sticker?: string, ms = 3200) => {
     const id = ++bubbleId.current;
-    setBubbles(b => ({ ...b, [seat]: { text, id } }));
-    window.setTimeout(() => setBubbles(b => (b[seat]?.id === id ? Object.fromEntries(Object.entries(b).filter(([k]) => +k !== seat)) : b)), 3200);
+    setBubbles(b => ({ ...b, [seat]: { text, id, sticker } }));
+    window.setTimeout(() => setBubbles(b => (b[seat]?.id === id ? Object.fromEntries(Object.entries(b).filter(([k]) => +k !== seat)) : b)), ms);
   };
   const chatText = (k: string, i: number) => (k === "e" ? CHAT_EMOJIS[i] : CHAT_PHRASES[i]) ?? "";
   const botSay = (delay: number, options: [string, number][]) => {
@@ -929,7 +933,9 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const playerCard = (s: number) => {
     const r = rankOf(s), b = bubbles[s], now = rolling !== null ? rolling === s : playing && table.turn === s;
     return <li key={s} className={(now ? "turn " : "") + (r ? "done" : "")} aria-current={now ? "true" : undefined}>
-      <span className="sl-avatar" style={{ borderColor: COLORS[s] }}><img src={pieceUrl(table.pieces[s])} alt={pieceById(table.pieces[s]).name} /></span>
+      <span className="sl-avatar" style={{ borderColor: COLORS[s] }} {...(online && s === table.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}><img src={pieceUrl(table.pieces[s])} alt={pieceById(table.pieces[s]).name} />
+        {/* the player's own avatar, small on the token portrait (rooms: their choice; computers: an animal) */}
+        <span className="sl-avbadge"><Avatar id={(online && view ? view.seats[s]?.av : null) || (s === table.you ? myAv : `a${(s % 5) + 1}`)} size={20} name={table.names[s]} /></span></span>
       <span className="sl-info">
         <span className="sl-name">{label(table.names[s])}{table.away[s] && <em> · away</em>}</span>
         <span className="sl-sq"><i className="sl-dot" style={{ background: COLORS[s] }} />{r ? `${MEDAL[r - 1]} ${PLACE[r - 1]}` : table.pos[s] ? table.pos[s] : "Start"}</span>
@@ -941,7 +947,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         aria-label={myTurn && s === table.you ? (table.streak > 0 ? "Roll the dice again" : "Roll the dice") : `${table.names[s]}'s dice${lastDie[s] ? `, showing ${lastDie[s]}` : ""}`}>
         <span className="sl-face flat"><Face v={lastDie[s] ?? 1} /></span>
       </button>
-      {b && <span key={b.id} className={`sl-bubble ${[...b.text].length <= 2 ? "emoji" : ""}`} role="status">{b.text}</span>}
+      {b && <span key={b.id} className={`sl-bubble ${b.sticker ? "stk" : [...b.text].length <= 2 ? "emoji" : ""}`} role="status">{b.sticker ? <img src={`/stickers/${b.sticker}.webp`} alt={`${label(table.names[s])} sent a sticker`} width={72} height={72} /> : b.text}</span>}
     </li>;
   };
   const mine = table.order.includes(table.you), others = mine ? table.order.filter(s => s !== table.you) : table.order;

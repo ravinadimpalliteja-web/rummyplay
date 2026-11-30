@@ -64,7 +64,7 @@ class SudokuRoom {
       t: 'state', game: 'sudoku', code: this.code, passcode: this.passcode, now: Date.now(), you: seat,
       host: this.hostSeat() === seat, hostSeat: this.hostSeat(),
       phase: g ? g.phase : 'lobby', level: this.level,
-      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, bot: !!s.bot, connected: !!s.bot || s.connected } : null)),
+      seats: this.seats.map((s, i) => (s ? { seat: i, name: s.name, av: s.av || null, bot: !!s.bot, connected: !!s.bot || s.connected } : null)),
     };
     if (!g) return base;
     const me = g.players[seat];

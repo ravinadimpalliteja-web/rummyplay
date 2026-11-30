@@ -19,6 +19,7 @@ import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./ludo.css";
 import { LudoArt } from "../home/GameArt";
 import { PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
+import { Avatar, useMyAvatar } from "../app/avatar";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
@@ -50,7 +51,7 @@ const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace =
 const wait = (ms: number) => new Promise<void>(r => window.setTimeout(r, ms * pace));
 const copyTokens = (t: Record<number, Tok[]>) => JSON.parse(JSON.stringify(t)) as Record<number, Tok[]>;
 
-type SeatInfo = { seat: number; name: string; bot?: boolean; connected: boolean; away: boolean } | null;
+type SeatInfo = { seat: number; name: string; bot?: boolean; connected: boolean; away: boolean; av?: string | null } | null;
 type LView = {
   t: "state"; game: "ludo"; code: string; passcode: string; now: number; you: number; host: boolean; hostSeat?: number;
   phase: "lobby" | "playing" | "gameEnd"; seats: SeatInfo[];
@@ -354,11 +355,14 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const chooseDice = (v: DiceId) => { setDice(v); keep(DICE_KEY, v); };
   const dieEls = useRef<Record<number, HTMLElement | null>>({});
   const [msg, setMsg] = useState(""), [sheet, setSheet] = useState<"none" | "rules" | "style">("none"), [sound, setSound] = useState(audioOn());
-  const [bubbles, setBubbles] = useState<{ id: number; seat: number; text: string }[]>([]);
+  const [bubbles, setBubbles] = useState<{ id: number; seat: number; text: string; sticker?: string }[]>([]);
   const [, setTick] = useState(0);
 
   const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
-  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you);
+  const myAv = useMyAvatar();
+  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you,
+    // room chat: text and stickers appear at the sender's corner of the board (text 4 s, stickers 3 s)
+    m => { if (typeof m.seat !== "number") return false; showBubble(m.seat, m.text ?? "", m.sticker, m.sticker ? 3000 : 4000); return true; });
 
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const animatedN = useRef<number | null>(null), chain = useRef<Promise<void>>(Promise.resolve()), dispRef = useRef(disp);
@@ -370,10 +374,10 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
 
   /* ---------- reactions ---------- */
   const bubbleId = useRef(0);
-  const showBubble = (seat: number, text: string) => {
+  const showBubble = (seat: number, text: string, sticker?: string, ms = 2300) => {
     const id = ++bubbleId.current;
-    setBubbles(b => [...b.slice(-3), { id, seat, text }]);
-    window.setTimeout(() => setBubbles(b => b.filter(x => x.id !== id)), 2300);
+    setBubbles(b => [...b.filter(x => x.seat !== seat).slice(-3), { id, seat, text, sticker }]);
+    window.setTimeout(() => setBubbles(b => b.filter(x => x.id !== id)), ms);
   };
 
   /* computer players chat now and then, like people at a table (never more than one line every few seconds) */
@@ -746,6 +750,14 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   }
   const homeCount = (s: number) => t.tokens[s].filter(x => x.s === "home").length;
   const seatAt = (ci: number) => { const c = COLORS[(ci - k + 8) % 4]; return { color: c, seat: t.order.find(s => t.colors[s] === c) ?? null }; };
+  /** Each seat's avatar: a room player's own choice; you; computer players get an animal, pass & play friends a face. */
+  const avOf = (seat: number): string => {
+    const online = view && t.mode === "online" ? view.seats[seat]?.av : null;
+    if (online) return online;
+    if (t.mode !== "online" && t.names[seat] === "You") return myAv;
+    if (t.mode === "pass") return seat === 0 ? myAv : `p${(seat + 2) % 6}`;
+    return t.bots[seat] ? ["a1", "a2", "a3", "a4", "a5"][seat % 5] : `p${seat % 6}`;
+  };
   const seatCard = (ci: number) => {
     const { color, seat } = seatAt(ci);
     if (seat == null) return <div key={ci} className="ld-seat off" style={{ "--c": `var(--ld-${color})` } as CSSProperties}>
@@ -755,7 +767,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     const rank = t.ranks.indexOf(seat), homeN = homeCount(seat), each = t.tokens[seat]?.length ?? 4;
     const who = t.names[seat] === "You" ? "You" : t.bots[seat] ? "CPU" : t.away[seat] ? "Away" : "Player";
     return <div key={ci} className={`ld-seat${turn ? " turn" : ""}${t.away[seat] ? " away" : ""}`} style={{ "--c": `var(--ld-${color})` } as CSSProperties}>
-      <span className="ld-seat-chip" />
+      <span className="ld-seat-av" {...(online && seat === t.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}><Avatar id={avOf(seat)} size={34} name={t.names[seat]} /></span>
       <div className="ld-seat-txt">
         <strong>{label(t.names[seat])}</strong>
         <small>{who === "You" ? COLOR_NAME[color] : <><span className="ld-cn">{COLOR_NAME[color]} · </span>{who}</>}</small>
@@ -825,7 +837,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
             </div>
             {homeFx > 0 && <div key={homeFx} className="ld-homeburst" aria-hidden="true" />}
           </div>
-          <div className="ld-fx">{bubbles.map(b => { const [x, y] = corner(b.seat); return <div key={b.id} className={`ld-bubble ld-bd-${t.colors[b.seat]}`} style={{ left: `${x}%`, top: `${y}%` }}><small>{label(t.names[b.seat])}</small>{b.text}</div>; })}</div>
+          <div className="ld-fx">{bubbles.map(b => { const [x, y] = corner(b.seat); return <div key={b.id} className={`ld-bubble ld-bd-${t.colors[b.seat]}${b.sticker ? " stk" : ""}`} style={{ left: `${x}%`, top: `${y}%` }}><small>{label(t.names[b.seat])}</small>{b.sticker ? <img src={`/stickers/${b.sticker}.webp`} alt={`${label(t.names[b.seat])} sent a sticker`} width={86} height={86} /> : b.text}</div>; })}</div>
           {showEnd && <div className="ld-win">
             <span className="eyebrow">ROYAL CLUB · LUDO</span>
             <h2>{t.ranks[0] === t.you ? "You take the crown!" : `${t.names[t.ranks[0]]} wins`}</h2>

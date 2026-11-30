@@ -328,6 +328,9 @@ html body .brand-mark.rc-el img{display:block;height:100%;width:auto}
 html body .brand .rc-el + span strong{display:none}
 html body .club-back{flex:none}
 @media (max-width:420px){html body .brand-mark.rc-el{height:40px}}
+/* player avatars beside the clocks */
+.bar .avatar .bar-av{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;line-height:0}
+.bar .avatar .bar-av svg{width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
@@ -805,11 +808,24 @@ html body .club-back{flex:none}
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     hint: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
   };
+  /** The player's avatar beside the clock: rooms show each player's own choice, the computer is the owl, you are you. */
+  function barAvatar(color, isComputer) {
+    const A = window.rcAvatars, letter = color === 'w' ? 'W' : 'B';
+    if (!A) return letter;
+    let id = null;
+    let rv = null; try { rv = roomView; } catch (e) { /* not set up yet */ }
+    if (game.mode === 'online' && rv && rv.colors) { const seat = rv.colors[color]; const sv = rv.seats && rv.seats[seat]; id = sv && sv.av; if (!id && seat === rv.you) id = A.mine(); }
+    else if (isComputer) id = 'a5';
+    else if (game.mode === 'ai' || (game.mode === 'local' && color === 'w')) id = A.mine();
+    else id = 'p3';
+    return id ? `<span class="bar-av">${A.svg(id, 34)}</span>` : letter;
+  }
   function bar(color) {
     const turn = !isOver() && g.turn() === color;
     const mat = material(color), name = game.names[color];
     const isComputer = game.mode === 'ai' && color !== game.human;
-    return `<div class="bar ${turn ? 'turn' : ''}"><span class="avatar ${color}">${color === 'w' ? 'W' : 'B'}</span>
+    let mineBar = false; try { mineBar = game.mode === 'online' && roomView && roomView.colors && roomView.colors[color] === roomView.you; } catch (e) { /* not ready */ }
+    return `<div class="bar ${turn ? 'turn' : ''}" data-color="${color}"><span class="avatar ${color}"${mineBar ? ' data-rcc-quick title="Hold for quick stickers"' : ''}>${barAvatar(color, isComputer)}</span>
       <span class="who"><b>${esc(name)}</b><span class="caps">${mat.taken.map((p) => pieceSVG(p, '')).join('')}${mat.diff > 0 ? `<em>+${mat.diff}</em>` : ''}</span></span>
       ${isComputer && thinking ? '<span class="thinking">Thinking<i></i><i></i><i></i></span>' : ''}${game.clock ? `<span class="clock" id="clock-${color}" aria-label="${color === 'w' ? 'White' : 'Black'} clock">${fmtClock(left(color))}</span>` : ''}</div>`;
   }
@@ -1122,7 +1138,9 @@ html body .club-back{flex:none}
     if (ask && running && !window.confirm('Leave this game? Your friend wins if you do not come back.')) return;
     go();
   }
-  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('.top-tools'), send: (m) => room && room.send(m), mySeat: () => (roomView ? roomView.you : -1) }) : null;
+  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('.top-tools'), send: (m) => room && room.send(m), mySeat: () => (roomView ? roomView.you : -1),
+    // messages appear as a bubble beside the sender's name bar (above or below the board)
+    anchor: (seat) => { if (!roomView || !roomView.colors) return null; const c = roomView.colors.w === seat ? 'w' : 'b'; return document.querySelector('.bar[data-color="' + c + '"]'); } }) : null;
   if (chat) chat.setVisible(false);
   const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.top-tools'), () => (roomView && room ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
   function onRoomState(v) {

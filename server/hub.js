@@ -51,8 +51,16 @@ class Room {
   connectedHumans() { return this.humans().filter((s) => s.connected); }
   seatOf(token) { return this.seats.findIndex((s) => s && s.token === token); }
   hostSeat() {
+    // The host is whoever created the room. If the host drops out (closed the app, lost signal), a player who is still
+    // connected takes over, so someone can always start, change settings and see the room code and passcode.
+    const live = (k) => k >= 0 && !!this.seats[k] && !this.seats[k].bot && this.seats[k].connected;
     let i = this.seatOf(this.hostToken);
-    if (i < 0) { i = this.seats.findIndex(Boolean); this.hostToken = i >= 0 ? this.seats[i].token : null; }
+    if (!live(i)) {
+      const j = this.seats.findIndex((_s, k) => live(k));
+      if (j >= 0) i = j;
+      else if (i < 0) i = this.seats.findIndex((s) => s && !s.bot);
+      this.hostToken = i >= 0 ? this.seats[i].token : null;
+    }
     return i;
   }
   isAway(seat) { const s = this.seats[seat]; return !s.connected || s.missed >= AWAY_AFTER_MISSES; }
@@ -195,6 +203,40 @@ class Room {
 }
 
 const { botSeatForJoin } = require('./room-bots');
+
+/* ---------- room chat: short text messages and Ambaro elephant stickers, only between the players in one room ----------
+   {t:'say', text} or {t:'say', sticker} (+ av: the sender's avatar id). The server checks and relays it to everyone in the
+   room as {t:'say', seat, name, av, text|sticker, at}, and keeps the last 30 so a player who reconnects sees them. */
+const STICKERS = ['laugh', 'love', 'thumbsup', 'clap', 'cool', 'shock', 'think', 'angry', 'cry', 'party', 'wink', 'sleep', 'hug', 'namaste', 'hi'];
+const CHAT_MAX = 120, CHAT_KEEP = 30, CHAT_GAP_MS = 900, CHAT_BURST = 5, CHAT_BURST_MS = 10000;
+const BLOCKED = /\b(f+u+c+k+\w*|sh[i1]t+\w*|b[i1]tch\w*|bastard\w*|asshole\w*|dick\w*|c[u*]nt\w*|slut\w*|whore\w*|madarchod\w*|bhenchod\w*|behenchod\w*|chutiya\w*|chutiye\w*|gandu\w*|bhosdi\w*|harami\w*|randi\w*|kutta\w*|kutte\w*|saala|saale|mc|bc)\b/gi;
+function cleanChat(t) {
+  t = String(t || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+  return t.replace(BLOCKED, (w) => w[0] + '*'.repeat(Math.max(1, w.length - 1)));
+}
+function roomSay(room, seat, m) {
+  const s = room.seats[seat];
+  if (!s) return;
+  const now = Date.now();
+  s.chatTimes = (s.chatTimes || []).filter((t) => now - t < CHAT_BURST_MS);
+  if (s.chatTimes.length && now - s.chatTimes[s.chatTimes.length - 1] < CHAT_GAP_MS) throw new Error('Slow down a little');
+  if (s.chatTimes.length >= CHAT_BURST) throw new Error('Slow down a little');
+  const msg = { t: 'say', seat, name: s.name, at: now };
+  if (typeof m.av === 'string' && /^[pa][0-5]$/.test(m.av)) { s.av = m.av; }
+  if (s.av) msg.av = s.av;
+  if (typeof m.sticker === 'string') {
+    if (!STICKERS.includes(m.sticker)) throw new Error('Unknown sticker');
+    msg.sticker = m.sticker;
+  } else {
+    const text = cleanChat(m.text);
+    if (!text) return;
+    msg.text = text;
+  }
+  s.chatTimes.push(now);
+  room.chatLog = (room.chatLog || []).concat(msg).slice(-CHAT_KEEP);
+  const out = JSON.stringify(msg);
+  for (const x of room.seats) if (x && x.ws && x.ws.open) x.ws.send(out);
+}
 const send = (ws, o) => ws.open && ws.send(JSON.stringify(o));
 const gameKind = (m) => (m && (m.game === 'snakes' || m.game === 'ludo' || m.game === 'ekah' || m.game === 'sudoku' || m.game === 'chess') ? m.game : 'spades');
 const GAME_NAME = { spades: 'Spades', snakes: 'Snakes & Ladders', ludo: 'Ludo', ekah: 'EKAH', sudoku: 'Sudoku', chess: 'Chess' };
@@ -206,6 +248,7 @@ function attach(ws, room, seat) {
   s.ws = ws; s.connected = true; s.missed = 0; s.quit = false;   // back in the room: not a quit any more
   ws.ctx = { room, seat };
   room.lastActive = Date.now();
+  if (room.chatLog && room.chatLog.length) send(ws, { t: 'sayLog', items: room.chatLog });
   if (room.onAttach) room.onAttach(seat);
   else if (room.game && !room.timer && room.game.phase !== 'gameEnd') room.schedule(); else room.broadcast();
 }
@@ -282,6 +325,7 @@ function handle(ws, m) {
   if (!c) throw new Error('Join a room first');
   const { room, seat } = c;
   room.lastActive = Date.now();
+  if (m.t === 'say') return roomSay(room, seat, m);
   if (room.kind !== 'spades') {
     const left = room.handle(seat, m);
     if (left) { ws.ctx = null; if (room.dead) rooms.delete(room.code); send(ws, { t: 'left' }); }
@@ -359,4 +403,4 @@ function sweep(now = Date.now()) {
 /** True while anything needs the server to stay awake (open sockets or rooms that still exist). */
 const busy = () => sockets.size > 0 || rooms.size > 0;
 
-module.exports = { rooms, sockets, connected, message, closed, heartbeat, sweep, busy, CONFIG, SPEED, Room };
+module.exports = { rooms, sockets, connected, message, closed, heartbeat, sweep, busy, CONFIG, SPEED, Room, cleanChat, STICKERS };

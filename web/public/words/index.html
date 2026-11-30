@@ -91,10 +91,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .tray{position:relative;padding:12px;border-radius:22px;background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.18));
   box-shadow:inset 0 0 0 2px rgba(233,196,106,.55),inset 0 0 0 6px rgba(0,0,0,.15),inset 0 0 0 7.5px rgba(233,196,106,.25),0 14px 30px rgba(0,0,0,.25)}
 .grid{position:relative}
-.cell{position:absolute;border-radius:22%;display:grid;place-items:center;font-weight:800;color:var(--ink);text-transform:uppercase;line-height:1;
-  background:rgba(0,0,0,.32);box-shadow:inset 0 3px 6px rgba(0,0,0,.45),inset 0 -1px 0 rgba(233,196,106,.18);transition:background .2s}
+/* Empty boxes (design pick "A"): ivory tiles with a gold border, easy to see on a phone in any light */
+.cell{position:absolute;border-radius:22%;display:grid;place-items:center;font-weight:800;color:#0f4a33;text-transform:uppercase;line-height:1;
+  background:linear-gradient(180deg,#FFF9EA,#F3E4C2);border:2px solid #D9B25A;box-sizing:border-box;
+  box-shadow:inset 0 -3px 0 rgba(184,134,43,.32),0 2px 3px rgba(0,0,0,.35);transition:background .2s,border-color .2s}
 .cell span{opacity:0;transform:scale(.4)}
-.cell.on{background:linear-gradient(180deg,#FFFDF6,#F5E6C3);box-shadow:0 4px 0 #C9A86A,0 6px 10px rgba(0,0,0,.3),inset 0 1px 0 #fff}
+.cell.on{background:linear-gradient(180deg,#5fd48f,#2a9858);border-color:#1f7a45;color:#fff;box-shadow:0 4px 0 #1b6b3d,0 6px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5)}
 .cell.on span{opacity:1;transform:none;transition:transform .28s cubic-bezier(.2,1.6,.4,1),opacity .12s}
 .cell.hint{background:linear-gradient(180deg,#FFE7B8,#F6C977);box-shadow:0 4px 0 #B8862B;color:#8A4207}
 .cell.hint span{opacity:1;transform:none}
@@ -199,6 +201,43 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
 .twrow span{flex:1;font-weight:700;font-size:15px}.twrow small{font-family:'DM Sans',sans-serif;font-weight:500;font-size:12.5px;color:rgba(255,248,234,.7)}
 .cel .xp{font-family:'DM Sans',sans-serif;font-weight:700;font-size:13.5px;color:rgba(255,248,234,.8);margin:4px 0 2px}
 #level.isDaily .bar .where b{color:var(--gold)}
+
+/* Levels / Today tabs */
+.wtabs{display:flex;gap:6px;margin:4px 14px 8px;padding:4px;border-radius:999px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1.5px rgba(233,196,106,.35)}
+.wtabs button{flex:1;position:relative;border:0;border-radius:999px;padding:9px 10px;background:none;color:var(--ivory);font:800 16px 'Baloo 2',system-ui,sans-serif;cursor:pointer}
+.wtabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A);color:#2A1605;box-shadow:0 3px 0 #B8862B}
+.wtabs .dot{position:absolute;top:6px;right:16px;width:9px;height:9px;border-radius:50%;background:#e53935;box-shadow:0 0 0 2px rgba(0,0,0,.3)}
+.today{padding:4px 14px 24px}
+.tcard{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:14px;border-radius:20px;text-decoration:none;color:var(--ink);background:linear-gradient(180deg,#FFFDF6,#F7EAD0);box-shadow:0 5px 0 #C9A86A,0 10px 20px rgba(0,0,0,.25)}
+.today .daily{margin:0 0 12px}
+.tcard .tx{flex:1;line-height:1.15}.tcard b{font-size:19px}.tcard small{display:block;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:#6B5A3E;margin-top:2px}
+.tword .t{display:flex;gap:3px}.tword .t i{width:16px;height:18px;border-radius:4px;background:#1B6B50}.tword .t i:nth-child(2){background:var(--gold)}.tword .t i:nth-child(4){background:#c8cfc9}
+.thead{margin:18px 2px 8px;font:800 18px 'Baloo 2',system-ui,sans-serif;color:var(--ivory)}
+.lbtabs{display:flex;gap:6px;margin-bottom:8px}
+.lbtabs button{border:0;border-radius:999px;padding:6px 14px;background:rgba(0,0,0,.28);color:var(--ivory);font:700 14px 'Baloo 2',system-ui,sans-serif;cursor:pointer}
+.lbtabs button.on{background:var(--gold);color:#2A1605}
+.lblist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}
+.lblist li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(0,0,0,.25);color:var(--ivory);font:700 15px 'Baloo 2',system-ui,sans-serif}
+.lblist li.me{background:rgba(233,196,106,.22);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.lblist li.msg{justify-content:center;font-family:'DM Sans',sans-serif;font-weight:500;font-size:14px;opacity:.85;text-align:center}
+.lblist .rk{width:28px;text-align:center;opacity:.8;font-variant-numeric:tabular-nums}
+.lblist .av{width:30px;height:30px;border-radius:50%;overflow:hidden;flex:none;line-height:0}
+.lblist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lblist .sc{color:var(--gold);font-variant-numeric:tabular-nums}
+.tnote{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,248,234,.7);margin:10px 2px 0}
+.lbrow[hidden]{display:none}.lbrow{display:flex;align-items:center;gap:10px;width:calc(100% - 28px);margin:0 14px 6px;padding:7px 14px;border:0;border-radius:16px;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1.5px rgba(233,196,106,.45);color:var(--ivory);text-align:left;cursor:pointer;font-family:'Baloo 2',system-ui,sans-serif}
+.lbrow b{font-size:16px}.lbrow small{flex:1;font-family:'DM Sans',sans-serif;font-weight:500;font-size:12.5px;opacity:.75}.lbrow i{font-style:normal;font-size:22px;color:var(--gold)}
+.lbsheet .in{max-width:400px}
+.lbsheet .lblist{margin:12px 0 14px;max-height:60svh;overflow-y:auto}
+/* every word of the level, with its meaning */
+.wlist{list-style:none;margin:0 0 14px;padding:10px 12px;border-radius:18px;background:rgba(0,0,0,.25);text-align:left;max-height:34svh;overflow-y:auto}
+.wlist li{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid rgba(233,196,106,.18)}
+.wlist li:first-child{border-top:0}
+.wlist b{flex:none;min-width:64px;font-family:'Cinzel',serif;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.wlist span{flex:1;font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.35;color:var(--ivory)}
+.wlist em{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:99px;background:rgba(227,106,140,.35);margin-left:4px;vertical-align:1px}
+.wlist .say{flex:none;width:28px;height:28px}
+.wlhead{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,248,234,.75);margin:4px 0 6px;text-align:left}
 </style>
 </head>
 <body>
@@ -224,14 +263,29 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
       <div class="where"><b>Word Puzzle</b><span id="starTotal">0 stars</span></div>
       <div class="coin"><svg><use href="#lotus"/></svg><span class="cn">0</span></div>
     </div>
-    <div class="daily">
-      <div class="ic" aria-hidden="true">🪔</div>
-      <div class="tx"><b>Daily puzzle</b><small id="dailyTxt">A bigger puzzle every day</small></div>
-      <button class="pill" id="dailyBtn" type="button">Play</button>
+    <div class="wtabs" role="tablist" aria-label="Word Puzzle">
+      <button type="button" role="tab" id="tabLevels" aria-selected="true" class="on">🗺️ Levels</button>
+      <button type="button" role="tab" id="tabToday" aria-selected="false">📅 Today<i class="dot" id="todayDot" hidden></i></button>
     </div>
-    <a class="twrow" href="./daily/"><span class="t" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Today's word</span><small>Guess it in 6 tries</small></a>
+    <button class="lbrow" id="lvBoardBtn" type="button"><span aria-hidden="true">🏆</span><b>Leaderboard</b><small id="lvRankTxt">Highest levels reached</small><i aria-hidden="true">›</i></button>
     <div class="scroll" id="mapScroll">
       <div id="worlds"></div>
+    </div>
+    <div class="scroll today" id="todaySec" hidden>
+      <div class="tcard daily">
+        <div class="ic" aria-hidden="true">🪔</div>
+        <div class="tx"><b>Daily puzzle</b><small id="dailyTxt">A bigger puzzle every day</small></div>
+        <button class="pill" id="dailyBtn" type="button">Play</button>
+      </div>
+      <a class="tcard tword" href="./daily/">
+        <span class="t" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="tx"><b>Today's word</b><small>Guess the hidden word in 6 tries</small></span>
+        <span class="pill">Play</span>
+      </a>
+      <h3 class="thead">🏆 Today's word leaderboard</h3>
+      <div class="lbtabs" role="tablist"><button type="button" data-m="classic" class="on">Classic · 5</button><button type="button" data-m="easy">Easy · 4</button></div>
+      <ol class="lblist" id="dayBoard"><li class="msg">Loading…</li></ol>
+      <p class="tnote">Fewest tries wins. Sign in to see your name on the board. Come back tomorrow for a new word and a new puzzle.</p>
     </div>
   </div>
 </section>
@@ -265,7 +319,8 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
     <span class="earn"><svg><use href="#lotus"/></svg><span id="earnN">+10</span></span>
     <div class="xp" id="xpN"></div>
     <div class="wcard" id="wcard"></div>
-    <div class="chips" id="chips"></div>
+    <div class="wlhead" id="wlHead">Words in this level</div>
+    <ul class="wlist" id="chips"></ul>
     <button class="big" id="nextBtn" type="button">Next level</button>
     <button class="quiet" id="toMap" type="button">Back to the map</button>
   </div>
@@ -284,10 +339,20 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
   </div>
 </div>
 
+<div class="cel lbsheet" id="lvBoard" role="dialog" aria-modal="true" aria-labelledby="lvBoardT">
+  <div class="in">
+    <h1 id="lvBoardT">Levels leaderboard</h1>
+    <div class="sub">Highest level reached · ties go to more stars</div>
+    <ol class="lblist" id="lvBoardList"><li class="msg">Loading…</li></ol>
+    <button class="quiet" id="lvBoardClose" type="button">Close</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/app-mode.js"></script>
 <script src="../ekah/config.js"></script>
+<script src="/rc-avatars.js"></script>
 <script>
 /* Ambaro Word Puzzle: swipe letters on the brass wheel to fill the crossword.
    - 20 worlds x 15 levels and a daily puzzle, from levels.json (made by the level generator; every level was played
@@ -390,6 +455,7 @@ function renderMap(){
   const dd=P.daily[today()],st=dailyStreak();
   $('dailyTxt').innerHTML=dd?`Done for today${st>1?` · 🔥 ${st}-day streak`:''}`:`A bigger puzzle every day${st?` · 🔥 ${st}`:''}`;
   $('dailyBtn').textContent=dd?'Play again':'Play';
+  $('todayDot').hidden=!!dd;
   WORLDS.forEach((w,wi)=>{
     const first=idx,n=w.levels.length,locked=first>up,step=96,H=n*step+90;
     if(first>up+15){idx+=n;parts.push(`<div class="world locked" style="--wc:${w.color};--wcd:${shade(w.color,-70)}"><div class="wband"><span class="em" aria-hidden="true">${w.emoji}</span><b>${esc(w.name)}</b><span><svg><use href="#lock"/></svg></span></div></div>`);return}
@@ -423,7 +489,7 @@ function start(c){
   $('map').hidden=true;$('level').hidden=false;$('level').classList.toggle('isDaily',!!cur.daily);
   layout();updProg();updPot();coins();
 }
-function openLevel(i){const f=flat[i];$('lvWorld').textContent=f.w.name;$('lvNo').textContent=`Level ${f.li+1} of ${f.w.levels.length}`;start({i,...f});if(!P.tut&&i===0)setTimeout(tutorial,500)}
+function openLevel(i){loadMeanings();const f=flat[i];$('lvWorld').textContent=f.w.name;$('lvNo').textContent=`Level ${f.li+1} of ${f.w.levels.length}`;start({i,...f});if(!P.tut&&i===0)setTimeout(tutorial,500)}
 function openDaily(){const l=dailyLevel();$('lvWorld').textContent='Daily puzzle';$('lvNo').textContent=new Date(istDay()*DAY).toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'long'});
   start({daily:true,i:-1,wi:-1,li:-1,w:{name:'Daily puzzle',levels:[l]},l})}
 function shuffle(a){a=a.slice();for(let k=0;k<6;k++){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.join('')!==cur.l.base)break}return a}
@@ -558,7 +624,9 @@ function complete(){
   $('earnN').textContent='+0';$('xpN').textContent=result?`+${PAY[result][1]} XP`:'Already played today';
   const L=cur.l.learn;$('wcard').innerHTML=L?`<div class="tag">Word of the level</div><div class="w">${esc(L.w)}${canSpeak?`<button class="say" type="button" data-say="${esc(L.w)}" aria-label="Hear ${esc(L.w)}"><svg><use href="#speaker"/></svg></button>`:''}</div><p>${esc(L.mean)}.</p><p class="ex">“${esc(L.ex)}”</p>`:'';
   $('wcard').hidden=!L;
-  $('chips').innerHTML=cur.l.words.map(w=>`<span>${w.w}</span>`).join('')+[...bonus].map(w=>`<span class="b">${w}</span>`).join('');
+  paintWordList();
+  if(!cur.daily&&!result)void 0;
+  if(!cur.daily)reportLevel();
   const lastOfWorld=!cur.daily&&cur.li===cur.w.levels.length-1;
   $('nextBtn').textContent=cur.daily?'Back to the map':lastOfWorld?'Continue':cur.i>=flat.length-1?'Back to the map':'Next level';
   $('toMap').hidden=!!cur.daily;
@@ -568,6 +636,56 @@ function complete(){
   let shown=0;const tick=earnN&&setInterval(()=>{shown=Math.min(earnN,shown+Math.ceil(earnN/14));$('earnN').textContent='+'+shown;if(shown>=earnN){clearInterval(tick);coins(true)}},55);
 }
 document.addEventListener('click',e=>{const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say)});
+
+/* ================= meanings of every word (meanings.json: w = word -> meaning, t = "World|word" -> the meaning that fits that world) ================= */
+let MEAN=null,meanAsked=null;
+function loadMeanings(){if(!meanAsked)meanAsked=fetch('meanings.json').then(r=>r.ok?r.json():null).then(j=>{MEAN=j;return j}).catch(()=>null);return meanAsked}
+function meaningOf(w,world){if(!MEAN)return '';return (world&&MEAN.t[world+'|'+w])||MEAN.w[w]||''}
+function paintWordList(){
+  const world=cur.daily?'':cur.w.name;
+  const L=cur.l.learn;
+  const rows=cur.l.words.map(w=>[w.w,false]).concat([...bonus].map(w=>[w,true]));
+  const draw=()=>{$('chips').innerHTML=rows.map(([w,b])=>{
+      const m=(L&&L.w===w&&L.mean)||meaningOf(w,world);
+      return `<li><b>${esc(w)}</b><span>${m?esc(m):'…'}${b?'<em>BONUS</em>':''}</span>${canSpeak?`<button class="say" type="button" data-say="${esc(w)}" aria-label="Hear ${esc(w)}"><svg><use href="#speaker"/></svg></button>`:''}</li>`}).join('');
+    $('wlHead').textContent=`Words in this level · ${rows.length}`};
+  draw();if(!MEAN)loadMeanings().then(draw);
+}
+
+/* ================= leaderboards (Supabase word_leaderboard / record_word_level) ================= */
+async function rpc(name,args){
+  if(!SB_URL)return null;const t=await token();
+  try{const r=await fetch(SB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+(t||SB_KEY),'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+    if(!r.ok)return null;const x=await r.text();return x?JSON.parse(x):true}catch(e){return null}
+}
+function reportLevel(){if(!uid())return;const done=Object.keys(P.stars).length,stars=Object.values(P.stars).reduce((a,b)=>a+b,0);if(done)rpc('record_word_level',{p_level:done,p_stars:stars})}
+const avHtml=id=>window.rcAvatars&&id?window.rcAvatars.svg(id,30):'';
+function paintBoard(el,data,fmt){
+  if(!data){el.innerHTML='<li class="msg">The leaderboard isn\'t available right now. Check your connection and try again.</li>';return}
+  const top=data.top||[];
+  if(!top.length){el.innerHTML='<li class="msg">No one on the board yet. Be the first!</li>';return}
+  let h=top.map(r=>`<li class="${r.me?'me':''}"><span class="rk">${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:r.rank}</span><span class="av">${avHtml(r.avatar)}</span><span class="nm">${esc(r.name)}</span><span class="sc">${fmt(r)}</span></li>`).join('');
+  if(data.me&&!top.some(r=>r.me))h+=`<li class="me"><span class="rk">${data.me.rank}</span><span class="av">${avHtml(window.rcAvatars&&window.rcAvatars.mine())}</span><span class="nm">You</span><span class="sc">${fmt(data.me)}</span></li>`;
+  if(!uid())h+='<li class="msg"><a href="/?signin=rooms" style="color:var(--gold)">Sign in</a> to put your name on the board.</li>';
+  el.innerHTML=h;
+}
+let dayMode='classic';
+async function loadDayBoard(){$('dayBoard').innerHTML='<li class="msg">Loading…</li>';const d=await rpc('word_leaderboard',{p_kind:'daily',p_mode:dayMode});paintBoard($('dayBoard'),d,r=>`${r.tries} ${r.tries===1?'try':'tries'}`)}
+document.querySelector('.lbtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dayMode=b.dataset.m;document.querySelectorAll('.lbtabs button').forEach(x=>x.classList.toggle('on',x===b));loadDayBoard()});
+$('lvBoardBtn').onclick=async()=>{$('lvBoard').classList.add('show');$('lvBoardList').innerHTML='<li class="msg">Loading…</li>';const d=await rpc('word_leaderboard',{p_kind:'levels'});paintBoard($('lvBoardList'),d,r=>`Lv ${r.level}`);if(d&&d.me)$('lvRankTxt').textContent=`You're #${d.me.rank}`};
+$('lvBoardClose').onclick=()=>$('lvBoard').classList.remove('show');
+
+/* ================= Levels / Today tabs ================= */
+const TAB_KEY='rc-words-tab';
+function showTab(t){
+  const today=t==='today';
+  $('tabLevels').classList.toggle('on',!today);$('tabLevels').setAttribute('aria-selected',String(!today));
+  $('tabToday').classList.toggle('on',today);$('tabToday').setAttribute('aria-selected',String(today));
+  $('mapScroll').hidden=today;$('lvBoardBtn').hidden=today;$('todaySec').hidden=!today;
+  raw.set(TAB_KEY,t);if(today)loadDayBoard();
+}
+$('tabLevels').onclick=()=>showTab('levels');
+$('tabToday').onclick=()=>showTab('today');
 function afterLevel(){
   if(cur.daily){toMap();return}
   if(cur.li===cur.w.levels.length-1&&!P.gifts[cur.wi]){worldDone();return}
@@ -597,6 +715,8 @@ addEventListener('popstate',()=>{});
 fetch('levels.json').then(r=>r.json()).then(d=>{
   WORLDS=d.worlds;DAILY=d.daily;flat=[];WORLDS.forEach((w,wi)=>w.levels.forEach((l,li)=>flat.push({wi,li,w,l})));
   renderMap();cloudLoad();
+  const q=new URLSearchParams(location.search).get('tab');
+  showTab(q==='today'||(!q&&raw.get(TAB_KEY)==='today')?'today':'levels');
 }).catch(()=>{$('worlds').innerHTML='<div class="soon">Could not load the puzzles. Check your connection and open Word Puzzle again.</div>'});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)coins()});
 })();

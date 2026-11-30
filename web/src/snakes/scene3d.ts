@@ -94,8 +94,10 @@ export class BoardScene {
   private ratioCap = 2; private dpr = 1; private level = 0;
   constructor(canvas: HTMLCanvasElement, look: Look, low: boolean, opts: { testLite?: boolean } = {}) {
     this.snakeArt = new SnakeArt(low ? 2.2 : 3);
-    this.low = low; this.look = look; this.ratioCap = opts.testLite ? .75 : 2;                     // sharp on phones too
-    const r = new THREE.WebGLRenderer({ canvas, antialias: !opts.testLite, alpha: true, powerPreference: "high-performance" });
+    // sharp on phones too; low-power phones (4 cores or less, 3 GB or less) draw at up to 1.6x and skip multisampling,
+    // which on their sharp, small screens looks the same but costs far less of the graphics chip
+    this.low = low; this.look = look; this.ratioCap = opts.testLite ? .75 : low ? 1.6 : 2;
+    const r = new THREE.WebGLRenderer({ canvas, antialias: !opts.testLite && !low, alpha: true, powerPreference: "high-performance" });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
     // slower phones start without shadows (switching them off later recompiles every material, a visible hitch)
     r.shadowMap.enabled = !low; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
@@ -326,13 +328,18 @@ export class BoardScene {
     this.shadowDirty = true;
   }
 
-  /** One step lighter when frames are slow: shadows off. The resolution is never lowered (that made the board blurry on
-      phones). Returns false when there is nothing left to drop. */
+  /** One step lighter when frames are slow: first the shadows go, then the resolution drops a little (to 1.6x, then 1.3x;
+      never lower, since that made the board blurry). Returns false when there is nothing left to drop. */
   degrade() {
     this.level++;
     if (this.renderer.shadowMap.enabled) { this.renderer.shadowMap.enabled = false; this.shadowDirty = true; this.scene.traverse((o: Obj) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m: Obj) => { m.needsUpdate = true; }); }); return true; }
+    // still slow without shadows: draw at a slightly lower resolution, in two small steps (1.6x, then 1.3x), never below 1.3x
+    // so the numbers stay crisp
+    const next = this.ratioCap > 1.6 ? 1.6 : this.ratioCap > 1.3 ? 1.3 : 0;
+    if (next && this.dpr > next) { this.ratioCap = next; this.resize(this.size.w, this.size.h, this.dpr); return true; }
     return false;
   }
+
   /** Screen position (CSS px within the canvas) of a world point. */
   toScreen(x: number, y: number, z: number) { const q = new THREE.Vector3(x, y, z).project(this.camera); return { x: (q.x + 1) / 2 * this.size.w, y: (1 - q.y) / 2 * this.size.h }; }
 

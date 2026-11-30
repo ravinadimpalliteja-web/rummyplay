@@ -20,7 +20,7 @@ const { BOT_DELAY_MS, addBot, removeBot } = require('./room-bots');
 const COLORS = ['red', 'green', 'yellow', 'blue'];
 const START = { red: 0, green: 13, yellow: 26, blue: 39 };
 const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
-const REACTIONS = 8;                       // index into the client's quick phrases
+const REACTIONS = 10;                      // index into the client's quick phrases
 
 /* ---------- pure rules ---------- */
 const colorsFor = (n) => (n === 2 ? ['red', 'yellow'] : n === 3 ? ['red', 'green', 'yellow'] : COLORS.slice());
@@ -243,8 +243,16 @@ class LudoRoom {
   connectedHumans() { return this.humans().filter((s) => s.connected); }
   seatOf(token) { return this.seats.findIndex((s) => s && !s.bot && s.token === token); }
   hostSeat() {
+    // The host is whoever created the room. If the host drops out (closed the app, lost signal), a player who is still
+    // connected takes over, so someone can always start, change settings and see the room code and passcode.
+    const live = (k) => k >= 0 && !!this.seats[k] && !this.seats[k].bot && this.seats[k].connected;
     let i = this.seatOf(this.hostToken);
-    if (i < 0) { i = this.seats.findIndex((s) => s && !s.bot); this.hostToken = i >= 0 ? this.seats[i].token : null; }
+    if (!live(i)) {
+      const j = this.seats.findIndex((_s, k) => live(k));
+      if (j >= 0) i = j;
+      else if (i < 0) i = this.seats.findIndex((s) => s && !s.bot);
+      this.hostToken = i >= 0 ? this.seats[i].token : null;
+    }
     return i;
   }
   isAway(seat) { const s = this.seats[seat]; return !s || (!s.bot && (!s.connected || s.missed >= AWAY_AFTER_MISSES)); }

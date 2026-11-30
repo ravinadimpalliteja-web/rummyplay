@@ -42,6 +42,14 @@
       store.set('ekahTable', applyTable(b.dataset.table));
     });
   })();
+  /* Card styles: the same cards in six finishes (style.css, :root[data-cards]). */
+  const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani']];
+  function applyCards(name) {
+    const k = CARD_STYLES.some((x) => x[0] === name) ? name : 'classic';
+    if (k === 'classic') delete document.documentElement.dataset.cards; else document.documentElement.dataset.cards = k;
+    document.querySelectorAll('#cardThemes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cards === k)));
+    return k;
+  }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- card rendering ----------
@@ -889,10 +897,11 @@
         gcard({ type: 'mahakal', suit: null }, 'Mahakal · Wild draw four', 'Play it on anything, choose the suit, and the next player takes 4 cards and misses their turn, unless they answer it.') +
       '</div></section>' +
       '<section><h3>Stacking Rin and Mahakal</h3><p>When a Rin or Mahakal is played on you, a red <b>+2</b> or <b>+4</b> appears on the pile. Before you take the cards, you can answer with one of the glowing cards:</p><ul>' +
-        '<li><b>Rin</b> adds 2 and passes it on. Any Rin answers a Rin; after a Mahakal it must be a Rin of the chosen suit.</li>' +
+        '<li><b>Rin</b> adds 2 and passes it on. It must match the top card: any Rin on a Rin, or a Rin of the top card\'s suit (after a Mahakal, the chosen suit).</li>' +
         '<li><b>Mahakal</b> adds 4 and passes it on. Choose the next suit.</li>' +
-        '<li><b>Maya or Chakra of the same suit</b> keeps its own power and the cards keep waiting. With 2 players both mean <b>play again</b>: you still have to answer the cards. With 3 or more, Chakra turns play round so the player who sent them must answer, and Maya skips the next player so the one after must answer.</li></ul>' +
+        '<li><b>Maya or Chakra</b> of the same suit, or the same card in another suit (Prithvi Maya on Agni Maya), keeps its own power and the cards keep waiting. With 2 players both mean <b>play again</b>: you still have to answer the cards. With 3 or more, Chakra turns play round so the player who sent them must answer, and Maya skips the next player so the one after must answer.</li></ul>' +
         '<p>No answer? Tap <b>Take cards</b> (or the deck): you take them all and miss your turn. Brahma cannot answer, and no Jodi while cards are waiting.</p>' +
+        '<p><b>Last card:</b> a Maya or Chakra does not answer waiting cards. If it is your last card, you still take the +2 / +4 and the round goes on. Only a Rin or Mahakal passes them on.</p>' +
         '<div class="gcards">' + gcard({ type: 'rin', suit: 'JAL' }, 'Rin on Rin', '+2 becomes +4 for the next player.') + gcard({ type: 'chakra', suit: 'JAL' }, 'Chakra on a Jal Rin', 'With 3 or more players the +2 goes back to the player who sent it.') + '</div>' +
         '<p style="margin-top:8px"><b>House rules:</b> before a game you can switch off stacking, or stop Maya and Chakra from answering.</p></section>' +
       '<section><h3>Calling EKAH!</h3><p>When you are down to one card, everyone must know. Tap <b>EKAH!</b> before you play. If you forget, any player can tap <b>Catch!</b> on your seat before the next move, and you take 2 cards.</p></section>' +
@@ -1060,8 +1069,13 @@
   }
   function randomPasscode() { const b = new Uint32Array(1); crypto.getRandomValues(b); return String(b[0] % 10000).padStart(4, '0'); }
 
+  const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
+  let eyeRoom = null;
+  const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-tools'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
+  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('#game .topbar .rc-bar-tools'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1) }) : null;
+  if (chat) chat.setVisible(false);
   function OnlineGame(first) {
-    let ws = null, live = true, tries = 0, timer = 0;
+    let ws = null, live = true, tries = 0, timer = 0, rejoin = null;
     const api = { online: true, isHost: false, room: null };
     function connect() {
       ws = new WebSocket(serverUrl());
@@ -1073,21 +1087,40 @@
       ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m && m.t === 'ping') { ws.send('{"t":"pong"}'); return; }   // the room server checking the connection
+        if (chat) chat.receive(m);
         if (m.t === 'state') {
           api.room = m; api.isHost = m.host;
           setTurnClock(m.deadline && m.now ? Date.now() + (m.deadline - m.now) : 0, m.view && m.view.phase === 'play' && m.view.turn === m.view.you);
           store.set(ROOM_KEY, m.code);
+          rejoin = null; eyeRoom = m; eye.refresh(); if (chat) chat.setVisible(true);
+          if (RCR) RCR.saveLast('ekah', m.code, m.passcode);
+          $('joinCode').value = ''; $('joinPass').value = '';   // never keep an old room's code and passcode in the join boxes
           if (m.phase === 'lobby') lobby(m);
           else if (m.view) render(m.view);
         } else if (m.t === 'none') {                  // the saved room is gone
           store.del(ROOM_KEY);
-          if (first) ws.send(JSON.stringify(first)); else { live = false; ws.close(); goHome(true); }
+          const last = RCR && RCR.lastRoom('ekah');
+          if (first) ws.send(JSON.stringify(first));
+          else if (last && rejoin === null) {          // our seat was lost: join the same room again with its code and passcode
+            rejoin = last.code;
+            toast('Reconnecting to room ' + last.code + '…', true);
+            roomAuth().then((me) => {
+              if (!me || !ws || ws.readyState !== 1) { live = false; try { ws.close(); } catch (x) { /* closed */ } goHome(true); return; }
+              ws.send(JSON.stringify({ t: 'join', game: 'ekah', code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token }));
+            });
+          } else { live = false; ws.close(); goHome(true); }
         } else if (m.t === 'err') {
+          if (rejoin !== null) {
+            const code = rejoin; rejoin = null; if (RCR) RCR.clearLast('ekah'); live = false; ws.close(); eyeRoom = null; eye.refresh();
+            $('homeErr').textContent = 'Room ' + code + ' has ended (everyone left, or the server restarted). Create a new room to play again.';
+            goHome(true); return;
+          }
           if (!api.room) { if (m.auth) needSignIn(); else $('homeErr').textContent = m.msg; live = false; ws.close(); goHome(true); }
           else if (!$('lobby').classList.contains('hidden')) $('lobbyErr').textContent = m.msg;
           else toast(m.msg, true);
         } else if (m.t === 'left') {
-          store.del(ROOM_KEY);
+          store.del(ROOM_KEY); eyeRoom = null; eye.refresh(); if (chat) chat.setVisible(false);
+          if (RCR) RCR.clearLast('ekah');
         }
       };
       ws.onclose = () => {
@@ -1105,7 +1138,9 @@
     api.leave = () => {
       live = false; clearTimeout(timer);
       api.send({ t: 'leave' });
-      store.del(ROOM_KEY);
+      store.del(ROOM_KEY); eyeRoom = null; eye.refresh(); if (chat) chat.setVisible(false);
+      if (RCR) RCR.clearLast('ekah');
+      $('joinCode').value = ''; $('joinPass').value = '';
       setTimeout(() => { try { ws.close(); } catch (e) {} }, 150);
     };
     return api;
@@ -1282,7 +1317,7 @@
   /* House rules switches: two toggles, used on the vs-computer panel and (host only) in a room's lobby. */
   const HOUSE = [
     { k: 'stack', t: 'Stack Rin and Mahakal', on: 'Answer +2 / +4 with another one and pass it on.', off: 'Off: a Rin or Mahakal is always taken.' },
-    { k: 'answerActions', t: 'Maya and Chakra can answer', on: 'Same-colour Maya or Chakra can answer a waiting +2 / +4.', off: 'Off: only Rin and Mahakal can answer.' }
+    { k: 'answerActions', t: 'Maya and Chakra can answer', on: 'A matching Maya or Chakra can answer a waiting +2 / +4.', off: 'Off: only Rin and Mahakal can answer.' }
   ];
   function House(box, initial, onChange) {
     let rules = E.cleanRules(initial), editable = true;
@@ -1314,6 +1349,13 @@
     { v: 'normal', label: 'Normal', html: 'Normal<small>Fair fight</small>' },
     { v: 'hard', label: 'Hard', html: 'Hard<small>No mercy</small>' }
   ], store.get('ekahLevel') || 'normal', (v) => store.set('ekahLevel', v));
+  (function initCards() {
+    const box = $('cardThemes'); if (!box) return;
+    const sample = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'rin', suit: 'JAL' }, { type: 'mahakal', suit: null }];
+    box.innerHTML = CARD_STYLES.map(([k, n]) => '<button type="button" data-cards="' + k + '" aria-pressed="false"><span class="cs-prev" data-cards-prev="' + k + '">' + sample.map((c) => cardHTML(c)).join('') + backHTML() + '</span>' + n + '</button>').join('');
+    applyCards(store.get('ekahCards'));
+    box.addEventListener('click', (e) => { const b = e.target.closest('button[data-cards]'); if (b) store.set('ekahCards', applyCards(b.dataset.cards)); });
+  })();
   $('learnCards').innerHTML = [{ type: 'num', suit: 'JAL', value: 7 }, { type: 'maya', suit: 'VAYU' }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
   $('homeFan').innerHTML = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'maya', suit: 'JAL' }, { type: 'num', suit: 'PRITHVI', value: 9 }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
   $('playLocal').addEventListener('click', () => {

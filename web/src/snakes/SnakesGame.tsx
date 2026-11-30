@@ -1,6 +1,6 @@
 import { reportGame } from "../lib/report";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RoomClient, deviceToken, randomPasscode, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
+import { RoomClient, clearLastRoom, deviceToken, lastRoom, randomPasscode, saveLastRoom, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
 import { BOARD_VERSION, CHAT_EMOJIS, CHAT_PHRASES, RARE_LADDERS, SNAKES, TIMING, newGame, roll, rollDie, rungsOf, snakeSlideMs, turnOf, type LastRoll, type SLGame } from "./engine";
 import { MODELS, MODEL_IDS, NUM_FONT, OFF, PIECE_H, SHARED, SHARED3D, THEMES, THEME_IDS, W, center, layoutIssues, numberAt, paintBase, paintBoard, paintNumberLayer, paintPiece, S, spot, spot3D, type Look, type ModelId, type Pt, type ThemeId } from "./board";
 import { fitView, planeStyle, project, squash, type View } from "./view3d";
@@ -11,7 +11,7 @@ import { victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import TokenPicker from "./TokenPicker";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
-import { ClubBar, PlayStart, WaitingRoom } from "../room/RoomScreens";
+import { ClubBar, PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
 import { gaitOf, rungPose, stepPose, voiceOf, type Gait } from "./motion";
@@ -184,6 +184,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   /** Where a token stands on square n: the 3D board and the flat/tilted board lay squares out differently. */
   const spotOf = (n: number) => (glMode.current ? spot3D(n) : spot(n));
   const bubbleId = useRef(0);
+  const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
+  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you);
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const disp = useRef<Record<number, Disp | null>>({}), dirty = useRef(true);
   const overlay = useRef<SnakeOverlay>({});
@@ -256,10 +258,11 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     if (!url) { setRoomMsg("The room server address is not set up yet, so rooms are not available."); return; }
     clientRef.current?.close();
     clientRef.current = new RoomClient(url, first, m => {
+      chat.receive(m);
       if (m.t === "state") {
         const v = m as unknown as SLView;
         if (v.game !== "snakes") return;
-        skew.current = v.now - Date.now(); saveRoom(v.code, ROOM_KEY); setRoomMsg(""); setView(v);
+        skew.current = v.now - Date.now(); saveRoom(v.code, ROOM_KEY); saveLastRoom("snakes", v.code, v.passcode); rejoining.current = null; setRoomMsg(""); setView(v); setRoomCode(""); setRoomPass("");
         const was = lastPhase.current; lastPhase.current = v.phase;
         if (v.phase !== "lobby" && (was === null || was === "lobby")) { setLocal(null); setSub("table"); }
         else if (v.phase === "lobby" && was === null) setSub("room");
@@ -267,10 +270,29 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       } else if (m.t === "chat") {
         const seat = Number(m.seat), text = chatText(String(m.k), Number(m.i));
         if (text) { showBubble(seat, text); if (seat !== tableRef.current?.you) sfx.pop(); }
-      } else if (m.t === "err") { setRoomMsg(String(m.msg ?? "Something went wrong.")); onRoomAuthError(m); }
+      } else if (m.t === "err") {
+        const r = rejoining.current;
+        if (r) {                                   // trying to get back into a room after a dropped connection
+          rejoining.current = null; clearLastRoom("snakes");
+          setRoomMsg(`Room ${r} has ended (everyone left, or the server restarted). Create a new room to play again.`);
+        } else setRoomMsg(String(m.msg ?? "Something went wrong."));
+        onRoomAuthError(m);
+      }
       else if (m.t === "none" || m.t === "left") {
         saveRoom(null, ROOM_KEY); lastPhase.current = null; setView(null); clientRef.current?.close(); clientRef.current = null;
-        if (m.t === "left") setSub("room");
+        if (m.t === "left") { clearLastRoom("snakes"); setRoomCode(""); setRoomPass(""); setSub("room"); }
+        else {
+          // our seat was lost (for example the server restarted): join the same room again with its code and passcode
+          const last = lastRoom("snakes");
+          if (last && rejoining.current === null) {
+            rejoining.current = last.code;
+            setRoomMsg(`Reconnecting to room ${last.code}…`);
+            void roomAccount().then(me => {
+              if (!me) { rejoining.current = null; setRoomMsg(ROOM_SIGNIN_MSG); return; }
+              openRoom({ t: "join", game: "snakes", token: deviceToken(), name: me.username, code: last.code, passcode: last.pass, auth: me.token });
+            });
+          }
+        }
       }
     }, setNet, { roomKey: ROOM_KEY, game: "snakes" });
   };
@@ -283,6 +305,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   useEffect(() => { if (sub === "table") markPlayed(); }, [sub]);
   const leaveRoom = () => {
     send({ t: "leave" });
+    clearLastRoom("snakes"); setRoomCode(""); setRoomPass("");
     window.setTimeout(() => { saveRoom(null, ROOM_KEY); lastPhase.current = null; setView(null); clientRef.current?.close(); clientRef.current = null; setSub("room"); }, 300);
   };
   const createRoom = async () => {
@@ -467,9 +490,9 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         if (glGaps.current.length >= 24) {
           const med = [...glGaps.current].sort((a, b) => a - b)[12]; glGaps.current = [];
           if (DEBUG) { const w = window as unknown as { __slGlMeds?: number[] }; w.__slGlMeds = [...(w.__slGlMeds ?? []), Math.round(med)]; }
-          // a slow device loses its shadows; the 3D board (and its 3D tokens) is never swapped for the flat one
+          // a slow device loses its shadows, then a little resolution; the 3D board (and its 3D tokens) is never swapped for the flat one
           slowChecks = med > 42 ? slowChecks + 1 : 0;
-          if (slowChecks >= 2) { sc0.degrade(); slowChecks = 0; }
+          if (slowChecks >= 2) { if (sc0.degrade()) dirty.current = true; slowChecks = 0; }
         }
       }
       drewLast = false;
@@ -919,6 +942,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const where = online && view ? `Room ${view.code}` : "You vs Comp";
   return <section className={`sl-screen table-${tableColour} ${view3d === "flat" ? "flat" : ""}`}>
     <GameBar game="Snakes & Ladders" where={online && view ? `Room ${view.code}` : "Vs Computer"} onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} dark className="sl-head">
+      {online && view && <span className="rs-chat-host" ref={chat.host} />}
+      {online && view && <RoomEye code={view.code} pass={view.passcode} game="Snakes & Ladders" />}
       <IconButton label={sound ? "Turn sound off" : "Turn sound on"} pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></IconButton>
       <IconButton label="Settings" expanded={panel === "settings"} onClick={() => togglePanel("settings")}><GearIcon /></IconButton>
     </GameBar>

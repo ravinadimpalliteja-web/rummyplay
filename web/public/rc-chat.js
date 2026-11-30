@@ -1,0 +1,181 @@
+/* Ambaro room chat: text messages and elephant stickers between the players in one room (Ludo, Snakes & Ladders,
+   EKAH, Chess). One widget for every game, React or plain HTML:
+
+     const chat = window.rcChat.mount({ parent, send, mySeat, game });
+       parent  element the chat button goes into (the game's top bar)
+       send    function (msg) that sends a message to the room server ({t:'say', text|sticker, av})
+       mySeat  function () -> this player's seat number (to tell own messages apart)
+     chat.receive(m)   pass every {t:'say'} and {t:'sayLog'} message from the server
+     chat.setVisible(b) show the chat button only while in a room
+     chat.destroy()
+
+   The server checks every message (length, stickers, a word filter and a rate limit, server/hub.js roomSay).
+   Stickers: /stickers/<name>.webp (the user's Ambaro elephant sheet, cut into 15). */
+(function () {
+  'use strict';
+  if (window.rcChat) return;
+  const STICKERS = [
+    ['laugh', 'Laughing'], ['love', 'Love'], ['thumbsup', 'Thumbs up'], ['clap', 'Clapping'], ['cool', 'Cool'],
+    ['shock', 'Shocked'], ['think', 'Thinking'], ['angry', 'Angry'], ['cry', 'Crying'], ['party', 'Party'],
+    ['wink', 'Wink'], ['sleep', 'Sleepy'], ['hug', 'Big hug'], ['namaste', 'Namaste'], ['hi', 'Hi!'],
+  ];
+  const LABEL = Object.fromEntries(STICKERS);
+  const src = (k) => '/stickers/' + k + '.webp';
+  const av = () => (window.rcAvatars ? window.rcAvatars.mine() : null);
+  const avSvg = (id, size) => (window.rcAvatars && id ? window.rcAvatars.svg(id, size) : '');
+
+  function css() {
+    if (document.getElementById('rc-chat-css')) return;
+    const st = document.createElement('style'); st.id = 'rc-chat-css';
+    st.textContent = [
+      '.rcc-btn{position:relative;width:40px;height:40px;border-radius:14px;border:1.5px solid rgba(233,196,106,.55);background:rgba(0,0,0,.3);color:#FFE29A;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}',
+      '.rcc-btn[hidden]{display:none}',
+      '.rcc-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e53935;color:#fff;font:800 11px/18px system-ui,sans-serif;text-align:center}',
+      '.rcc-scrim{position:fixed;inset:0;z-index:2147482000;background:rgba(4,12,9,.45);display:flex;align-items:flex-end;justify-content:center}',
+      '.rcc-sheet{width:min(100%,480px);max-height:min(78svh,620px);display:flex;flex-direction:column;border-radius:24px 24px 0 0;background:linear-gradient(180deg,#145a40,#0a2f22);border-top:2px solid #E9C46A;color:#FFF8EA;font-family:"Baloo 2",system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom,0px);animation:rcc-up .22s ease-out}',
+      '@keyframes rcc-up{from{transform:translateY(30px);opacity:0}}',
+      '.rcc-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px}',
+      '.rcc-head b{font-size:18px}.rcc-head button{width:36px;height:36px;border-radius:12px;border:0;background:rgba(0,0,0,.25);color:#FFE29A;font:700 20px/1 sans-serif;cursor:pointer}',
+      '.rcc-note{margin:0 16px 4px;font-size:12px;opacity:.7}',
+      '.rcc-list{flex:1;min-height:120px;overflow-y:auto;padding:6px 12px 10px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}',
+      '.rcc-empty{margin:auto;text-align:center;opacity:.7;font-size:14px}',
+      '.rcc-msg{display:flex;align-items:flex-end;gap:8px;max-width:88%}',
+      '.rcc-msg.me{align-self:flex-end;flex-direction:row-reverse}',
+      '.rcc-av{flex:none;width:30px;height:30px;border-radius:50%;overflow:hidden;line-height:0;background:#0b3b2d;display:flex;align-items:center;justify-content:center;font-weight:800;color:#E9C46A}',
+      '.rcc-bub{padding:7px 11px;border-radius:16px 16px 16px 4px;background:rgba(255,248,234,.12);font-size:15px;line-height:1.3;word-break:break-word}',
+      '.rcc-msg.me .rcc-bub{border-radius:16px 16px 4px 16px;background:#E9C46A;color:#2A1605}',
+      '.rcc-bub small{display:block;font-size:11px;font-weight:800;opacity:.75;margin-bottom:1px}',
+      '.rcc-bub.stk{background:none!important;padding:0}.rcc-bub.stk img{width:92px;height:92px;display:block}',
+      '.rcc-tray{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 10px;border-top:1px solid rgba(233,196,106,.25);max-height:190px;overflow-y:auto}',
+      '.rcc-tray[hidden]{display:none}',
+      '.rcc-tray button{border:0;background:none;padding:2px;border-radius:12px;cursor:pointer}.rcc-tray button:active{background:rgba(255,255,255,.12)}',
+      '.rcc-tray img{width:100%;aspect-ratio:1;display:block}',
+      '.rcc-bar{display:flex;gap:8px;align-items:center;padding:8px 12px 12px;border-top:1px solid rgba(233,196,106,.25)}',
+      '.rcc-bar input{flex:1;min-width:0;height:42px;border-radius:21px;border:1.5px solid rgba(233,196,106,.5);background:rgba(0,0,0,.3);color:#FFF8EA;padding:0 14px;font:600 15px system-ui,sans-serif;-webkit-user-select:text;user-select:text}',
+      '.rcc-bar button{flex:none;height:42px;min-width:42px;border-radius:21px;border:0;cursor:pointer;font:800 15px "Baloo 2",system-ui,sans-serif}',
+      '.rcc-ele{background:rgba(0,0,0,.3);color:#fff;font-size:20px!important;border:1.5px solid rgba(233,196,106,.5)!important}.rcc-ele[aria-pressed="true"]{background:#E9C46A}',
+      '.rcc-send{padding:0 16px;background:linear-gradient(180deg,#FFE29A,#E9C46A);color:#2A1605}',
+      '.rcc-err{margin:0 14px 6px;color:#ffb4a8;font-size:13px;min-height:0}',
+      '.rcc-pop{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147481000;display:flex;align-items:center;gap:8px;max-width:min(92vw,420px);padding:8px 14px 8px 8px;border-radius:22px;background:rgba(6,30,22,.92);border:1.5px solid #E9C46A;color:#FFF8EA;font:700 14px "Baloo 2",system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.4);animation:rcc-pop .25s ease-out;pointer-events:none}',
+      '.rcc-pop.stk{padding:4px 14px 4px 6px}.rcc-pop img{width:84px;height:84px;animation:rcc-bounce .6s ease-out}',
+      '.rcc-pop span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
+      '@keyframes rcc-pop{from{transform:translate(-50%,-12px) scale(.9);opacity:0}}',
+      '@keyframes rcc-bounce{0%{transform:scale(.4)}60%{transform:scale(1.12)}100%{transform:scale(1)}}',
+      '@media (prefers-reduced-motion:reduce){.rcc-sheet,.rcc-pop,.rcc-pop img{animation:none}}',
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function mount(o) {
+    css();
+    const items = [];
+    let unread = 0, open = false, scrim = null, popTimer = 0, pop = null, lastSticker = 0;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'rcc-btn'; btn.setAttribute('aria-label', 'Room chat');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg><span class="rcc-badge" hidden></span>';
+    const badge = btn.querySelector('.rcc-badge');
+    if (o.parent) o.parent.appendChild(btn);
+    btn.addEventListener('click', () => (open ? close() : show()));
+
+    const paintBadge = () => { badge.hidden = !unread; badge.textContent = unread > 9 ? '9+' : String(unread); };
+    const isMe = (m) => typeof o.mySeat === 'function' && m.seat === o.mySeat();
+    function avatarEl(m) {
+      const d = document.createElement('span'); d.className = 'rcc-av';
+      const svg = avSvg(m.av, 30);
+      if (svg) d.innerHTML = svg; else d.textContent = String(m.name || '?').charAt(0).toUpperCase();
+      return d;
+    }
+    function msgEl(m) {
+      const row = document.createElement('div'); row.className = 'rcc-msg' + (isMe(m) ? ' me' : '');
+      row.appendChild(avatarEl(m));
+      const b = document.createElement('div'); b.className = 'rcc-bub' + (m.sticker ? ' stk' : '');
+      if (m.sticker) { const img = document.createElement('img'); img.src = src(m.sticker); img.alt = LABEL[m.sticker] || 'Sticker'; b.appendChild(img); }
+      else {
+        if (!isMe(m)) { const n = document.createElement('small'); n.textContent = m.name || 'Player'; b.appendChild(n); }
+        b.appendChild(document.createTextNode(m.text));
+      }
+      row.appendChild(b);
+      return row;
+    }
+    function popup(m) {
+      if (isMe(m)) return;
+      if (pop) pop.remove();
+      clearTimeout(popTimer);
+      pop = document.createElement('div'); pop.className = 'rcc-pop' + (m.sticker ? ' stk' : ''); pop.setAttribute('role', 'status');
+      pop.appendChild(avatarEl(m));
+      if (m.sticker) { const img = document.createElement('img'); img.src = src(m.sticker); img.alt = (m.name || 'Player') + ': ' + (LABEL[m.sticker] || 'sticker'); pop.appendChild(img); }
+      else { const t = document.createElement('span'); t.textContent = (m.name || 'Player') + ': ' + m.text; pop.appendChild(t); }
+      document.body.appendChild(pop);
+      const p = pop;
+      popTimer = setTimeout(() => { p.remove(); if (pop === p) pop = null; }, m.sticker ? 2600 : 3200);
+    }
+
+    let list = null, tray = null, input = null, err = null, ele = null;
+    function show() {
+      open = true; unread = 0; paintBadge();
+      scrim = document.createElement('div'); scrim.className = 'rcc-scrim'; scrim.setAttribute('role', 'presentation');
+      scrim.innerHTML = '<div class="rcc-sheet" role="dialog" aria-modal="true" aria-labelledby="rcc-t">' +
+        '<div class="rcc-head"><b id="rcc-t">Room chat</b><button type="button" aria-label="Close chat">×</button></div>' +
+        '<p class="rcc-note">Only the players in this room see these messages.</p>' +
+        '<div class="rcc-list" aria-live="polite"></div>' +
+        '<div class="rcc-tray" hidden></div><p class="rcc-err" role="alert"></p>' +
+        '<form class="rcc-bar"><button type="button" class="rcc-ele" aria-pressed="false" aria-label="Elephant stickers">🐘</button>' +
+        '<input type="text" maxlength="120" placeholder="Type a message" aria-label="Message" enterkeyhint="send" autocomplete="off">' +
+        '<button type="submit" class="rcc-send">Send</button></form></div>';
+      document.body.appendChild(scrim);
+      list = scrim.querySelector('.rcc-list'); tray = scrim.querySelector('.rcc-tray'); input = scrim.querySelector('input');
+      err = scrim.querySelector('.rcc-err'); ele = scrim.querySelector('.rcc-ele');
+      tray.innerHTML = STICKERS.map(([k, l]) => '<button type="button" data-k="' + k + '" aria-label="' + l + '"><img src="' + src(k) + '" alt="" loading="lazy"></button>').join('');
+      paintList();
+      scrim.addEventListener('click', (e) => { if (e.target === scrim) close(); });
+      scrim.querySelector('.rcc-head button').addEventListener('click', close);
+      ele.addEventListener('click', () => { tray.hidden = !tray.hidden; ele.setAttribute('aria-pressed', String(!tray.hidden)); });
+      tray.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (Date.now() - lastSticker < 2000) { err.textContent = 'One sticker every 2 seconds.'; return; }
+        lastSticker = Date.now(); err.textContent = '';
+        o.send({ t: 'say', sticker: b.dataset.k, av: av() });
+      });
+      scrim.querySelector('form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const t = input.value.trim(); if (!t) return;
+        err.textContent = '';
+        o.send({ t: 'say', text: t, av: av() });
+        input.value = '';
+      });
+      document.addEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    function close() {
+      open = false;
+      if (scrim) scrim.remove();
+      scrim = list = tray = input = err = ele = null;
+      document.removeEventListener('keydown', onKey);
+    }
+    function paintList() {
+      if (!list) return;
+      list.textContent = '';
+      if (!items.length) { const e = document.createElement('p'); e.className = 'rcc-empty'; e.textContent = 'Say hello, or send an elephant sticker 🐘'; list.appendChild(e); return; }
+      for (const m of items) list.appendChild(msgEl(m));
+      list.scrollTop = list.scrollHeight;
+    }
+    function add(m, quiet) {
+      if (!m || (!m.text && !m.sticker)) return;
+      items.push(m); if (items.length > 60) items.shift();
+      if (open) paintList();
+      else if (!quiet && !isMe(m)) { unread++; paintBadge(); }
+      if (!quiet) popup(m);
+    }
+    return {
+      receive(m) {
+        if (!m) return;
+        if (m.t === 'say') add(m, false);
+        else if (m.t === 'sayLog' && Array.isArray(m.items)) { items.length = 0; m.items.forEach((x) => add(x, true)); if (open) paintList(); }
+        else if (m.t === 'err' && open && err && /slow down/i.test(String(m.msg))) err.textContent = 'Slow down a little.';
+      },
+      setVisible(v) { btn.hidden = !v; if (!v) { close(); items.length = 0; unread = 0; paintBadge(); } },
+      destroy() { close(); btn.remove(); if (pop) pop.remove(); clearTimeout(popTimer); },
+    };
+  }
+  window.rcChat = { mount, STICKERS: STICKERS.map((s) => s[0]) };
+})();

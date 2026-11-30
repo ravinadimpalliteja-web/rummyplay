@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import "./room.css";
 import { openAuth, useAccount } from "../auth/account";
 import { copyText, shareOnWhatsApp } from "../lib/share";
@@ -217,4 +217,59 @@ export function WaitingRoom(p: WaitProps) {
       {p.note && <p className="rs-note rs-center">{p.note}</p>}
     </div>
   </section>;
+}
+
+/** The 👁 button at the top right of a room game: shows the room code and passcode (to invite someone, or to rejoin
+    after a dropped connection), with Copy and WhatsApp. Everyone in the room can see them. */
+export function RoomEye({ code, pass, game }: { code: string; pass: string; game: string }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("pointerdown", off);
+    return () => window.removeEventListener("pointerdown", off);
+  }, [open]);
+  const invite = `Join my ${game} room on Ambaro. Room code ${code}, passcode ${pass}.`;
+  return <div className="rs-eye" ref={box}>
+    <button type="button" className="icon-button rs-eye-btn" aria-label={open ? "Hide room code and passcode" : "Show room code and passcode"} aria-expanded={open} onClick={() => setOpen(v => !v)}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />{open ? <circle cx="12" cy="12" r="3" /> : <><circle cx="12" cy="12" r="3" /><path d="M4 4l16 16" /></>}
+      </svg>
+    </button>
+    {open && <div className="rs-eye-pop" role="dialog" aria-label="Room details">
+      <div><small>Room code</small><b>{code}</b></div>
+      <div><small>Passcode</small><b>{pass}</b></div>
+      <div className="rs-eye-btns">
+        <button type="button" onClick={() => { void copyText(invite).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }); }}>{copied ? "Copied" : "Copy"}</button>
+        <button type="button" onClick={() => shareOnWhatsApp(invite)}>WhatsApp</button>
+      </div>
+    </div>}
+  </div>;
+}
+
+/* ---------- room chat (text + Ambaro elephant stickers), the shared widget in /rc-chat.js ---------- */
+type ChatApi = { receive: (m: unknown) => void; setVisible: (v: boolean) => void; destroy: () => void };
+declare global { interface Window { rcChat?: { mount: (o: { parent: HTMLElement; send: (m: object) => void; mySeat: () => number }) => ChatApi } } }
+
+/** Room chat for a React game. Put <span ref={chat.host} /> in the game bar; pass every server message to chat.receive. */
+export function useRoomChat(send: (m: object) => void, mySeat: number | undefined) {
+  const api = useRef<ChatApi | null>(null);
+  const sendRef = useRef(send), seatRef = useRef(mySeat ?? -1);
+  sendRef.current = send; seatRef.current = mySeat ?? -1;
+  const pending = useRef<unknown[]>([]);
+  const host = useCallback((el: HTMLSpanElement | null) => {
+    if (!el) { api.current?.destroy(); api.current = null; return; }
+    if (!window.rcChat || api.current) return;
+    api.current = window.rcChat.mount({ parent: el, send: m => sendRef.current(m), mySeat: () => seatRef.current });
+    for (const m of pending.current) api.current.receive(m);
+    pending.current = [];
+  }, []);
+  const receive = useCallback((m: { t?: unknown }) => {
+    if (m.t !== "say" && m.t !== "sayLog" && m.t !== "err") return;
+    if (api.current) api.current.receive(m);
+    else if (m.t !== "err") pending.current = [...pending.current.filter(x => (x as { t?: unknown }).t !== "sayLog" || m.t !== "sayLog"), m].slice(-40);
+  }, []);
+  return { host, receive };
 }

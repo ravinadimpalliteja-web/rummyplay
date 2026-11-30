@@ -45,6 +45,11 @@ export type StartProps = {
   art?: ReactNode;                      // the game's artwork for the top of the lobby
   meta?: string;                        // short line under the name, e.g. "2–4 players · about 15 min"
   passStart?: () => void;               // starts pass & play (shows the Pass & Play mode card with `passPlay` as its options)
+  /** A small switch under the artwork for the game's main variant (Ludo: Classic / Quick). */
+  variant?: { label: string; value: string; options: { id: string; name: string; sub?: string }[]; onChange: (id: string) => void };
+  /** "Look": small live previews (board, tokens, dice…) above the Start button; tapping one opens `content` in a sheet,
+      scrolled to the element with id `look-<key>`. When set, it replaces `after` in the app lobby. */
+  look?: { items: { key: string; label: string; value: string; thumb: ReactNode }[]; content: ReactNode };
 };
 
 /** Who you'll be in rooms: your username, or a prompt to sign in. */

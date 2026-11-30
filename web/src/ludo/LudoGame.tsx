@@ -6,6 +6,7 @@ import {
   ANIM, COLORS, LANE, SAFE, SPOTS, START, TRACK, YARD, absOf, bestMove, cellKey, cutsWith, move, newGame, pointOf, previewMove, roll, rollDie, turnOf,
   type Color, type LudoEvent, type LudoGame as Game, type Tok,
 } from "./engine";
+import { isNativeApp } from "../lib/native";
 import { DICE, Face, Piece, PieceDefs, TOKEN_SETS, isUnlocked, setPips, shopId, tokenPrice, unlockText, type DiceId, type TokenSet } from "./pieces";
 import { unlockLook, useWallet, useWalletReady } from "../economy/wallet";
 import { useRealWins } from "./realWins";
@@ -32,6 +33,7 @@ const TOKEN_KEY = "rc-ludo-tokens", DICE_KEY = "rc-ludo-dice";
 const readKey = <T extends string>(key: string, ok: readonly string[], dflt: T): T => { try { const v = window.localStorage.getItem(key); return v && ok.includes(v) ? (v as T) : dflt; } catch { return dflt; } };
 const keep = (key: string, v: string) => { try { window.localStorage.setItem(key, v); } catch { /* storage off: still works for this visit */ } };
 const ORD = ["1st", "2nd", "3rd", "4th"];
+const NATIVE_APP = isNativeApp();   // the app lobby shows Classic / Quick as a switch; the website keeps its panel
 /* A game on this device (vs computer or pass & play), saved after every move so it survives closing the app. */
 type LudoSave = { game: Game; mode: "practice" | "pass"; names: string[] };
 const isLudoSave = (d: unknown): d is LudoSave => {
@@ -281,11 +283,11 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
     setAsk(null);
   };
   return <div className="ld-style">
-    <b className="ld-style-title">Board</b>
+    <b className="ld-style-title" id="look-board">Board</b>
     <div className="ld-theme-grid">{THEMES.map(th => <button key={th.id} className={theme === th.id ? "on" : ""} aria-pressed={theme === th.id} onClick={() => onTheme(th.id)}>
       <MiniBoard theme={th.id} /><strong>{th.name}</strong><small>{th.note}</small>
     </button>)}</div>
-    <b className="ld-style-title">Tokens</b>
+    <b className="ld-style-title" id="look-tokens">Tokens</b>
     <p className="ld-small ld-unlock-rule">Unlock new tokens by finishing 1st in a room with at least one real player, or buy them with your coins.</p>
     {bought && <p className="ld-bought" role="status">🔓 {bought}</p>}
     {asking && <div className="ld-buy" role="dialog" aria-label={`Buy ${asking.name}`}>
@@ -303,7 +305,7 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
         {!open && <span className="ld-price">🪙 {tokenPrice(s.id).toLocaleString("en-IN")} · Buy</span>}
       </button>;
     })}</div>
-    <b className="ld-style-title">Dice</b>
+    <b className="ld-style-title" id="look-dice">Dice</b>
     <div className="ld-dice-grid">{DICE.map(d => <button key={d.id} className={dice === d.id ? "on" : ""} aria-pressed={dice === d.id} onClick={() => onDice(d.id)}>
       <span className={`ld-mini d-${d.id}`}><span className="ld-face"><Face v={5} /></span></span><small>{d.name}</small>
     </button>)}</div>
@@ -677,18 +679,27 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const lengthPanel = <div className="rs-panel ld-length">
     <h2>Game length</h2>
     <div className="ld-length-opts" role="radiogroup" aria-label="Game length">
-      <button type="button" role="radio" aria-checked={!quick} className={!quick ? "on" : ""} onClick={() => setQuick(false)}><strong>Classic</strong><small>4 tokens each · about 15 min</small></button>
-      <button type="button" role="radio" aria-checked={quick} className={quick ? "on" : ""} onClick={() => setQuick(true)}><strong>Quick</strong><small>2 tokens each · about 6 min</small></button>
+      <button type="button" role="radio" aria-checked={!quick} className={!quick ? "on" : ""} onClick={() => setQuick(false)}><strong>Classic</strong><small>4 tokens each</small></button>
+      <button type="button" role="radio" aria-checked={quick} className={quick ? "on" : ""} onClick={() => setQuick(true)}><strong>Quick</strong><small>2 tokens each</small></button>
     </div>
     <p className="rs-note">Same rules either way. For a room, the host's choice counts.</p>
   </div>;
   if (sub === "lobby" || (sub === "room" && !view)) return <PlayStart className="ld-mode" game="Ludo" tagline="Race your tokens home. Cut, block and roll sixes."
-    art={<LudoArt />} meta="2–4 players · Classic or Quick" passStart={() => startLocal("pass")}
+    art={<LudoArt />} meta="2–4 players" passStart={() => startLocal("pass")}
+    variant={{ label: "Game", value: quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "4 tokens" }, { id: "quick", name: "Quick", sub: "2 tokens" }], onChange: v => setQuick(v === "quick") }}
+    look={{
+      items: [
+        { key: "board", label: "Board", value: THEMES.find(t => t.id === theme)?.name ?? "", thumb: <MiniBoard theme={theme} /> },
+        { key: "tokens", label: "Tokens", value: TOKEN_SETS.find(t => t.id === shownSet)?.name ?? "", thumb: <span className="ld-look-tok"><PieceDefs /><Piece set={shownSet} color="red" /></span> },
+        { key: "dice", label: "Dice", value: DICE.find(d => d.id === dice)?.name ?? "", thumb: <span className={`ld-mini d-${dice}`}><span className="ld-face"><Face v={5} /></span></span> },
+      ],
+      content: <><PieceDefs /><StylePicker tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} /></>,
+    }}
     onBack={onHome}
     vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: () => startLocal("practice"), }}
     friends={{ onCreate: createRoom, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
     msg={roomMsg}
-    extra={<>{!view && lengthPanel}{view ? <div className="rs-panel"><h2>Your room</h2><p className="rs-note">You are in room {view.code}.</p><button className="gold-button rs-wide" onClick={() => setSub("room")}>Return to the room →</button></div>
+    extra={<>{!view && !NATIVE_APP && lengthPanel}{view ? <div className="rs-panel"><h2>Your room</h2><p className="rs-note">You are in room {view.code}.</p><button className="gold-button rs-wide" onClick={() => setSub("room")}>Return to the room →</button></div>
       : pending ? <div className="rs-panel ld-continue"><h2>Continue your game</h2>
         <p className="rs-note">{pending.mode === "pass" ? `Pass & play: ${pending.names.join(", ")}` : `You vs ${pending.names.length - 1} computer player${pending.names.length > 2 ? "s" : ""}`}. Saved on this phone.</p>
         <button className="gold-button rs-wide" onClick={() => resumeLocal(pending)}>Continue →</button></div> : null}</>}

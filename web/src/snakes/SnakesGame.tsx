@@ -11,6 +11,7 @@ import { victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import TokenPicker from "./TokenPicker";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
+import { isNativeApp } from "../lib/native";
 import { ClubBar, PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
@@ -875,7 +876,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   /* ---------- screens ---------- */
   const pending: SLSave | null = local && local.phase !== "gameEnd" ? { game: local, names: localNames, pieces: localPieces } : saved;
   const startScreen = <PlayStart className="sl-mode" game="Snakes & Ladders" tagline="Climb the ladders, dodge the snakes, first to 100 wins."
-    art={<SnakesArt />} meta="2–4 players · about 10 min"
+    art={<SnakesArt />} meta="2–4 players"
+    variant={{ label: "Start rule", value: quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "roll a 6 to start" }, { id: "quick", name: "Quick", sub: "any roll starts" }], onChange: v => setQuick(v === "quick") }}
     onBack={onHome}
     vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: choosePracticeTokens, playLabel: "Choose tokens →" }}
     friends={{ onCreate: createRoom, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
@@ -884,7 +886,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       : pending ? <div className="rs-panel sl-continue"><h2>Continue your game</h2>
         <p className="rs-note">You vs {pending.names.length - 1} computer player{pending.names.length > 2 ? "s" : ""}. Saved on this phone.</p>
         <button className="gold-button rs-wide" onClick={() => resumePractice(pending)}>Continue →</button></div> : undefined}
-    after={<div className="rs-panel"><RuleChoice quick={quick} onQuick={setQuick} /></div>}
+    after={isNativeApp() ? undefined : <div className="rs-panel"><RuleChoice quick={quick} onQuick={setQuick} /></div>}
     rules={<ul><li>Classic: roll a 6 to enter the board. Quick game: any roll enters.</li><li>A 6 rolls again.</li><li>Three 6s in a row cancel the turn.</li><li>Land exactly on 100. Play goes on for 1st, 2nd and 3rd.</li></ul>} />;
   if (sub === "lobby" || (sub === "room" && !view)) return startScreen;
 

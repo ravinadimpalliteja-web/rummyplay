@@ -118,3 +118,35 @@
 .al-row-level{margin-top:10px}
 .al-level button{height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:15px}
 .al-level button small{font:600 11px 'Baloo 2',sans-serif;opacity:.72}
+
+/* ===== Lobby kit (round 2): one screen. Shorter hero, a variant switch, three mode tiles in a row,
+   compact settings, Look previews that open a sheet, and a Start button that says what it does. ===== */
+.al-hero{height:clamp(120px,30vw,180px)}
+.al-hero-title{top:52px}
+.al-hero-title h1{font-size:clamp(24px,7vw,36px)}
+.al-kicker{margin:10px 2px 6px;font-size:11.5px}
+.al-kicker-note{font-weight:600;letter-spacing:0;text-transform:none;opacity:.7}
+.al-variant{margin-top:10px}
+.al-variant button{height:auto;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:4px 2px}
+.al-variant small{font:600 11px 'DM Sans',sans-serif;opacity:.75}
+.al-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.al-tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.al-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 9px;border-radius:16px;border:1.5px solid var(--al-line);background:rgba(0,0,0,.24);color:var(--al-ivory);font:inherit;cursor:pointer;text-align:center;line-height:1.1}
+.al-tile:active{transform:translateY(2px)}
+.al-tile strong{font-size:14.5px;font-weight:800}
+.al-tile small{font-size:11px;font-weight:600;opacity:.72}
+.al-tile-ico{display:flex;width:38px;height:38px;border-radius:12px;align-items:center;justify-content:center;background:rgba(233,196,106,.2);color:var(--al-gold);margin-bottom:3px}
+.al-tile.on{border:2.5px solid var(--al-gold);padding:9px 3px 8px;background:linear-gradient(180deg,rgba(233,196,106,.24),rgba(0,0,0,.2));box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.al-tile.on .al-tile-ico{background:var(--al-saffron);color:var(--al-ink)}
+.al-box{margin-top:8px;padding:8px 10px}
+.al-box .al-seg button{height:34px;font-size:15px}
+.al-looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.al-look{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px 7px;border-radius:14px;border:1.5px solid var(--al-line);background:rgba(0,0,0,.24);color:var(--al-ivory);font:inherit;cursor:pointer;line-height:1.1;min-width:0}
+.al-look:active{transform:translateY(2px)}
+.al-look-th{width:100%;height:46px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:4px;background:rgba(0,0,0,.25)}
+.al-look-th>*{max-height:100%}
+.al-look strong{font-size:13px;font-weight:800}
+.al-look small{font-size:10.5px;font-weight:700;color:var(--al-gold);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-height:700px){.al-hero{height:110px}.al-tile-ico{width:32px;height:32px}.al-look-th{height:38px}}
+.al-hero-title{top:56px}
+.al-hero-title h1.al-long{font-size:clamp(19px,5.4vw,30px);white-space:nowrap}

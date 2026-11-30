@@ -36,15 +36,17 @@ window.rcReport = function (game, result, info) {
     list.push(e);
     window.localStorage.setItem(k, JSON.stringify(list.slice(-50)));
   } catch (e) { /* storage off */ }
-  window.rcTally(game, result);
+  window.rcTally(game, result, info && info.online);
   if (window.rcCelebrate) window.rcCelebrate(game, result, info);   // rc-rewards.js
   window.rcPractice(game, result, info);
 };
 /** Running totals per game for the lobbies' stats strip: games, wins, and a streak of days played (India time).
     Called by rcReport here and by reportGame (src/lib/report.ts) for Ludo and Snakes. */
-window.rcTally = function (game, result) {
+window.rcTally = function (game, result, online) {
   try {
     if (result === 'spend' || result === 'earn') return;
+    // the last game against the computer, for Home's "Play again" (one tap starts it again with the same settings)
+    if (!online) window.localStorage.setItem('rc-last-game', JSON.stringify({ g: String(game), at: Date.now() }));
     var sk = 'rc-stats:' + String(game), st = JSON.parse(window.localStorage.getItem(sk) || 'null') || { played: 0, wins: 0, streak: 0, day: 0 };
     var today = Math.floor((Date.now() + 19800000) / 86400000);
     st.played++; if (result === 'win' || result === 'daily') st.wins++;

@@ -498,3 +498,4 @@ button.rx-row{width:100%;border:0;background:none;font:inherit;text-align:left;c
 .rx-ach-pay{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:13px;opacity:.8}
 .rx-ach-done{display:grid;place-items:center}
 .rx-ach-more{margin-top:8px;width:100%;min-height:38px;border-radius:12px;border:1.5px solid rgba(233,196,106,.4);background:transparent;color:inherit;font:700 14px inherit;font-family:inherit;cursor:pointer}
+.rx-again .rx-slim-ico{background:linear-gradient(180deg,#FFB766,#F28C28);color:#2A1605}

@@ -138,7 +138,8 @@ const Face = ({ v }: { v: number }) => <>{Array.from({ length: 9 }, (_, i) => <i
 export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () => void; joinCode?: string; joinPass?: string }) {
   type Sub = "lobby" | "tokens" | "room" | "table";
   const [sub, setSub] = useState<Sub>(joinCode ? "room" : "lobby");
-  const [bots, setBots] = useState(1);
+  const [bots, setBotsState] = useState(() => { const n = Number(window.localStorage.getItem("rc-snakes-bots")); return n >= 1 && n <= 3 ? n : 1; });
+  const setBots = (n: number) => { setBotsState(n); try { window.localStorage.setItem("rc-snakes-bots", String(n)); } catch { /* storage off */ } };
   /* Start rule: Classic (a 6 to enter) or Quick (any roll enters). Remembered on this device. */
   const [quick, setQuickState] = useState(() => readKey<"on" | "off">(QUICK_KEY, ["on", "off"], "off") === "on");
   const setQuick = (on: boolean) => { setQuickState(on); keep(QUICK_KEY, on ? "on" : "off"); };
@@ -362,6 +363,16 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     setLocal(newGame(names.map((_, i) => i), quick)); setMsg(quick ? "You go first. Quick game: any roll enters the board." : "You go first. Roll a 6 to enter the board.");
     setSub("table");
   };
+  /* Home's "Play again" (sessionStorage rc-autostart): start a game against the computer straight away with the saved
+     settings and tokens, unless a game is waiting to be continued. */
+  useEffect(() => {
+    try { if (window.sessionStorage.getItem("rc-autostart") !== "snakes") return; window.sessionStorage.removeItem("rc-autostart"); } catch { return; }
+    if (saved || joinCode) return;
+    const names = ["You", ...BOTS.slice(0, bots)];
+    setLocalNames(names); animatedN.current = null; disp.current = {}; overlay.current = {}; setBanner(null); setPanel("none");
+    setLocal(newGame(names.map((_, i) => i), quick)); setMsg(quick ? "You go first. Quick game: any roll enters the board." : "You go first. Roll a 6 to enter the board.");
+    setSub("table");
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   /* A practice game is saved after every roll, so closing the app mid-game loses nothing. */
   const resumePractice = (s: SLSave) => {
     setLocalNames(s.names); setLocalPieces(s.pieces); animatedN.current = null; disp.current = {}; overlay.current = {}; setBanner(null); setPanel("none");

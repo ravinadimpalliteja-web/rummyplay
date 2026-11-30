@@ -1449,6 +1449,8 @@
     if (guided) toast('Guided game: tips will show the special cards as they come up');
   }
   window.rcEkahGuided = () => playLocalGame(true);
+  /* Home's "Play again" opens /ekah/?play=1: start a game against the computer with the saved settings */
+  if (/[?&]play=1/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => playLocalGame(false), 120); }
   $('playLocal').addEventListener('click', () => playLocalGame());
   $('continueBtn').addEventListener('click', () => {
     const g = readSave();

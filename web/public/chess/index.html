@@ -732,6 +732,8 @@ html body .club-back{flex:none}
   $('topAction').addEventListener('click', showSetup);
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
+  /* Home's "Play again" opens /chess/?play=1: start a game against the computer with the saved settings. */
+  if (/[?&]play=1/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => { if (!game || isOver()) $('startBtn').click(); }, 120); }
   function showSetup() {
     if (game && game.mode === 'online') { leaveOnline(true); return; }
     endCard(null);

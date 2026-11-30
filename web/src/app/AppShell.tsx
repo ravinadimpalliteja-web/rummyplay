@@ -298,6 +298,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
         <span className="rx-slim-text"><strong>Back to your room</strong><small>{tile.name} · Room {room.code}</small></span>
         <Icon name="chevron" size={18} />
       </button>}
+      <PlayAgainRow onOpen={onOpen} />
       <MissionsRow onOpen={() => onTab("rewards")} />
       <button type="button" className="rx-slim" onClick={() => onTab("leaderboard")}>
         <span className="rx-slim-ico"><Icon name="trophy" size={18} /></span>
@@ -311,6 +312,27 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
       </a>
     </div>
   </div>;
+}
+
+/* "Play again": the last game played against the computer (public/app-mode.js rcTally, rc-last-game), started again in
+   one tap with the same settings: the React games read sessionStorage rc-autostart, the others open with ?play=1. Hidden
+   when that game has a saved game (Home's Continue covers it) or it was more than 3 days ago. */
+const AGAIN: Partial<Record<GameId, string>> = { ludo: "vs Computer", snakes: "vs Computer", ekah: "vs Computer", chess: "vs Computer", sudoku: "a new puzzle", words: "the next level" };
+function PlayAgainRow({ onOpen }: { onOpen: (id: GameId) => void }) {
+  let last: { g: GameId; at: number } | null = null;
+  try { last = JSON.parse(window.localStorage.getItem("rc-last-game") ?? "null"); } catch { /* none */ }
+  if (!last || !AGAIN[last.g] || !isListed(last.g) || Date.now() - last.at > 3 * 86400000 || (SAVED[last.g]?.() ?? false)) return null;
+  const g = last.g, name = TILES.find(t => t.id === g)?.name ?? g;
+  const go = () => {
+    if (g === "ludo" || g === "snakes") { try { window.sessionStorage.setItem("rc-autostart", g); } catch { /* storage off */ } onOpen(g); return; }
+    const url = pageHref(`/${g}/?play=1`), nav = (window as unknown as { rcNavigate?: (u: string) => void }).rcNavigate;
+    if (nav) nav(url); else window.location.href = url;
+  };
+  return <button type="button" className="rx-slim rx-again" onClick={go}>
+    <span className="rx-slim-ico"><Icon name="play" size={18} /></span>
+    <span className="rx-slim-text"><strong>Play again</strong><small>{name} · {AGAIN[g]}</small></span>
+    <Icon name="chevron" size={18} />
+  </button>;
 }
 
 /* Today's three missions on Home: how many are done, the next one to do, and coins waiting to be collected in Rewards. */

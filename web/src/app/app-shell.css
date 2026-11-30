@@ -175,6 +175,36 @@
 .rx-stats>div{display:flex;flex-direction:column;align-items:center;padding:12px 4px;border-radius:18px;background:var(--rx-glass);border:1.5px solid var(--rx-line)}
 .rx-stats b{font-size:24px;line-height:1.1;color:var(--rx-gold)}
 .rx-stats small{font-size:12.5px;opacity:.8}
+.rx-stats-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* My stats: one card with a game list (All games or one game) */
+.rx-mystats{position:relative;margin-bottom:10px}
+.rx-mystats-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rx-mystats-head h2{margin:0;font-size:17px;font-weight:800}
+.rx-dd{position:relative}
+.rx-dd-btn{display:flex;align-items:center;gap:8px;height:42px;padding:0 10px 0 9px;border-radius:14px;border:2px solid var(--rx-gold);background:rgba(0,0,0,.2);
+  color:var(--rx-ivory);font:800 14px/1 inherit;font-family:inherit;cursor:pointer;max-width:210px}
+.rx-dd-btn img{width:24px;height:24px;border-radius:7px;object-fit:cover;flex:none}
+.rx-dd-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rx-dd-list{position:absolute;right:0;top:48px;z-index:20;width:250px;padding:6px;border-radius:18px;background:#FFFDF6;
+  box-shadow:0 0 0 1.5px #E9C46A,0 16px 34px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:2px}
+.rx-dd-list button{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 10px;border:0;border-radius:12px;background:transparent;
+  color:#3A1A08;font:700 15px/1.2 inherit;font-family:inherit;text-align:left;cursor:pointer}
+.rx-dd-list button.on{background:#FFE9B8}
+.rx-dd-list button img{width:30px;height:30px;border-radius:9px;object-fit:cover;flex:none}
+.rx-dd-list button span{flex:1}
+.rx-dd-list button small{font-size:13px;font-weight:700;color:#7A4A1E}
+.rx-dd-list button span.rx-dd-all{flex:none}
+.rx-dd-all{display:flex;width:30px;height:30px;border-radius:9px;align-items:center;justify-content:center;background:#1B7A5A;color:#FFF8EA;flex:none}
+.rx-mystats-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px;padding:12px 0;
+  border-top:1px solid rgba(233,196,106,.22);border-bottom:1px solid rgba(233,196,106,.22)}
+.rx-mystats-nums>div{display:flex;flex-direction:column;align-items:center;text-align:center}
+.rx-mystats-nums b{font-size:24px;line-height:1.1;color:var(--rx-ivory)}
+.rx-mystats-nums .won b{color:#5BD38A}.rx-mystats-nums .lost b{color:#FF8A80}.rx-mystats-nums .rate b{color:var(--rx-gold)}
+.rx-mystats-nums small{font-size:12.5px;opacity:.8;margin-top:2px}
+.rx-mystats-extra{margin:10px 0 0;font-size:13.5px;font-weight:700;opacity:.85}
+.rx-light .rx-dd-btn{background:#FFF1D2;color:#4A0A14}
+.rx-light .rx-mystats-nums{border-color:rgba(122,20,38,.12)}
+.rx-light .rx-mystats-nums .won b{color:#1B7A3A}.rx-light .rx-mystats-nums .lost b{color:#B3261E}
 .rx-bygame>div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:15px}
 .rx-bygame>div+div{border-top:1px solid rgba(233,196,106,.18)}
 .rx-bygame b{font-weight:600;opacity:.85}

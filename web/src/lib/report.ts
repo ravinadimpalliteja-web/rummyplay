@@ -7,7 +7,7 @@ import { supabase } from "./supabase";
 
 export type GameResult = "win" | "lose" | "draw" | "done" | "daily";
 export const EVENTS_KEY = "rc-game-events";
-export interface GameEvent { g: string; r: string; at: number; c?: number }   // c: coins, only on "spend" (a hint bought in a game)
+export interface GameEvent { g: string; r: string; at: number; c?: number; p?: number; n?: number; t?: number }   // c: coins, only on "spend"; p place, n players, t time ms (stats only)
 
 export interface GameInfo { online?: boolean; place?: number; players?: number; score?: number; timeMs?: number }
 
@@ -16,7 +16,11 @@ export function reportGame(game: string, result: GameResult, info: GameInfo = {}
   try {
     const raw = JSON.parse(window.localStorage.getItem(EVENTS_KEY) ?? "[]");
     const list: GameEvent[] = Array.isArray(raw) ? raw : [];
-    list.push({ g: game, r: result, at: Date.now() });
+    const e: GameEvent = { g: game, r: result, at: Date.now() };
+    const place = num(info.place), players = num(info.players), time = num(info.timeMs);
+    if (place && players) { e.p = place; e.n = players; }
+    if (time && (result === "win" || result === "daily")) e.t = time;
+    list.push(e);
     window.localStorage.setItem(EVENTS_KEY, JSON.stringify(list.slice(-50)));
   } catch { /* storage off */ }
 }

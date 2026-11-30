@@ -24,7 +24,7 @@ export interface Wallet {
   shieldWeek: string | null;            // week the free streak shield was last used
   chestAt: number;                      // the chest timer runs from here (ms)
   today: DayLog;
-  life: { played: number; wins: number; games: Record<string, { p: number; w: number }> };
+  life: { played: number; wins: number; games: Record<string, GameStats> };
   updatedAt: number;
 }
 
@@ -125,8 +125,25 @@ export function claimChest(w: Wallet, now: number): { w: Wallet; coins: number }
   return { w: touch({ ...w, coins: w.coins + CHEST_COINS, chestAt: start + CHEST_EVERY }, now), coins: CHEST_COINS };
 }
 
+/* Per-game totals for the Profile stats. p played, w won (1st place only; a solved puzzle), and from Nov 2026: d drawn,
+   x pass & play games (not counted in Played / Won / Lost), t2 top-2 finishes with 3+ players, s / bs current / best win streak,
+   bt best solve time (ms), dl daily puzzles solved. Lost = p - w - d - x. Older totals only have p and w. */
+export interface GameStats { p: number; w: number; d?: number; x?: number; t2?: number; s?: number; bs?: number; bt?: number; dl?: number }
+export function gameStats(s: GameStats | undefined) {
+  const g = s ?? { p: 0, w: 0 };
+  const played = g.p, won = g.w, drawn = g.d ?? 0, solo = g.x ?? 0;
+  const lost = Math.max(0, played - won - drawn - solo), decided = won + drawn + lost;
+  return { played: decided, passPlay: solo, won, drawn, lost, rate: decided ? Math.round((won * 100) / decided) : 0, top2: g.t2 ?? 0,
+    bestStreak: g.bs ?? 0, bestTime: g.bt ?? 0, daily: g.dl ?? 0 };
+}
+export function allStats(life: Wallet["life"]) {
+  const t = { p: 0, w: 0, d: 0, x: 0 };
+  for (const s of Object.values(life.games)) { t.p += s.p; t.w += s.w; t.d += s.d ?? 0; t.x += s.x ?? 0; }
+  return gameStats(t);
+}
+
 /* ---------- finished games ---------- */
-export interface GameEvent { g: string; r: string; at: number; c?: number }   // c: coins, only on "spend" and "earn"
+export interface GameEvent { g: string; r: string; at: number; c?: number; p?: number; n?: number; t?: number }   // c: coins, only on "spend" and "earn"; p/n/t: place, players, time (stats)
 const GAMES = ["ekah", "ludo", "snakes", "chess", "sudoku", "words"];
 export const MAX_SPEND = 100;                                          // one in-game purchase (Word Puzzle hints cost 20)
 export const MAX_EARN = 100;                                           // one in-game prize (Word Puzzle bonus pot 25, world Free gift 100)
@@ -155,8 +172,16 @@ export function applyGames(w: Wallet, events: GameEvent[], now: number): { w: Wa
       if (win) { today.wins[e.g] = (today.wins[e.g] ?? 0) + 1; today.totalWins++; }
       if (today.rewarded < DAILY_GAME_CAP) { today.rewarded++; coins += pay.coins; }
     } else coins += pay.coins;
-    const g = life.games[e.g] ?? { p: 0, w: 0 };
-    life.games[e.g] = { p: g.p + 1, w: g.w + (win ? 1 : 0) };
+    const g: GameStats = { ...(life.games[e.g] ?? { p: 0, w: 0 }) };
+    g.p++;
+    if (win) { g.w++; g.s = (g.s ?? 0) + 1; g.bs = Math.max(g.bs ?? 0, g.s); }
+    else g.s = 0;
+    if (e.r === "draw") g.d = (g.d ?? 0) + 1;
+    if (e.r === "done") g.x = (g.x ?? 0) + 1;
+    if (e.r === "daily") g.dl = (g.dl ?? 0) + 1;
+    if ((e.n ?? 0) >= 3 && (e.p ?? 9) <= 2) g.t2 = (g.t2 ?? 0) + 1;
+    if (win && typeof e.t === "number" && e.t > 0 && e.t < 86_400_000) g.bt = g.bt ? Math.min(g.bt, Math.round(e.t)) : Math.round(e.t);
+    life.games[e.g] = g;
     life.played++; if (win) life.wins++;
   }
   if (!games && !spent && !bonus) return { w, coins: 0, xp: 0, games: 0, wins: 0, spent: 0, bonus: 0 };

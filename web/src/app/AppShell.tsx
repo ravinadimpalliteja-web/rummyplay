@@ -8,13 +8,14 @@ import { useAccount } from "../auth/account";
 import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "../home/GameArt";
 import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
 import * as R from "../economy/rules";
-import { claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
+import { claimAchievement, claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
 import { BGS, isCream, setBg, shellVars, useBg } from "./theme";
 import Glider, { GliderDots } from "./Glider";
 import { Avatar, AvatarPicker, avatarList, setMyAvatar, useMyAvatar } from "./avatar";
 import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
 import { Coin } from "../ui/Coin";
+import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 /* The Android app's own layout, "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
    a player bar (level, XP, coins, settings), the Game Stage home (swipe the big game card or tap a medallion),
@@ -163,7 +164,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
       {NAV.map(n => n.id === "play"
         ? <button key="play" type="button" className="rx-navplay" aria-label={`Play ${games.find(g => g.id === game)?.name ?? ""}`} onClick={() => onOpen(game)}><Icon name="play" size={28} />PLAY</button>
         : <button key={n.id} type="button" className={`rx-navbtn${tab === n.id ? " on" : ""}`} aria-current={tab === n.id ? "page" : undefined} onClick={() => onTab(n.id as AppTab)}>
-            <Icon name={n.icon} size={25} />{n.label}{n.id === "rewards" && <RewardsDot />}
+            <Icon name={n.icon} size={25} />{n.label}{n.id === "rewards" && <RewardsDot />}{n.id === "profile" && <BadgesDot />}
           </button>)}
     </nav>
     {earned && <EarnedDialog e={earned} onClose={() => setEarned(null)} />}
@@ -224,6 +225,11 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
   </div>;
 }
 
+function BadgesDot() {
+  const w = useWallet();
+  const n = R.achievementView(w).filter(a => a.done && !a.claimed).length;
+  return n ? <span className="rx-dot" aria-label={`${n} badge rewards to collect`}>{n}</span> : null;
+}
 function RewardsDot() {
   const w = useWallet(), now = useNow(30_000);
   const m = R.missionView(w, now);
@@ -565,6 +571,7 @@ function ProfileTab({ profile, onTab, onAvatar }: { profile: ReactNode; onTab: (
       <div><b>{lv.level}</b><small>Level</small></div>
       <div><b>{w.streak}</b><small>Day streak</small></div>
     </section>
+    <Achievements />
     <StatsCard />
     <section className="rx-card-box rx-list" aria-label="More">
       <button type="button" className="rx-row rx-link" onClick={() => onTab("settings")}><Icon name="gear" size={20} /><span className="rx-row-text"><strong>Settings</strong></span><Icon name="chevron" size={18} /></button>
@@ -573,6 +580,29 @@ function ProfileTab({ profile, onTab, onAvatar }: { profile: ReactNode; onTab: (
     <h2 className="rx-kicker">ACCOUNT</h2>
     <div className="rx-sheet">{profile}</div>
   </div>;
+}
+
+/* Achievements: a badge for each goal (src/economy/rules.ts ACHIEVEMENTS), the medal in colour once earned, and its
+   coins collected with a tap. Ready ones first, then the closest to done; collected ones last. */
+function Achievements() {
+  const w = useWallet();
+  const [all, setAll] = useState(false);
+  const list = R.achievementView(w).slice().sort((a, b) => Number(b.done && !b.claimed) - Number(a.done && !a.claimed) || Number(a.claimed) - Number(b.claimed) || b.now / b.goal - a.now / a.goal);
+  const got = list.filter(a => a.claimed || a.done).length;
+  const shown = all ? list : list.slice(0, 6);
+  return <section className="rx-card-box rx-ach" aria-label="Achievements">
+    <div className="rx-ach-head"><strong className="rx-box-title">Achievements</strong><span>{got} / {list.length}</span></div>
+    <ul>{shown.map(a => <li key={a.id} className={a.claimed ? "claimed" : a.done ? "ready" : ""}>
+      <span className={`rx-ach-medal${a.done ? "" : " off"}`}><AmbaroIcon name={(`medal${a.tier}`) as "medal1"} size={34} /></span>
+      <span className="rx-ach-txt"><strong>{a.name}</strong><small>{a.text}</small>
+        {!a.done && <span className="rx-ach-bar" aria-label={`${a.now} of ${a.goal}`}><i style={{ width: `${Math.round(a.now / a.goal * 100)}%` }} /></span>}
+        {!a.done && <em>{a.now} / {a.goal}</em>}</span>
+      {a.claimed ? <span className="rx-ach-done"><AmbaroIcon name="tick" size={22} /></span>
+        : a.done ? <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => { const c = claimAchievement(a.id); if (c) toast(`${a.name}: +${fmtCoins(c)} coins`); }}><Coin size={16} />{fmtCoins(a.coins)}</button>
+        : <span className="rx-ach-pay"><Coin size={14} />{fmtCoins(a.coins)}</span>}
+    </li>)}</ul>
+    {list.length > 6 && <button type="button" className="rx-ach-more" onClick={() => setAll(v => !v)}>{all ? "Show fewer" : `Show all ${list.length}`}</button>}
+  </section>;
 }
 
 /* ---------- friends ---------- */

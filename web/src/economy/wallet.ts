@@ -119,6 +119,11 @@ export function claimMission(id: string): number {
   if (r.coins) commit(r.w);
   return r.coins;
 }
+export function claimAchievement(id: string): number {
+  const r = R.claimAchievement(wallet, id, Date.now());
+  if (r.coins) commit(r.w);
+  return r.coins;
+}
 export function unlockLook(id: string): boolean {
   const r = R.unlock(wallet, id, Date.now());
   if (r.ok && r.w !== wallet) commit(r.w);

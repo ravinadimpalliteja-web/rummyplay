@@ -36,21 +36,37 @@ window.rcReport = function (game, result, info) {
     list.push(e);
     window.localStorage.setItem(k, JSON.stringify(list.slice(-50)));
   } catch (e) { /* storage off */ }
-  window.rcTally(game, result);
+  window.rcTally(game, result, info && info.online);
   if (window.rcCelebrate) window.rcCelebrate(game, result, info);   // rc-rewards.js
   window.rcPractice(game, result, info);
 };
 /** Running totals per game for the lobbies' stats strip: games, wins, and a streak of days played (India time).
     Called by rcReport here and by reportGame (src/lib/report.ts) for Ludo and Snakes. */
-window.rcTally = function (game, result) {
+window.rcTally = function (game, result, online) {
   try {
     if (result === 'spend' || result === 'earn') return;
+    // the last game against the computer, for Home's "Play again" (one tap starts it again with the same settings)
+    if (!online) window.localStorage.setItem('rc-last-game', JSON.stringify({ g: String(game), at: Date.now() }));
     var sk = 'rc-stats:' + String(game), st = JSON.parse(window.localStorage.getItem(sk) || 'null') || { played: 0, wins: 0, streak: 0, day: 0 };
     var today = Math.floor((Date.now() + 19800000) / 86400000);
     st.played++; if (result === 'win' || result === 'daily') st.wins++;
+    // losses in a row against the computer (for the friendly computer, rcAssist); a win starts it again
+    if (!online) { if (result === 'win' || result === 'daily') st.ls = 0; else if (result === 'lose') st.ls = (st.ls || 0) + 1; }
     if (st.day !== today) { st.streak = st.day === today - 1 ? st.streak + 1 : 1; st.day = today; }
     window.localStorage.setItem(sk, JSON.stringify(st));
   } catch (e) { /* storage off */ }
+};
+/** The friendly computer (Settings: Friendly computer, on unless rc-friendly = "off"): after more losses in a row against
+    the computer than is normal for the table (opponents + 1, at least 2), the computer sometimes picks a weaker move:
+    the chance it returns, 15% more with each further loss, at most 50%. A win brings it back to full strength. The games
+    never use it on Hard. Ludo, EKAH and Chess call it before each computer move. */
+window.rcAssist = function (game, opponents) {
+  try {
+    if (window.localStorage.getItem('rc-friendly') === 'off') return 0;
+    var st = JSON.parse(window.localStorage.getItem('rc-stats:' + game) || 'null'), ls = (st && st.ls) || 0;
+    var need = Math.max(2, (opponents || 1) + 1);
+    return ls < need ? 0 : Math.min(0.5, 0.15 * (ls - need + 1));
+  } catch (e) { return 0; }
 };
 /** This device's totals for one game: { played, wins, streak } (streak = days in a row with a game). */
 window.rcStats = function (game) {
@@ -129,6 +145,9 @@ window.rcPractice = function (game, result, info) {
     };
     try { Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true }); } catch (e) { /* read-only: keep the WebView's own */ }
   }
+
+  /* Background music (rc-music.js): off unless switched on in Settings › Music. */
+  var music = document.createElement('script'); music.src = '/rc-music.js'; music.async = true; document.head.appendChild(music);
 
   /* App skin (app-skin.css + app-skin.js): the app lobby look for EKAH, Chess, Sudoku and Word Puzzle. */
   if (/^\/(ekah|chess|sudoku|words)\/(index\.html)?$/.test(location.pathname)) {

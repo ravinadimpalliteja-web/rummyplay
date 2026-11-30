@@ -321,7 +321,8 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
 export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () => void; joinCode?: string; joinPass?: string }) {
   type Sub = "lobby" | "room" | "table";
   const [sub, setSub] = useState<Sub>(joinCode ? "room" : "lobby");
-  const [bots, setBots] = useState(3);
+  const [bots, setBotsState] = useState(() => { const n = Number(window.localStorage.getItem("rc-ludo-bots")); return n >= 1 && n <= 3 ? n : 3; });
+  const setBots = (n: number) => { setBotsState(n); try { window.localStorage.setItem("rc-ludo-bots", String(n)); } catch { /* storage off */ } };
   /* Game length: Classic (4 tokens each) or Quick (2 tokens each, about half the time). Kept on this phone. */
   const [quick, setQuickState] = useState<boolean>(() => readKey<"quick" | "classic">(QUICK_KEY, ["quick", "classic"], "classic") === "quick");
   const setQuick = (q: boolean) => { setQuickState(q); keep(QUICK_KEY, q ? "quick" : "classic"); };
@@ -480,6 +481,12 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     setLocal(newGame(names.map((_, i) => i), mode === "practice" ? 0 : Math.floor(Math.random() * names.length), quick ? 2 : 4));
     setSub("table");
   };
+  /* Home's "Play again" (sessionStorage rc-autostart): start a game against the computer straight away, with the
+     saved settings, unless a game is waiting to be continued. */
+  useEffect(() => {
+    try { if (window.sessionStorage.getItem("rc-autostart") !== "ludo") return; window.sessionStorage.removeItem("rc-autostart"); } catch { return; }
+    if (!saved && !joinCode) startLocal("practice");
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const resumeLocal = (s: LudoSave) => {
     setLocalMode(s.mode); setLocalNames(s.names); animatedN.current = null; setDisp(null); setLocal(s.game); setSub("table");
   };
@@ -499,7 +506,9 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     else if (local.phase === "move") {
       const forced = local.last?.kind === "roll" ? local.last.forced : null;
       if (bot) {
-        const pick = bestMove(local, seat), think = forced != null ? 350 : cutsWith(local, seat, pick) ? 1100 : 600 + Math.random() * 700;
+        /* the friendly computer (public/app-mode.js rcAssist): after a run of losses, now and then a plain move instead of the best */
+        const assist = (window as unknown as { rcAssist?: (g: string, n: number) => number }).rcAssist?.("ludo", local.order.length - 1) ?? 0;
+        const pick = Math.random() < assist ? local.moves[Math.floor(Math.random() * local.moves.length)] : bestMove(local, seat), think = forced != null ? 350 : cutsWith(local, seat, pick) ? 1100 : 600 + Math.random() * 700;
         id = window.setTimeout(() => setLocal(g => (g && g.n === local.n ? move(g, turnOf(g), pick) : g)), (think + Math.random() * 200) * pace);
       }
       else if (forced != null) id = window.setTimeout(() => setLocal(g => (g ? move(g, turnOf(g), forced) : g)), 300 * pace);

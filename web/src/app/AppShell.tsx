@@ -298,6 +298,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
         <span className="rx-slim-text"><strong>Back to your room</strong><small>{tile.name} · Room {room.code}</small></span>
         <Icon name="chevron" size={18} />
       </button>}
+      <PlayAgainRow onOpen={onOpen} />
       <MissionsRow onOpen={() => onTab("rewards")} />
       <button type="button" className="rx-slim" onClick={() => onTab("leaderboard")}>
         <span className="rx-slim-ico"><Icon name="trophy" size={18} /></span>
@@ -311,6 +312,27 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
       </a>
     </div>
   </div>;
+}
+
+/* "Play again": the last game played against the computer (public/app-mode.js rcTally, rc-last-game), started again in
+   one tap with the same settings: the React games read sessionStorage rc-autostart, the others open with ?play=1. Hidden
+   when that game has a saved game (Home's Continue covers it) or it was more than 3 days ago. */
+const AGAIN: Partial<Record<GameId, string>> = { ludo: "vs Computer", snakes: "vs Computer", ekah: "vs Computer", chess: "vs Computer", sudoku: "a new puzzle", words: "the next level" };
+function PlayAgainRow({ onOpen }: { onOpen: (id: GameId) => void }) {
+  let last: { g: GameId; at: number } | null = null;
+  try { last = JSON.parse(window.localStorage.getItem("rc-last-game") ?? "null"); } catch { /* none */ }
+  if (!last || !AGAIN[last.g] || !isListed(last.g) || Date.now() - last.at > 3 * 86400000 || (SAVED[last.g]?.() ?? false)) return null;
+  const g = last.g, name = TILES.find(t => t.id === g)?.name ?? g;
+  const go = () => {
+    if (g === "ludo" || g === "snakes") { try { window.sessionStorage.setItem("rc-autostart", g); } catch { /* storage off */ } onOpen(g); return; }
+    const url = pageHref(`/${g}/?play=1`), nav = (window as unknown as { rcNavigate?: (u: string) => void }).rcNavigate;
+    if (nav) nav(url); else window.location.href = url;
+  };
+  return <button type="button" className="rx-slim rx-again" onClick={go}>
+    <span className="rx-slim-ico"><Icon name="play" size={18} /></span>
+    <span className="rx-slim-text"><strong>Play again</strong><small>{name} · {AGAIN[g]}</small></span>
+    <Icon name="chevron" size={18} />
+  </button>;
 }
 
 /* Today's three missions on Home: how many are done, the next one to do, and coins waiting to be collected in Rewards. */
@@ -666,8 +688,9 @@ function FriendsTab({ onOpen, onJoin, initial }: { onOpen: (id: GameId) => void;
 const VIBRATE_KEY = "rc-vibrate";
 const readVibrate = () => { try { return window.localStorage.getItem(VIBRATE_KEY) !== "off"; } catch { return true; } };
 
-function Switch({ label, sub, on, onChange }: { label: string; sub: string; on: boolean; onChange: (v: boolean) => void }) {
+function Switch({ label, sub, on, onChange, icon }: { label: string; sub: string; on: boolean; onChange: (v: boolean) => void; icon?: ReactNode }) {
   return <div className="rx-row">
+    {icon && <span className="rx-row-ico" aria-hidden="true">{icon}</span>}
     <div className="rx-row-text"><strong>{label}</strong><span>{sub}</span></div>
     <button type="button" role="switch" aria-checked={on} aria-label={label} className={`rx-switch${on ? " on" : ""}`} onClick={() => onChange(!on)}><span /></button>
   </div>;
@@ -693,6 +716,8 @@ function SettingsTab() {
   const [bigText, setBigText] = useState(() => { try { return window.localStorage.getItem("rc-text") === "large"; } catch { return false; } });
   const [vibrate, setVibrate] = useState(readVibrate);
   const [lessMotion, setLessMotion] = useState(motionReduced);
+  const [music, setMusic] = useState(() => { try { return window.localStorage.getItem("rc-music") === "on"; } catch { return false; } });
+  const [friendly, setFriendly] = useState(() => { try { return window.localStorage.getItem("rc-friendly") !== "off"; } catch { return true; } });
   const [version, setVersion] = useState("");
   useEffect(() => { NativeApp.getInfo().then(i => setVersion(`${i.version} (${i.build})`)).catch(() => {}); }, []);
   return <div className="rx-page rx-settings">
@@ -708,6 +733,15 @@ function SettingsTab() {
         const w = window as unknown as { rcSetBigText?: (on: boolean) => void };
         if (w.rcSetBigText) w.rcSetBigText(v);
         else try { if (v) window.localStorage.setItem("rc-text", "large"); else window.localStorage.removeItem("rc-text"); } catch { /* storage off */ }
+      }} />
+      <Switch label="Music" sub="A slow sitar melody in the background (off for now)" icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>} on={music} onChange={v => {
+        setMusic(v);
+        const m = (window as unknown as { rcMusic?: { set: (on: boolean) => void } }).rcMusic;
+        if (m) m.set(v); else try { if (v) window.localStorage.setItem("rc-music", "on"); else window.localStorage.removeItem("rc-music"); } catch { /* storage off */ }
+      }} />
+      <Switch label="Friendly computer" sub="On Easy and Normal, the computer eases off a little after you lose a few games in a row" on={friendly} onChange={v => {
+        setFriendly(v);
+        try { if (v) window.localStorage.removeItem("rc-friendly"); else window.localStorage.setItem("rc-friendly", "off"); } catch { /* storage off */ }
       }} />
       <Switch label="Less motion" sub="Fewer animations in Ludo, Snakes & Ladders and Chess" on={lessMotion} onChange={v => { setLessMotion(v); setMotionReduced(v); }} />
     </section>

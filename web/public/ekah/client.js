@@ -1082,7 +1082,9 @@
       if (g.phase !== 'play') return;
       if (g.turn !== 0) {
         const turn = g.turn, seq = g.seq;
-        const a = E.botAction(g, turn, g.level);
+        // the friendly computer (app-mode.js rcAssist): on Easy and Normal, after a run of lost matches, now and then an easy move
+        const assist = g.level !== 'hard' && window.rcAssist ? window.rcAssist('ekah', g.players.length - 1) : 0;
+        const a = E.botAction(g, turn, Math.random() < assist ? 'easy' : g.level);
         /* computer players take 1.8 to 2.8 seconds, a little longer when choosing a suit or using a Jodi;
            never while the cards are being dealt or tips are on screen */
         const wait = 1800 + Math.random() * 1000 + (a.color || a.jodi ? 500 : 0) + holdMs();
@@ -1098,7 +1100,8 @@
       if (g.vulnerable !== null) {
         const target = g.vulnerable;
         const chance = { easy: [0.3, 0.12], normal: [0.65, 0.3], hard: [0.95, 0.5] }[g.level][target === 0 ? 0 : 1];
-        if (Math.random() < chance) {
+        const easeOff = g.level !== 'hard' && window.rcAssist ? window.rcAssist('ekah', g.players.length - 1) : 0;
+        if (Math.random() < chance * (target === 0 ? 1 - easeOff : 1)) {
           const catchers = g.players.map((p, i) => i).filter((i) => i !== 0 && i !== target);
           if (catchers.length) {
             const by = catchers[Math.floor(Math.random() * catchers.length)];
@@ -1449,6 +1452,8 @@
     if (guided) toast('Guided game: tips will show the special cards as they come up');
   }
   window.rcEkahGuided = () => playLocalGame(true);
+  /* Home's "Play again" opens /ekah/?play=1: start a game against the computer with the saved settings */
+  if (/[?&]play=1/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => playLocalGame(false), 120); }
   $('playLocal').addEventListener('click', () => playLocalGame());
   $('continueBtn').addEventListener('click', () => {
     const g = readSave();

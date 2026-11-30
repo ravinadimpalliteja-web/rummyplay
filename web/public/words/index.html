@@ -491,6 +491,8 @@ function start(c){
   $('map').hidden=true;$('level').hidden=false;$('level').classList.toggle('isDaily',!!cur.daily);
   layout();updProg();updPot();coins();
 }
+/* Home's "Play again" opens /words/?play=1: the next level on the map */
+if(/[?&]play=1/.test(location.search)){history.replaceState(null,'',location.pathname);setTimeout(()=>{const n=document.querySelector('.node.current');if(n)n.click()},400)}
 function openLevel(i){loadMeanings();const f=flat[i];$('lvWorld').textContent=f.w.name;$('lvNo').textContent=`Level ${f.li+1} of ${f.w.levels.length}`;start({i,...f});if(!P.tut&&i===0)setTimeout(tutorial,500)}
 function openDaily(){const l=dailyLevel();$('lvWorld').textContent='Daily puzzle';$('lvNo').textContent=new Date(istDay()*DAY).toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'long'});
   start({daily:true,i:-1,wi:-1,li:-1,w:{name:'Daily puzzle',levels:[l]},l})}

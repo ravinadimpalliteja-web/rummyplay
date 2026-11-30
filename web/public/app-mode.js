@@ -146,6 +146,9 @@ window.rcPractice = function (game, result, info) {
     try { Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true }); } catch (e) { /* read-only: keep the WebView's own */ }
   }
 
+  /* Background music (rc-music.js): off unless switched on in Settings › Music. */
+  var music = document.createElement('script'); music.src = '/rc-music.js'; music.async = true; document.head.appendChild(music);
+
   /* App skin (app-skin.css + app-skin.js): the app lobby look for EKAH, Chess, Sudoku and Word Puzzle. */
   if (/^\/(ekah|chess|sudoku|words)\/(index\.html)?$/.test(location.pathname)) {
     var skinCss = document.createElement('link');

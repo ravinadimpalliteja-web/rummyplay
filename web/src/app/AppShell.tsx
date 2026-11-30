@@ -715,6 +715,7 @@ function SettingsTab() {
   const [bigText, setBigText] = useState(() => { try { return window.localStorage.getItem("rc-text") === "large"; } catch { return false; } });
   const [vibrate, setVibrate] = useState(readVibrate);
   const [lessMotion, setLessMotion] = useState(motionReduced);
+  const [music, setMusic] = useState(() => { try { return window.localStorage.getItem("rc-music") === "on"; } catch { return false; } });
   const [friendly, setFriendly] = useState(() => { try { return window.localStorage.getItem("rc-friendly") !== "off"; } catch { return true; } });
   const [version, setVersion] = useState("");
   useEffect(() => { NativeApp.getInfo().then(i => setVersion(`${i.version} (${i.build})`)).catch(() => {}); }, []);
@@ -731,6 +732,11 @@ function SettingsTab() {
         const w = window as unknown as { rcSetBigText?: (on: boolean) => void };
         if (w.rcSetBigText) w.rcSetBigText(v);
         else try { if (v) window.localStorage.setItem("rc-text", "large"); else window.localStorage.removeItem("rc-text"); } catch { /* storage off */ }
+      }} />
+      <Switch label="Music" sub="Soft tanpura and sitar in the background" on={music} onChange={v => {
+        setMusic(v);
+        const m = (window as unknown as { rcMusic?: { set: (on: boolean) => void } }).rcMusic;
+        if (m) m.set(v); else try { if (v) window.localStorage.setItem("rc-music", "on"); else window.localStorage.removeItem("rc-music"); } catch { /* storage off */ }
       }} />
       <Switch label="Friendly computer" sub="On Easy and Normal, the computer eases off a little after you lose a few games in a row" on={friendly} onChange={v => {
         setFriendly(v);

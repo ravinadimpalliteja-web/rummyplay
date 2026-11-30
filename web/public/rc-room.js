@@ -130,6 +130,7 @@
       ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m && m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
+        if (o.onMessage) o.onMessage(m);              // every message (room chat listens here)
         if (m.t === 'state') {
           if (m.game !== o.game) return;
           joined = true; rejoin = null; store.set(o.roomKey, m.code); saveLast(o.game, m.code, m.passcode); o.onStatus && o.onStatus('online'); o.onState(m);

@@ -11,7 +11,7 @@ import { victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import TokenPicker from "./TokenPicker";
 import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
-import { ClubBar, PlayStart, RoomEye, WaitingRoom } from "../room/RoomScreens";
+import { ClubBar, PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
 import { gaitOf, rungPose, stepPose, voiceOf, type Gait } from "./motion";
@@ -185,6 +185,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const spotOf = (n: number) => (glMode.current ? spot3D(n) : spot(n));
   const bubbleId = useRef(0);
   const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
+  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you);
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const disp = useRef<Record<number, Disp | null>>({}), dirty = useRef(true);
   const overlay = useRef<SnakeOverlay>({});
@@ -257,6 +258,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     if (!url) { setRoomMsg("The room server address is not set up yet, so rooms are not available."); return; }
     clientRef.current?.close();
     clientRef.current = new RoomClient(url, first, m => {
+      chat.receive(m);
       if (m.t === "state") {
         const v = m as unknown as SLView;
         if (v.game !== "snakes") return;
@@ -940,6 +942,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const where = online && view ? `Room ${view.code}` : "You vs Comp";
   return <section className={`sl-screen table-${tableColour} ${view3d === "flat" ? "flat" : ""}`}>
     <GameBar game="Snakes & Ladders" where={online && view ? `Room ${view.code}` : "Vs Computer"} onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} dark className="sl-head">
+      {online && view && <span className="rs-chat-host" ref={chat.host} />}
       {online && view && <RoomEye code={view.code} pass={view.passcode} game="Snakes & Ladders" />}
       <IconButton label={sound ? "Turn sound off" : "Turn sound on"} pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></IconButton>
       <IconButton label="Settings" expanded={panel === "settings"} onClick={() => togglePanel("settings")}><GearIcon /></IconButton>

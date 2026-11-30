@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import "./room.css";
 import { openAuth, useAccount } from "../auth/account";
 import { copyText, shareOnWhatsApp } from "../lib/share";
@@ -247,4 +247,29 @@ export function RoomEye({ code, pass, game }: { code: string; pass: string; game
       </div>
     </div>}
   </div>;
+}
+
+/* ---------- room chat (text + Ambaro elephant stickers), the shared widget in /rc-chat.js ---------- */
+type ChatApi = { receive: (m: unknown) => void; setVisible: (v: boolean) => void; destroy: () => void };
+declare global { interface Window { rcChat?: { mount: (o: { parent: HTMLElement; send: (m: object) => void; mySeat: () => number }) => ChatApi } } }
+
+/** Room chat for a React game. Put <span ref={chat.host} /> in the game bar; pass every server message to chat.receive. */
+export function useRoomChat(send: (m: object) => void, mySeat: number | undefined) {
+  const api = useRef<ChatApi | null>(null);
+  const sendRef = useRef(send), seatRef = useRef(mySeat ?? -1);
+  sendRef.current = send; seatRef.current = mySeat ?? -1;
+  const pending = useRef<unknown[]>([]);
+  const host = useCallback((el: HTMLSpanElement | null) => {
+    if (!el) { api.current?.destroy(); api.current = null; return; }
+    if (!window.rcChat || api.current) return;
+    api.current = window.rcChat.mount({ parent: el, send: m => sendRef.current(m), mySeat: () => seatRef.current });
+    for (const m of pending.current) api.current.receive(m);
+    pending.current = [];
+  }, []);
+  const receive = useCallback((m: { t?: unknown }) => {
+    if (m.t !== "say" && m.t !== "sayLog" && m.t !== "err") return;
+    if (api.current) api.current.receive(m);
+    else if (m.t !== "err") pending.current = [...pending.current.filter(x => (x as { t?: unknown }).t !== "sayLog" || m.t !== "sayLog"), m].slice(-40);
+  }, []);
+  return { host, receive };
 }

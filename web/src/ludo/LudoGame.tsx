@@ -17,7 +17,7 @@ import { inviteText } from "../lib/share";
 import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./ludo.css";
 import { LudoArt } from "../home/GameArt";
-import { PlayStart, RoomEye, WaitingRoom } from "../room/RoomScreens";
+import { PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
@@ -347,6 +347,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const [, setTick] = useState(0);
 
   const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
+  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you);
 
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const animatedN = useRef<number | null>(null), chain = useRef<Promise<void>>(Promise.resolve()), dispRef = useRef(disp);
@@ -388,6 +389,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     if (!url) { setRoomMsg("The room server address is not set up yet, so rooms are not available."); return; }
     clientRef.current?.close();
     clientRef.current = new RoomClient(url, first, m => {
+      chat.receive(m);
       if (m.t === "state") {
         const v = m as unknown as LView;
         if (v.game !== "ludo") return;
@@ -756,6 +758,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   return <section className="ld-screen">
     <PieceDefs />
     <GameBar game="Ludo" where={online && view ? `Room ${view.code}` : t.mode === "pass" ? "Pass & Play" : "Practice"} onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
+      {online && view && <span className="rs-chat-host" ref={chat.host} />}
       {online && view && <RoomEye code={view.code} pass={view.passcode} game="Ludo" />}
       <IconButton label={sound ? "Sound on" : "Sound off"} pressed={sound} onClick={() => { const v = !sound; setSound(v); try { window.localStorage.setItem("rc-ludo-sound", v ? "on" : "off"); } catch { /* ignore */ } }}><SoundIcon on={sound} /></IconButton>
       <IconButton label="Board style" expanded={sheet === "style"} onClick={() => setSheet(sheet === "style" ? "none" : "style")}><PaletteIcon /></IconButton>

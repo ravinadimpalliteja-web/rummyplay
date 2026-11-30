@@ -425,6 +425,7 @@ html body .club-back{flex:none}
 <script src="/ekah/config.js"></script>
 <script src="/rc-room.js"></script>
 <script src="/rc-avatars.js"></script>
+<script src="/rc-chat.js"></script>
 <script src="/rc-coach.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
@@ -1046,12 +1047,13 @@ html body .club-back{flex:none}
     room = RC.connect({
       game: 'chess', roomKey: ROOM_KEY, first,
       onState: onRoomState,
+      onMessage: (m) => { if (chat) chat.receive(m); },
       onError: (msg, fatal, auth) => {
         if (fatal) { room = null; if (!$('room').hidden || (game && game.mode === 'online')) { game = null; roomView = null; showSetup(); } mpError(msg, auth); }
         else if (!$('room').hidden) $('rmErr').textContent = msg;
         else { const st = document.querySelector('#panel .status'); if (st) st.textContent = msg; }
       },
-      onGone: () => { room = null; roomView = null; eye.refresh(); if (game && game.mode === 'online') game = null; showSetup(); },
+      onGone: () => { room = null; roomView = null; eye.refresh(); if (chat) chat.setVisible(false); if (game && game.mode === 'online') game = null; showSetup(); },
     });
   }
   async function createRoom() {
@@ -1071,7 +1073,7 @@ html body .club-back{flex:none}
     openRoom({ t: 'join', game: 'chess', code, passcode: pass, token: RC.deviceToken(), name: me.username, auth: me.token });
   }
   function leaveOnline(ask) {
-    const go = () => { if (room) room.leave(); room = null; roomView = null; game = null; $('mpCode').value = ''; $('mpPass').value = ''; eye.refresh(); showSetup(); };
+    const go = () => { if (room) room.leave(); room = null; roomView = null; game = null; $('mpCode').value = ''; $('mpPass').value = ''; eye.refresh(); if (chat) chat.setVisible(false); showSetup(); };
     const running = game && game.mode === 'online' && !isOver();
     if (ask && running && typeof window.rcConfirm === 'function') {
       window.rcConfirm({ title: 'Leave this game?', text: 'If you leave the room, your friend wins after 90 seconds.' }).then((ok) => { if (ok) go(); });
@@ -1080,11 +1082,13 @@ html body .club-back{flex:none}
     if (ask && running && !window.confirm('Leave this game? Your friend wins if you do not come back.')) return;
     go();
   }
+  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('.top-tools'), send: (m) => room && room.send(m), mySeat: () => (roomView ? roomView.you : -1) }) : null;
+  if (chat) chat.setVisible(false);
   const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.top-tools'), () => (roomView && room ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
   function onRoomState(v) {
     roomView = v;
     $('mpCode').value = ''; $('mpPass').value = '';   // never keep an old room's code and passcode in the join boxes
-    eye.refresh();
+    eye.refresh(); if (chat) chat.setVisible(true);
     if (v.phase === 'lobby') { if (game && game.mode === 'online') game = null; paintRoom(v); return; }
     enterOnline(v);
   }

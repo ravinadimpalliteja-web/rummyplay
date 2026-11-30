@@ -1064,6 +1064,8 @@
   const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
   let eyeRoom = null;
   const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-tools'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
+  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('#game .topbar .rc-bar-tools'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1) }) : null;
+  if (chat) chat.setVisible(false);
   function OnlineGame(first) {
     let ws = null, live = true, tries = 0, timer = 0, rejoin = null;
     const api = { online: true, isHost: false, room: null };
@@ -1077,11 +1079,12 @@
       ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m && m.t === 'ping') { ws.send('{"t":"pong"}'); return; }   // the room server checking the connection
+        if (chat) chat.receive(m);
         if (m.t === 'state') {
           api.room = m; api.isHost = m.host;
           setTurnClock(m.deadline && m.now ? Date.now() + (m.deadline - m.now) : 0, m.view && m.view.phase === 'play' && m.view.turn === m.view.you);
           store.set(ROOM_KEY, m.code);
-          rejoin = null; eyeRoom = m; eye.refresh();
+          rejoin = null; eyeRoom = m; eye.refresh(); if (chat) chat.setVisible(true);
           if (RCR) RCR.saveLast('ekah', m.code, m.passcode);
           $('joinCode').value = ''; $('joinPass').value = '';   // never keep an old room's code and passcode in the join boxes
           if (m.phase === 'lobby') lobby(m);
@@ -1108,7 +1111,7 @@
           else if (!$('lobby').classList.contains('hidden')) $('lobbyErr').textContent = m.msg;
           else toast(m.msg, true);
         } else if (m.t === 'left') {
-          store.del(ROOM_KEY); eyeRoom = null; eye.refresh();
+          store.del(ROOM_KEY); eyeRoom = null; eye.refresh(); if (chat) chat.setVisible(false);
           if (RCR) RCR.clearLast('ekah');
         }
       };
@@ -1127,7 +1130,7 @@
     api.leave = () => {
       live = false; clearTimeout(timer);
       api.send({ t: 'leave' });
-      store.del(ROOM_KEY); eyeRoom = null; eye.refresh();
+      store.del(ROOM_KEY); eyeRoom = null; eye.refresh(); if (chat) chat.setVisible(false);
       if (RCR) RCR.clearLast('ekah');
       $('joinCode').value = ''; $('joinPass').value = '';
       setTimeout(() => { try { ws.close(); } catch (e) {} }, 150);

@@ -736,3 +736,8 @@ html.rc-app .ld-screen .ld-board-wrap{filter:drop-shadow(0 18px 30px rgba(0,0,0,
 /* amounts with the Ambaro coin (src/ui/Coin.tsx) */
 .ld-coinamt,.ld-price{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
 .ld-coinamt .rx-coin,.ld-price .rx-coin{flex:none}
+/* Speed: Normal / Fast (src/lib/speed.ts) */
+.ld-speed{display:flex;align-items:center;gap:6px;margin:12px 0 0;font-size:13px;font-weight:700}
+.ld-speed span{flex:1}
+.ld-speed button{min-width:76px;min-height:34px;border-radius:17px;border:1.5px solid rgba(217,180,90,.6);background:transparent;color:inherit;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.ld-speed button.on{background:linear-gradient(180deg,#ffe29a,#e9c46a);color:#2a1605;border-color:transparent}

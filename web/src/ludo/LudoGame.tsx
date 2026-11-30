@@ -16,6 +16,7 @@ import { celebrate } from "../snakes/confetti";
 import { Celebration } from "./Celebration";
 import ambaroMedallion from "../brand/ambaro-medallion.webp";
 import { motionReduced, setMotionReduced } from "../lib/motion";
+import { fastGame, paceFor, setFastGame } from "../lib/speed";
 import { inviteText } from "../lib/share";
 import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./ludo.css";
@@ -48,8 +49,9 @@ const isLudoSave = (d: unknown): d is LudoSave => {
 const ROT: Record<Color, number> = { blue: 0, red: -90, green: 180, yellow: 90 };
 const CORNERS: [number, number][] = [[18, 15], [82, 15], [82, 85], [18, 85]];
 let reduced = motionReduced();
-let pace = reduced ? 0.3 : 1;
-const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace = on ? 0.3 : 1; };
+let pace = paceFor(reduced);
+const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace = paceFor(on); };
+const setSpeed = (fast: boolean) => { setFastGame(fast); pace = paceFor(reduced); };
 const wait = (ms: number) => new Promise<void>(r => window.setTimeout(r, ms * pace));
 const copyTokens = (t: Record<number, Tok[]>) => JSON.parse(JSON.stringify(t)) as Record<number, Tok[]>;
 
@@ -339,6 +341,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const [hits, setHits] = useState<string[]>([]);
   const [duel, setDuel] = useState<{ atk: string; vic: string[] } | null>(null);
   const [lessMotion, setLessMotion] = useState(reduced);
+  const [fast, setFast] = useState(fastGame);
   const [lastDie, setLastDie] = useState<Record<number, number>>({});   // the value showing on each player's die
   const [rollingSeat, setRollingSeat] = useState<number | null>(null);
   const [tokenSet, setTokenSet] = useState<TokenSet>(() => readKey(TOKEN_KEY, TOKEN_SETS.map(x => x.id), "ambaro"));
@@ -876,6 +879,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     </div>}
     {sheet === "style" && <div className="ld-sheet" role="dialog" aria-label="Token and dice style">
       <StylePicker tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} />
+      <div className="ld-speed" role="radiogroup" aria-label="Game speed"><span>Speed</span>{([false, true] as const).map(f => <button key={String(f)} type="button" role="radio" aria-checked={f === fast} className={f === fast ? "on" : ""} onClick={() => { setSpeed(f); setFast(f); }}>{f ? "Fast" : "Normal"}</button>)}</div>
       <label className="ld-motion"><input type="checkbox" checked={lessMotion} onChange={e => { setReduced(e.target.checked); setLessMotion(e.target.checked); }} /> Reduce animations <small>(shorter moves, no capture duel)</small></label>
       <p className="ld-small">Your choice is saved on this device. In a room, everyone sees their own style.</p>
       <button className="gold-button" onClick={() => setSheet("none")}>Done</button>

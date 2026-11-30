@@ -506,7 +506,9 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     else if (local.phase === "move") {
       const forced = local.last?.kind === "roll" ? local.last.forced : null;
       if (bot) {
-        const pick = bestMove(local, seat), think = forced != null ? 350 : cutsWith(local, seat, pick) ? 1100 : 600 + Math.random() * 700;
+        /* the friendly computer (public/app-mode.js rcAssist): after a run of losses, now and then a plain move instead of the best */
+        const assist = (window as unknown as { rcAssist?: (g: string, n: number) => number }).rcAssist?.("ludo", local.order.length - 1) ?? 0;
+        const pick = Math.random() < assist ? local.moves[Math.floor(Math.random() * local.moves.length)] : bestMove(local, seat), think = forced != null ? 350 : cutsWith(local, seat, pick) ? 1100 : 600 + Math.random() * 700;
         id = window.setTimeout(() => setLocal(g => (g && g.n === local.n ? move(g, turnOf(g), pick) : g)), (think + Math.random() * 200) * pace);
       }
       else if (forced != null) id = window.setTimeout(() => setLocal(g => (g ? move(g, turnOf(g), forced) : g)), 300 * pace);

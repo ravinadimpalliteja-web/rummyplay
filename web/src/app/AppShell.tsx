@@ -715,6 +715,7 @@ function SettingsTab() {
   const [bigText, setBigText] = useState(() => { try { return window.localStorage.getItem("rc-text") === "large"; } catch { return false; } });
   const [vibrate, setVibrate] = useState(readVibrate);
   const [lessMotion, setLessMotion] = useState(motionReduced);
+  const [friendly, setFriendly] = useState(() => { try { return window.localStorage.getItem("rc-friendly") !== "off"; } catch { return true; } });
   const [version, setVersion] = useState("");
   useEffect(() => { NativeApp.getInfo().then(i => setVersion(`${i.version} (${i.build})`)).catch(() => {}); }, []);
   return <div className="rx-page rx-settings">
@@ -730,6 +731,10 @@ function SettingsTab() {
         const w = window as unknown as { rcSetBigText?: (on: boolean) => void };
         if (w.rcSetBigText) w.rcSetBigText(v);
         else try { if (v) window.localStorage.setItem("rc-text", "large"); else window.localStorage.removeItem("rc-text"); } catch { /* storage off */ }
+      }} />
+      <Switch label="Friendly computer" sub="On Easy and Normal, the computer eases off a little after you lose a few games in a row" on={friendly} onChange={v => {
+        setFriendly(v);
+        try { if (v) window.localStorage.removeItem("rc-friendly"); else window.localStorage.setItem("rc-friendly", "off"); } catch { /* storage off */ }
       }} />
       <Switch label="Less motion" sub="Fewer animations in Ludo, Snakes & Ladders and Chess" on={lessMotion} onChange={v => { setLessMotion(v); setMotionReduced(v); }} />
     </section>

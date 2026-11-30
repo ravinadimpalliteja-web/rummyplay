@@ -767,6 +767,14 @@ html body .club-back{flex:none}
   /* ---------- computer opponent (Web Worker, with a main-thread fallback) ---------- */
   let worker = null, reqId = 0;
   try { worker = new Worker('worker.js'); worker.onerror = () => { worker = null; }; } catch { worker = null; }
+  /** A plain legal move (the friendly computer on Easy): any move, a capture now and then. */
+  function easierMove(fen) {
+    const t = new Chess(fen), ms = t.moves({ verbose: true });
+    if (!ms.length) return null;
+    const caps = ms.filter((x) => x.captured), pick = caps.length && Math.random() < .4 ? caps : ms;
+    const m = pick[Math.floor(Math.random() * pick.length)];
+    return { from: m.from, to: m.to, promotion: m.promotion };
+  }
   function think(fen, level) {
     const id = ++reqId;
     return new Promise((resolve) => {
@@ -802,7 +810,9 @@ html body .club-back{flex:none}
     if (!game || game.mode !== 'ai' || thinking || isOver() || g.turn() === game.human) return;
     thinking = true; render();
     const startedAt = Date.now(), fenAt = g.fen();
-    const m = await think(fenAt, game.level);
+    // the friendly computer (app-mode.js rcAssist): on Easy and Medium, after a run of losses, now and then an easier move
+    const assist = game.level !== 'hard' && window.rcAssist ? window.rcAssist('chess', 1) : 0;
+    const m = Math.random() < assist ? (game.level === 'easy' ? easierMove(fenAt) : await think(fenAt, 'easy')) : await think(fenAt, game.level);
     await new Promise((r) => setTimeout(r, Math.max(0, humanDelay(m) - (Date.now() - startedAt))));
     thinking = false;
     if (!game || g.fen() !== fenAt || isOver()) { render(); return; }   // the game changed while thinking (undo, new game, time ran out)

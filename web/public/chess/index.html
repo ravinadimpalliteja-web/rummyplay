@@ -157,6 +157,8 @@ body[data-board-theme="emerald"] { --light-sq:#e1eee2; --dark-sq:#327b5a; --boar
 .board-wrap { background:linear-gradient(145deg,#f3dfaa,#96733a 42%,#4e3b22); padding:6px; box-shadow:0 18px 38px #0009, inset 0 1px 0 #fff8, inset 0 -2px 0 #3c2a18; }
 .board { box-shadow:0 2px 8px #0007; }
 .sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(240, 210, 120, .42); }
+/* the opponent's last move is sky blue, so it stands apart from your own (gold) and from gold pieces */
+.sq.last.opp::before { background: rgba(86, 180, 233, .5); }
 .sq.sel::before { content: ""; position: absolute; inset: 0; background: rgba(240, 210, 120, .7); }
 .sq.check::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(232, 70, 60, .95) 0%, rgba(232, 70, 60, .55) 45%, transparent 75%); }
 .sq .dot { position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(12, 40, 30, .32); pointer-events: none; }
@@ -244,6 +246,10 @@ body[data-board-theme="emerald"] { --light-sq:#e1eee2; --dark-sq:#327b5a; --boar
 .theme-dialog-copy{margin:10px 0 18px;color:#c2d0c7;font-size:13px}
 .theme-close{width:34px;height:34px;border:1px solid #587462;border-radius:10px;background:#0b2c20;color:#f4e5bd;font-size:24px;line-height:1}
 .theme-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.piece-head{margin:16px 0 8px;font:600 18px/1.1 var(--font-display)}
+.piece-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;padding:4px;border-radius:7px;background:#d9cfb8}
+.piece-preview svg{width:100%;height:auto;display:block}
+.theme-dialog{max-height:calc(100svh - 36px);overflow-y:auto}
 .theme-card{min-width:0;display:grid;gap:7px;padding:9px;border:1px solid #315846;border-radius:12px;background:#0c3023;color:#f5edda;text-align:left;cursor:pointer}
 .theme-card[aria-pressed=true]{border:2px solid #d6b45e;padding:8px;box-shadow:0 3px 12px #0005}
 .theme-card b{font-size:12px;line-height:1.2}
@@ -410,8 +416,8 @@ html body .club-back{flex:none}
 
   <div class="theme-dialog-backdrop" id="themeDialog" hidden>
     <section class="theme-dialog" role="dialog" aria-modal="true" aria-labelledby="themeDialogTitle">
-      <div class="theme-dialog-head"><div><p class="eyebrow">Personalise your game</p><h2 id="themeDialogTitle">Choose a board</h2></div><button class="theme-close" id="themeClose" type="button" aria-label="Close themes">×</button></div>
-      <p class="theme-dialog-copy">Select a chessboard style. You can change it anytime.</p>
+      <div class="theme-dialog-head"><div><p class="eyebrow">Personalise your game</p><h2 id="themeDialogTitle">Board and pieces</h2></div><button class="theme-close" id="themeClose" type="button" aria-label="Close themes">×</button></div>
+      <p class="theme-dialog-copy">Choose a board and a piece set. You can change them anytime.</p>
       <div class="theme-cards">
         <button class="theme-card" type="button" data-theme="emerald" aria-pressed="true"><span class="theme-preview emerald-preview"></span><b>Emerald Classic</b><small>Default</small></button>
         <button class="theme-card" type="button" data-theme="walnut" aria-pressed="false"><span class="theme-preview walnut-preview"></span><b>Classic Wood</b></button>
@@ -419,6 +425,8 @@ html body .club-back{flex:none}
         <button class="theme-card" type="button" data-theme="sandstone" aria-pressed="false"><span class="theme-preview sandstone-preview"></span><b>Sandstone Light</b></button>
         <button class="theme-card" type="button" data-theme="ocean" aria-pressed="false"><span class="theme-preview ocean-preview"></span><b>Ocean Classic</b></button>
       </div>
+      <h3 class="piece-head">Pieces</h3>
+      <div class="theme-cards" id="pieceCards"></div>
     </section>
   </div>
 
@@ -452,7 +460,7 @@ html body .club-back{flex:none}
   function applyTheme(theme) {
     const selected = validThemes.includes(theme) ? theme : 'emerald';
     document.body.dataset.boardTheme = selected;
-    document.querySelectorAll('.theme-card').forEach((button) => {
+    document.querySelectorAll('.theme-card[data-theme]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.theme === selected));
     });
     store.set(THEME_KEY, selected);
@@ -473,7 +481,7 @@ html body .club-back{flex:none}
     if (event.key === 'Escape' && !themeDialog.hidden) closeThemeDialog();
   });
   applyTheme(initialTheme);
-  document.querySelectorAll('.theme-card').forEach((button) => {
+  document.querySelectorAll('.theme-card[data-theme]').forEach((button) => {
     button.addEventListener('click', () => {
       applyTheme(button.dataset.theme);
       closeThemeDialog();
@@ -490,12 +498,41 @@ html body .club-back{flex:none}
     Q: '<path d="M14.6 30.5 10.8 14l4.9 8.2 1-10.6 3 9.6 2.8-11 2.8 11 3-9.6 1 10.6 4.9-8.2-3.8 16.5z"/><circle cx="10.8" cy="13" r="2.1"/><circle cx="16.7" cy="10.6" r="2.1"/><circle cx="22.5" cy="9" r="2.1"/><circle cx="28.3" cy="10.6" r="2.1"/><circle cx="34.2" cy="13" r="2.1"/><path d="M14.6 30.5h15.8l1.4 4.5H13.2z"/>' + BASE,
     K: '<path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M22.5 18v12.5" fill="none"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/>' + BASE,
   };
-  function pieceSVG(p, cls = 'pc') {
+  /* Piece sets: the same original Ambaro shapes in five finishes (no other site's artwork). [fill, outline, eye, width] */
+  const PIECE_SETS = {
+    royal:  { name: 'Ambaro Royal', note: 'Gold and maroon', w: ['url(#cp-goW)', '#6b4a10', '#6b4a10', 1.5], b: ['url(#cp-goB)', '#f0c75e', '#f0c75e', 1.5] },
+    ivory:  { name: 'Ivory & Ebony', note: 'Classic', w: ['url(#cp-ivW)', '#1c2a22', '#1c2a22', 1.5], b: ['url(#cp-ivB)', '#d9b96f', '#d9b96f', 1.5] },
+    marble: { name: 'Marble & Jade', note: 'Calm and elegant', w: ['url(#cp-maW)', '#59606b', '#59606b', 1.5], b: ['url(#cp-maB)', '#bde8d3', '#bde8d3', 1.5] },
+    sandal: { name: 'Sandalwood', note: 'Carved wood', w: ['url(#cp-saW)', '#5c3a17', '#5c3a17', 1.5], b: ['url(#cp-saB)', '#f2c48c', '#f2c48c', 1.5] },
+    flat:   { name: 'Neo Flat', note: 'Bold, sharpest on small phones', w: ['#f7f7f7', '#4a4a4a', '#4a4a4a', 2.2], b: ['#3a3a3a', '#111', '#f7f7f7', 2.2] },
+  };
+  const PIECE_KEY = 'rc-chess-pieces';
+  let pieceSet = PIECE_SETS[store.get(PIECE_KEY)] ? store.get(PIECE_KEY) : 'royal';
+  (function pieceGradients() {
+    const g = (id, a, b, c) => `<linearGradient id="cp-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient>`;
+    const defs = document.createElement('div');
+    defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    defs.setAttribute('aria-hidden', 'true');
+    defs.innerHTML = '<svg width="0" height="0"><defs>' + g('goW', '#fff1a6', '#e9b73c', '#a8741f') + g('goB', '#b8344a', '#4a0b16') + g('ivW', '#ffffff', '#e7e0cf') + g('ivB', '#4a4a4a', '#141414')
+      + g('maW', '#ffffff', '#eef0f2', '#b9bec6') + g('maB', '#3f8f74', '#0b2a20') + g('saW', '#f7d7a3', '#b57d40') + g('saB', '#8a4528', '#341208') + '</defs></svg>';
+    document.body.appendChild(defs);
+  })();
+  function pieceSVG(p, cls = 'pc', set) {
     const white = p === p.toUpperCase();
-    const fill = white ? '#faf4e4' : '#1f2a24', stroke = white ? '#1c2a22' : '#d9b96f';
-    const eye = white ? '#1c2a22' : '#d9b96f';
-    return `<svg class="${cls}" viewBox="0 0 45 45" aria-hidden="true"><g fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${SHAPES[p.toUpperCase()].replace('class="eye"', `fill="${eye}" stroke="none"`)}</g></svg>`;
+    const [fill, stroke, eye, sw] = PIECE_SETS[set || pieceSet][white ? 'w' : 'b'];
+    return `<svg class="${cls}" viewBox="0 0 45 45" aria-hidden="true"><g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">${SHAPES[p.toUpperCase()].replace('class="eye"', `fill="${eye}" stroke="none"`)}</g></svg>`;
   }
+  // the piece-set picker, in the Themes dialog under the boards
+  (function piecePicker() {
+    const box = $('pieceCards'); if (!box) return;
+    box.innerHTML = Object.keys(PIECE_SETS).map((k) => `<button class="theme-card piece-card" type="button" data-set="${k}" aria-pressed="${k === pieceSet}"><span class="piece-preview">${['K', 'Q', 'N', 'k', 'q', 'n'].map((x) => pieceSVG(x, '', k)).join('')}</span><b>${PIECE_SETS[k].name}</b><small>${PIECE_SETS[k].note}</small></button>`).join('');
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-set]'); if (!b) return;
+      pieceSet = b.dataset.set; store.set(PIECE_KEY, pieceSet);
+      box.querySelectorAll('[data-set]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (typeof render === 'function' && !$('game').hidden) render();
+    });
+  })();
   /* ---------- sound: wooden pieces set on a wooden board, and soft chimes, made with the Web Audio API (no sound files) ---------- */
   const sound = (() => {
     let ctx = null, noise = null, on = store.get(SOUND_KEY) !== false;
@@ -848,11 +885,14 @@ html body .club-back{flex:none}
     const moves = selected ? g.moves({ square: selected }) : [];
     const targets = new Map(moves.map((m) => [m.to, m]));
     const checkSq = g.inCheck() ? findKing(g.turn()) : null;
+    // whose was the last move: the opponent's when it was not made by this player's colour (pass & play: always gold)
+    const mineColor = (game && game.human) || null;
+    const lastByOpp = !!(last && mineColor && last.color !== mineColor);
     let html = '';
     for (let i = 0; i < 64; i++) {
       const row = orient === 'w' ? Math.floor(i / 8) : 7 - Math.floor(i / 8), col = orient === 'w' ? i % 8 : 7 - (i % 8);
       const sq = FILES[col] + (8 - row), p = g.board()[row][col];
-      const cls = ['sq', (row + col) % 2 ? 'd' : '', last && (last.from === sq || last.to === sq) ? 'last' : '', selected === sq ? 'sel' : '', checkSq === sq ? 'check' : '', hint && (hint.from === sq || hint.to === sq) ? 'hint' : ''].join(' ');
+      const cls = ['sq', (row + col) % 2 ? 'd' : '', last && (last.from === sq || last.to === sq) ? (lastByOpp ? 'last opp' : 'last') : '', selected === sq ? 'sel' : '', checkSq === sq ? 'check' : '', hint && (hint.from === sq || hint.to === sq) ? 'hint' : ''].join(' ');
       const t = targets.get(sq);
       html += `<button class="${cls}" data-sq="${sq}" type="button" role="gridcell" aria-label="${sq}${p ? ' ' + pieceName(p) : ''}">`
         + (i % 8 === 0 ? `<span class="coord r">${8 - row}</span>` : '') + (i >= 56 ? `<span class="coord f">${FILES[col]}</span>` : '')

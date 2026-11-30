@@ -45,6 +45,7 @@ begin
     set points = p.points + excluded.points, wins = p.wins + excluded.wins, played = p.played + excluded.played;
   return new;
 end $$;
+revoke execute on function public._points_from_stats() from public, anon, authenticated;
 
 drop trigger if exists player_points_from_stats on public.player_game_stats;
 create trigger player_points_from_stats after insert or update on public.player_game_stats

@@ -490,9 +490,9 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         if (glGaps.current.length >= 24) {
           const med = [...glGaps.current].sort((a, b) => a - b)[12]; glGaps.current = [];
           if (DEBUG) { const w = window as unknown as { __slGlMeds?: number[] }; w.__slGlMeds = [...(w.__slGlMeds ?? []), Math.round(med)]; }
-          // a slow device loses its shadows; the 3D board (and its 3D tokens) is never swapped for the flat one
+          // a slow device loses its shadows, then a little resolution; the 3D board (and its 3D tokens) is never swapped for the flat one
           slowChecks = med > 42 ? slowChecks + 1 : 0;
-          if (slowChecks >= 2) { sc0.degrade(); slowChecks = 0; }
+          if (slowChecks >= 2) { if (sc0.degrade()) dirty.current = true; slowChecks = 0; }
         }
       }
       drewLast = false;

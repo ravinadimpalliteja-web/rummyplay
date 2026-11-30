@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/app-mode.js"></script>
-    <script>try{var t=localStorage.getItem("ekahTable");if(t==="kesari"||t==="emerald")document.documentElement.dataset.table=t}catch(e){}</script>
+    <script>try{var t=localStorage.getItem("ekahTable");if(t==="kesari"||t==="emerald")document.documentElement.dataset.table=t;var k=localStorage.getItem("ekahCards");if(/^(gold|mandala|neon|pastel|folk)$/.test(k||""))document.documentElement.dataset.cards=k}catch(e){}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ambaro">
 <meta property="og:title" content="Ambaro">
@@ -130,6 +130,8 @@
         <button type="button" class="t-kesari" data-table="kesari" aria-pressed="false"><span aria-hidden="true"></span>Kesari</button>
         <button type="button" class="t-emerald" data-table="emerald" aria-pressed="false"><span aria-hidden="true"></span>Emerald</button>
       </div>
+      <h2 id="cardsLbl" style="margin-top:16px">Card style</h2>
+      <div class="card-themes" id="cardThemes" role="group" aria-labelledby="cardsLbl"></div>
     </div>
   </div>
 </section>

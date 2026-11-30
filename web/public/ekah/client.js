@@ -42,6 +42,14 @@
       store.set('ekahTable', applyTable(b.dataset.table));
     });
   })();
+  /* Card styles: the same cards in six finishes (style.css, :root[data-cards]). */
+  const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani']];
+  function applyCards(name) {
+    const k = CARD_STYLES.some((x) => x[0] === name) ? name : 'classic';
+    if (k === 'classic') delete document.documentElement.dataset.cards; else document.documentElement.dataset.cards = k;
+    document.querySelectorAll('#cardThemes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cards === k)));
+    return k;
+  }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- card rendering ----------
@@ -1341,6 +1349,13 @@
     { v: 'normal', label: 'Normal', html: 'Normal<small>Fair fight</small>' },
     { v: 'hard', label: 'Hard', html: 'Hard<small>No mercy</small>' }
   ], store.get('ekahLevel') || 'normal', (v) => store.set('ekahLevel', v));
+  (function initCards() {
+    const box = $('cardThemes'); if (!box) return;
+    const sample = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'rin', suit: 'JAL' }, { type: 'mahakal', suit: null }];
+    box.innerHTML = CARD_STYLES.map(([k, n]) => '<button type="button" data-cards="' + k + '" aria-pressed="false"><span class="cs-prev" data-cards-prev="' + k + '">' + sample.map((c) => cardHTML(c)).join('') + backHTML() + '</span>' + n + '</button>').join('');
+    applyCards(store.get('ekahCards'));
+    box.addEventListener('click', (e) => { const b = e.target.closest('button[data-cards]'); if (b) store.set('ekahCards', applyCards(b.dataset.cards)); });
+  })();
   $('learnCards').innerHTML = [{ type: 'num', suit: 'JAL', value: 7 }, { type: 'maya', suit: 'VAYU' }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
   $('homeFan').innerHTML = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'maya', suit: 'JAL' }, { type: 'num', suit: 'PRITHVI', value: 9 }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
   $('playLocal').addEventListener('click', () => {

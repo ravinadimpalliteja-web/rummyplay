@@ -446,3 +446,27 @@
 .sl-win-rays{position:absolute;inset:-60%;border-radius:50%;background:repeating-conic-gradient(rgba(255,224,140,.22) 0 8deg,rgba(255,224,140,0) 8deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 68%);mask-image:radial-gradient(circle,#000 0,transparent 68%);animation:slRays 12s linear infinite}
 @media (prefers-reduced-motion:reduce){.sl-champ-rays,.sl-win-rays,.sl-pdie.ready,.sl-pdie.ready::after{animation:none}}
 .sl-win .gold-button{background:linear-gradient(180deg,#ffe29a,#e9b44c);color:#2a1605;box-shadow:0 4px 0 #a9782a;font-weight:800}
+
+/* the turn message keeps a fixed two-line height, so the board above never changes size between turns (that blinked) */
+.sl-msg{height:2.7em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (orientation:portrait) and (max-height:700px){.sl-msg{height:2.6em}}
+
+/* settings: one line per setting with its current choice; tap to open it in place */
+.sl-set{gap:8px}
+.sl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid var(--sl-line);border-radius:13px;background:rgba(255,255,255,.04);font-weight:700}
+.sl-seg{display:inline-flex;gap:3px;padding:3px;border-radius:11px;background:rgba(0,0,0,.3)}
+.sl-seg button{min-width:52px;padding:6px 12px;border:0;border-radius:9px;background:none;color:var(--sl-ink);font-weight:800;cursor:pointer}
+.sl-seg button.on{background:linear-gradient(180deg,#ffe29a,#e9c46a);color:#2a1605}
+.sl-seg button:disabled{opacity:.4}
+.sl-hint{margin:-2px 4px 0;font-size:12px;color:var(--sl-muted)}
+.sl-acc{border:1px solid var(--sl-line);border-radius:13px;background:rgba(255,255,255,.04);overflow:hidden}
+.sl-acc.open{border-color:var(--sl-gold)}
+.sl-acc-h{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;background:none;color:var(--sl-ink);text-align:left;cursor:pointer}
+.sl-acc-h>span:not(.sl-mini){flex:1;display:grid;line-height:1.15}
+.sl-acc-h b{font-size:14px}.sl-acc-h small{font-size:12px;color:var(--sl-gold)}
+.sl-acc-h em{font-style:normal;font-size:20px;color:var(--sl-gold);transition:transform .2s}
+.sl-acc.open .sl-acc-h em{transform:rotate(90deg)}
+.sl-acc-h .sl-model,.sl-acc-h .sl-swatch{width:30px;height:30px;flex:none;border-radius:8px}
+.sl-acc-h .sl-mini{width:30px;height:30px;--ds:30px;flex:none}
+.sl-acc-in{padding:0 10px 10px;display:grid;gap:6px}
+.sl-sub{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--sl-gold)}

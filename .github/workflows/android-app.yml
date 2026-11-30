@@ -56,6 +56,8 @@ jobs:
           npm install
           # The commit this code comes from: live updates compare it with the published version.
           BUNDLE_VERSION="${GITHUB_SHA::7}" npm run build
+          # Source maps help debug the website but only add ~5 MB to the app download, so the app leaves them out.
+          find dist -name '*.map' -delete
 
       - name: Create the Android project
         env:

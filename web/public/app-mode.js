@@ -239,13 +239,26 @@ window.rcPractice = function (game, result, info) {
      plugin when the GOOGLE_SERVICES_JSON secret exists). App crashes are caught natively; this also sends
      JavaScript errors from the games, with the page and line, so we can fix them. No names, coins or game data
      are sent. At most 20 reports per page load. */
+  /* Without Firebase, the same reports go to our own database (supabase/migrations/20261202_app_errors.sql):
+     only the message, the page and the line. At most 5 per page load, each message once. */
   var FC = C.Plugins && C.Plugins.FirebaseCrashlytics;
-  if (FC && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('FirebaseCrashlytics')) {
-    var sent = 0;
-    var report = function (msg) {
-      if (sent++ >= 20) return;
-      try { FC.recordException({ message: String(msg).slice(0, 1000) }).catch(function () {}); } catch (e) { /* plugin off */ }
-    };
+  var hasFC = !!(FC && typeof C.isPluginAvailable === 'function' && C.isPluginAvailable('FirebaseCrashlytics'));
+  var sent = 0, seen = {};
+  var report = function (msg) {
+    msg = String(msg).slice(0, 600);
+    if (sent >= (hasFC ? 20 : 5) || seen[msg]) return;
+    sent++; seen[msg] = 1;
+    if (hasFC) { try { FC.recordException({ message: msg }).catch(function () {}); } catch (e) { /* plugin off */ } return; }
+    var url = String(window.RC_SUPABASE_URL || ''), key = String(window.RC_SUPABASE_KEY || '');
+    if (!/^https:\/\//.test(url) || !key || /ResizeObserver loop|Script error\.?$/.test(msg)) return;
+    try {
+      fetch(url + '/rest/v1/rpc/report_app_error', { method: 'POST', keepalive: true,
+        headers: { apikey: key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_message: msg, p_page: location.pathname, p_version: String(window.RC_APP_VERSION || '') || null }) })
+        .catch(function () {});
+    } catch (e) { /* offline */ }
+  };
+  {
     window.addEventListener('error', function (e) {
       var where = (e.filename || location.pathname).replace(location.origin, '') + ':' + (e.lineno || 0);
       report((e.message || 'Error') + ' @ ' + where);

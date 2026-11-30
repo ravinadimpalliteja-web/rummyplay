@@ -7,6 +7,12 @@ import { listenForSiteLinks } from "./lib/native";
 
 startLiveUpdates();
 listenForSiteLinks();
+// crash reports from this page go through /app-mode.js, which reads these (the game pages get them from /ekah/config.js)
+{
+  const w = window as unknown as Record<string, string | undefined>;
+  w.RC_SUPABASE_URL ??= (import.meta.env.VITE_SUPABASE_URL ?? "").trim().replace(/\/+$/, "");
+  w.RC_SUPABASE_KEY ??= (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "").trim();
+}
 
 /* Instant home (see index.html): when the app leaves the home screen for another page, keep a picture of it. */
 window.addEventListener("pagehide", () => {

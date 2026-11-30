@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "app:build": "npm run build && cap sync android"
+    "app:build": "npm run build && cap sync android",
+    "slow-phone": "node tools/slow-phone.cjs"
   },
   "dependencies": {
     "react": "^19.1.0",

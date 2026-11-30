@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
 import { pageHref } from "../lib/native";
@@ -10,7 +10,9 @@ import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
 import * as R from "../economy/rules";
 import { claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
 import { BGS, isCream, setBg, shellVars, useBg } from "./theme";
-import Glider from "./Glider";
+import Glider, { GliderDots } from "./Glider";
+import { Avatar, AvatarPicker, useMyAvatar } from "./avatar";
+import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
 
 /* The Android app's own layout, "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
@@ -19,7 +21,7 @@ import "./app-shell.css";
    Settings. Phones: bottom bar. Tablets (840px+): side rail. Only used inside the app; the website keeps its own
    home page, and the games open full screen outside this shell. Name and logo are placeholders until final. */
 
-export type AppTab = "home" | "friends" | "rewards" | "profile" | "settings";
+export type AppTab = "home" | "friends" | "rewards" | "profile" | "settings" | "leaderboard";
 
 const ART: Record<GameId, () => ReactNode> = {
   ekah: () => <EkahArt />, ludo: () => <LudoArt />, snakes: () => <SnakesArt />, chess: () => <ChessArt />, sudoku: () => <SudokuArt />, words: () => <WordArt />,
@@ -55,10 +57,38 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
     default: return <svg {...p}><path d="M9 6l6 6-6 6" /></svg>;
   }
 }
-export const Coin = ({ size = 22 }: { size?: number }) => (
-  /* The Ambaro coin: gold, with the lotus from the logo (not a crown or a chip, so it never looks like a casino token). */
-  <svg className="rx-coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="#F5C542" stroke="#B8862B" strokeWidth="1.3" /><circle cx="12" cy="12" r="8.3" fill="none" stroke="#B8862B" strokeWidth=".7" opacity=".7" /><g fill="#B8862B"><path d="M12 5.6c1.5 1.6 2.1 3.6 0 7.4-2.1-3.8-1.5-5.8 0-7.4z" /><path d="M6.6 8.9c2.1.2 3.8 1.5 5 4.6-3.2-.6-4.6-2.3-5-4.6z" /><path d="M17.4 8.9c-.4 2.3-1.8 4-5 4.6 1.2-3.1 2.9-4.4 5-4.6z" /><path d="M6.8 14.2c1.6 1.4 3.3 1.9 5.2 1.9s3.6-.5 5.2-1.9c-.9 2-2.8 3.2-5.2 3.2s-4.3-1.2-5.2-3.2z" /></g></svg>
-);
+export const Coin = ({ size = 22 }: { size?: number }) => {
+  /* The Ambaro coin: a gold rim, a maroon enamel centre and a raised pink lotus with green leaves (design pick "B").
+     Ids are per coin (useId) so many coins on one screen never share gradients. */
+  const u = useId().replace(/:/g, "");
+  const g = (k: string) => `${u}${k}`;
+  return <svg className="rx-coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <defs>
+      <linearGradient id={g("r")} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff0a8" /><stop offset=".5" stopColor="#c9952f" /><stop offset="1" stopColor="#7a5414" /></linearGradient>
+      <radialGradient id={g("c")} cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#fff2b0" /><stop offset=".45" stopColor="#f5c542" /><stop offset="1" stopColor="#b8862b" /></radialGradient>
+      <radialGradient id={g("e")} cx="40%" cy="35%" r="75%"><stop offset="0" stopColor="#a3233a" /><stop offset="1" stopColor="#4e0d18" /></radialGradient>
+      <linearGradient id={g("p")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe3ef" /><stop offset=".45" stopColor="#ff8fbd" /><stop offset="1" stopColor="#d6336c" /></linearGradient>
+      <linearGradient id={g("q")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff0f6" /><stop offset=".6" stopColor="#ffb3d1" /><stop offset="1" stopColor="#e8558c" /></linearGradient>
+      <linearGradient id={g("l")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8fe08a" /><stop offset="1" stopColor="#1f7a3a" /></linearGradient>
+      <radialGradient id={g("o")} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#fff7c2" /><stop offset="1" stopColor="#e0a21c" /></radialGradient>
+    </defs>
+    <circle cx="12" cy="12" r="11.2" fill={`url(#${g("r")})`} />
+    <circle cx="12" cy="12" r="9.8" fill={`url(#${g("c")})`} />
+    <circle cx="12" cy="12" r="7.9" fill={`url(#${g("e")})`} />
+    <circle cx="12" cy="12" r="7.9" fill="none" stroke="#ffe08a" strokeWidth=".5" />
+    <path d="M12 7.3a7.9 7.9 0 0 1 7.3 4.9" fill="none" stroke="#000" strokeOpacity=".35" strokeWidth=".9" />
+    <g style={{ filter: "drop-shadow(.5px .7px .4px rgba(40,10,0,.55))" }}>
+      <path d="M12 18.2c-3.2 0-5.6-1.2-6.6-3.3 1.6.9 3.8 1.3 6.6 1.3s5-.4 6.6-1.3c-1 2.1-3.4 3.3-6.6 3.3z" fill={`url(#${g("l")})`} />
+      <path d="M5.2 10.2c2.6.1 4.7 1.7 6.2 5.6-3.9-.6-5.8-2.7-6.2-5.6z" fill={`url(#${g("p")})`} />
+      <path d="M18.8 10.2c-.4 2.9-2.3 5-6.2 5.6 1.5-3.9 3.6-5.5 6.2-5.6z" fill={`url(#${g("p")})`} />
+      <path d="M8 7.6c2 .8 3.4 3 3.6 8-2.8-1.6-4-4.4-3.6-8z" fill={`url(#${g("q")})`} />
+      <path d="M16 7.6c.4 3.6-.8 6.4-3.6 8 .2-5 1.6-7.2 3.6-8z" fill={`url(#${g("q")})`} />
+      <path d="M12 5c1.9 1.9 2.6 4.6 0 10.6C9.4 9.6 10.1 6.9 12 5z" fill={`url(#${g("p")})`} />
+      <ellipse cx="12" cy="15.4" rx="1.6" ry=".8" fill={`url(#${g("o")})`} />
+    </g>
+    <path d="M10.6 6.4c.5-.6 1-1 1.4-1.3" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth=".45" strokeLinecap="round" />
+  </svg>;
+};
 function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), ms); return () => window.clearInterval(id); }, [ms]);
@@ -129,6 +159,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
   const pickGame = (id: GameId) => { setGame(id); try { window.localStorage.setItem(GAME_KEY, id); } catch { /* storage off */ } };
   const [earned, setEarned] = useState<Earned | null>(null);
   const [friendGame, setFriendGame] = useState<RoomGame | null>(null);
+  const [picking, setPicking] = useState(false);
 
   const ready = useWalletReady();
   useEffect(() => { if (!ready) return; refreshDay(); const e = collectGames(); if (e.games) setEarned(e); }, [ready]);
@@ -137,14 +168,14 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
     <GameArtDefs />
     <Toast />
     <div className="rx-top">
-      {tab === "home" && <h1 className="rx-logo"><img src="/brand/ambaro-logo.webp" alt="Ambaro" width={960} height={326} /></h1>}
-      <Hud onTab={onTab} />
+      <Hud onTab={onTab} onAvatar={() => setPicking(true)} />
     </div>
     <main className="rx-main">
       {tab === "home" && <HomeStage games={games.map(g => g.id)} game={game} onPick={pickGame} onOpen={onOpen} onTab={onTab} onFriends={g => { setFriendGame(g); onTab("friends"); }} />}
       {tab === "friends" && <FriendsTab onOpen={onOpen} onJoin={onJoin} initial={friendGame} />}
       {tab === "rewards" && <RewardsTab />}
-      {tab === "profile" && <ProfileTab profile={profile} />}
+      {tab === "profile" && <ProfileTab profile={profile} onTab={onTab} onAvatar={() => setPicking(true)} />}
+      {tab === "leaderboard" && <Leaderboard onBack={() => onTab("home")} />}
       {tab === "settings" && <SettingsTab />}
     </main>
     <nav className="rx-nav" aria-label="Main">
@@ -156,6 +187,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
           </button>)}
     </nav>
     {earned && <EarnedDialog e={earned} onClose={() => setEarned(null)} />}
+    {picking && <AvatarPicker onClose={() => setPicking(false)} />}
   </div>;
 }
 
@@ -166,20 +198,25 @@ function RewardsDot() {
   return n ? <span className="rx-dot" aria-label={`${n} rewards to collect`}>{n}</span> : null;
 }
 
-function Hud({ onTab }: { onTab: (t: AppTab) => void }) {
+/* One header row (design pick "B"): avatar on the left, the Ambaro logo in the middle, coins on the right.
+   Settings live in the Profile tab on phones; tablets and desktop also show the gear here. */
+function Hud({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => void }) {
   const w = useWallet();
   const { username, guest, session } = useAccount();
+  const av = useMyAvatar();
   const lv = R.levelOf(w.xp);
   const name = username ?? (session && !guest ? "Player" : "Guest");
   return <header className="rx-hud">
-    <button type="button" className="rx-me" onClick={() => onTab("profile")} aria-label={`Your profile, level ${lv.level}`}>
-      <span className="rx-avatar"><span>{name.slice(0, 1).toUpperCase()}</span><b>{lv.level}</b></span>
-      <span className="rx-me-text"><strong>{name}</strong><span className="rx-xpbar" aria-hidden="true"><span style={{ width: `${Math.round(lv.pct * 100)}%` }} /></span></span>
+    <button type="button" className="rx-me" onClick={onAvatar} aria-label={`${name}, level ${lv.level}. Change your avatar`}>
+      <span className="rx-avatar"><Avatar id={av} size={44} name={name} /><b>{lv.level}</b></span>
     </button>
-    <button type="button" className="rx-coins" onClick={() => onTab("rewards")} aria-label={`${w.coins} coins. Earn more in Rewards`}>
-      <Coin size={26} /><span>{fmtCoins(w.coins)}</span>
-    </button>
-    <button type="button" className="rx-gear" onClick={() => onTab("settings")} aria-label="Settings"><Icon name="gear" size={22} /></button>
+    <h1 className="rx-logo"><img src="/brand/ambaro-logo.webp" alt="Ambaro" width={960} height={326} /></h1>
+    <div className="rx-hud-end">
+      <button type="button" className="rx-coins" onClick={() => onTab("rewards")} aria-label={`${w.coins} coins. Earn more in Rewards`}>
+        <Coin size={24} /><span>{fmtCoins(w.coins)}</span>
+      </button>
+      <button type="button" className="rx-gear" onClick={() => onTab("settings")} aria-label="Settings"><Icon name="gear" size={22} /></button>
+    </div>
   </header>;
 }
 
@@ -187,35 +224,19 @@ function Hud({ onTab }: { onTab: (t: AppTab) => void }) {
 function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
   games: GameId[]; game: GameId; onPick: (id: GameId) => void; onOpen: (id: GameId) => void; onTab: (t: AppTab) => void; onFriends: (g: RoomGame) => void;
 }) {
-  const w = useWallet(), now = useNow();
   const tile = TILES.find(t => t.id === game)!;
   const resume = findResume();
   const room = resume && resume.code && resume.id === game ? resume : null;
   const saved = !room && (SAVED[game]?.() ?? false);
-  const chest = R.chestStatus(w, now), daily = R.dailyStatus(w, now), missions = R.missionView(w, now);
-  const done = missions.list.filter(m => m.claimed).length;
+  const rankLine = useMyRankLine();
+  const wordLine = useWordLine();
   const roomGame = RESUME.some(r => r.id === game && isListed(r.id)) ? (game as RoomGame) : null;
 
+  const label = (id: GameId) => TILES.find(t => t.id === id)?.name ?? id;
   return <div className="rx-page rx-home">
-    <div className="rx-chips">
-      <button type="button" className={`rx-chip${chest.ready ? " ready" : ""}`} onClick={() => chest.ready ? earn(claimChest(), "free gift") : onTab("rewards")}>
-        <span className="rx-chip-ico gold"><Icon name="gift" size={19} /></span>
-        <span><strong>Free gift</strong><small>{chest.ready ? "Open now!" : chest.nextAt ? left(chest.nextAt - now) : ""}</small></span>
-      </button>
-      <button type="button" className={`rx-chip${daily.done ? "" : " ready"}`} onClick={() => onTab("rewards")}>
-        <span className="rx-chip-ico saffron"><Icon name="fire" size={19} /></span>
-        <span><strong>{daily.done ? "Streak" : "Daily gift"}</strong><small>{daily.done ? `${w.streak} day${w.streak === 1 ? "" : "s"}` : `Day ${daily.index + 1} ready`}</small></span>
-      </button>
-      <button type="button" className="rx-chip" onClick={() => onTab("rewards")}>
-        <span className="rx-chip-ico green"><Icon name="trophy" size={19} /></span>
-        <span><strong>Missions</strong><small>{done}/3 done</small></span>
-      </button>
-    </div>
-
-    <Glider items={games} selected={game} label={id => TILES.find(t => t.id === id)?.name ?? id}
+    <Glider items={games} selected={game} label={label}
       onSelect={id => { onPick(id); buzz(8); }} onOpen={onOpen}
       render={id => {
-        const name = TILES.find(t => t.id === id)?.name ?? id;
         const r = resume && resume.code && resume.id === id ? resume : null;
         const sv = !r && (SAVED[id]?.() ?? false);
         return <>
@@ -223,29 +244,32 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
           <span className="rx-card-shade" aria-hidden="true" />
           {(r || sv) && <span className="rx-badge green">● {r ? `Room ${r.code}` : "Saved game"}</span>}
           <span className="rx-badge dark">{PLAYERS[id]}</span>
-          <span className="rx-ribbon"><span>{name}</span></span>
+          <span className="rx-ribbon"><span>{label(id)}</span></span>
         </>;
       }} />
-    <div className="rx-medals" role="tablist" aria-label="Games">
-      {games.map(g => <button key={g} type="button" role="tab" aria-selected={g === game} aria-label={TILES.find(t => t.id === g)?.name} className={`rx-medal${g === game ? " on" : ""}`} onClick={() => { onPick(g); buzz(8); }}>{ART[g]()}</button>)}
-    </div>
+    <GliderDots items={games} selected={game} label={label} onSelect={id => { onPick(id); buzz(8); }} />
 
     <div className="rx-actions">
-      <button type="button" className="rx-go" onClick={() => onOpen(game)}>
-        <span className="rx-go-shine" aria-hidden="true" />
-        <span className="rx-go-thumb" aria-hidden="true">{ART[game]()}</span>
-        <span className="rx-go-text">
-          <strong>{room ? "BACK TO ROOM" : saved ? `CONTINUE ${tile.name.toUpperCase()}` : `PLAY ${tile.name.toUpperCase()}`}</strong>
-          <small>{room ? `Room ${room.code} · tap to return` : saved ? "Saved game · pick up where you left" : "Tap the card or here to start"}</small>
-        </span>
-        <span className="rx-go-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg></span>
-      </button>
       <div className="rx-two">
-        <button type="button" className="rx-btn rx-green" onClick={() => onOpen(game)}><Icon name="bot" size={20} />{SOLO[game] ?? "vs Computer"}</button>
+        <button type="button" className="rx-btn rx-green" onClick={() => onOpen(game)}><Icon name="bot" size={20} />{saved ? "Continue" : SOLO[game] ?? "vs Computer"}</button>
         <button type="button" className="rx-btn rx-blue" disabled={!roomGame} onClick={() => roomGame && onFriends(roomGame)}><Icon name="friends" size={20} />With Friends</button>
       </div>
+      {room && <button type="button" className="rx-slim rx-slim-live" onClick={() => onOpen(game)}>
+        <span className="rx-slim-ico"><Icon name="play" size={18} /></span>
+        <span className="rx-slim-text"><strong>Back to your room</strong><small>{tile.name} · Room {room.code}</small></span>
+        <Icon name="chevron" size={18} />
+      </button>}
+      <button type="button" className="rx-slim" onClick={() => onTab("leaderboard")}>
+        <span className="rx-slim-ico"><Icon name="trophy" size={18} /></span>
+        <span className="rx-slim-text"><strong>Leaderboard</strong><small>{rankLine}</small></span>
+        <Icon name="chevron" size={18} />
+      </button>
+      <a className="rx-slim" href={pageHref("/words/daily/")}>
+        <span className="rx-slim-ico word">Aa</span>
+        <span className="rx-slim-text"><strong>Word of the Day</strong><small>{wordLine}</small></span>
+        <Icon name="chevron" size={18} />
+      </a>
     </div>
-    <p className="rx-promise">Free to play · Coins are for fun only, never real money</p>
   </div>;
 }
 
@@ -420,16 +444,27 @@ function StatsCard() {
   </section>;
 }
 
-function ProfileTab({ profile }: { profile: ReactNode }) {
+function ProfileTab({ profile, onTab, onAvatar }: { profile: ReactNode; onTab: (t: AppTab) => void; onAvatar: () => void }) {
   const w = useWallet();
   const lv = R.levelOf(w.xp);
+  const av = useMyAvatar();
+  const { username } = useAccount();
   return <div className="rx-page rx-profile">
     <h1 className="rx-title">Profile</h1>
+    <button type="button" className="rx-me-card" onClick={onAvatar}>
+      <Avatar id={av} size={64} name={username ?? "Guest"} />
+      <span><strong>{username ?? "Guest"}</strong><small>Tap to change your avatar</small></span>
+      <Icon name="chevron" size={18} />
+    </button>
     <section className="rx-stats rx-stats-2" aria-label="Level and streak">
       <div><b>{lv.level}</b><small>Level</small></div>
       <div><b>{w.streak}</b><small>Day streak</small></div>
     </section>
     <StatsCard />
+    <section className="rx-card-box rx-list" aria-label="More">
+      <button type="button" className="rx-row rx-link" onClick={() => onTab("settings")}><Icon name="gear" size={20} /><span className="rx-row-text"><strong>Settings</strong></span><Icon name="chevron" size={18} /></button>
+      <button type="button" className="rx-row rx-link" onClick={() => onTab("leaderboard")}><Icon name="trophy" size={20} /><span className="rx-row-text"><strong>Leaderboard</strong></span><Icon name="chevron" size={18} /></button>
+    </section>
     <h2 className="rx-kicker">ACCOUNT</h2>
     <div className="rx-sheet">{profile}</div>
   </div>;

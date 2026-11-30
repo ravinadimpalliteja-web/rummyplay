@@ -68,7 +68,10 @@ window.rcPractice = function (game, result, info) {
     'html.rc-app img{-webkit-user-drag:none}',
     /* website-only parts of the main site */
     'html.rc-app .app-shell>footer{display:none!important}',
-    'html.rc-app .topbar nav{display:none!important}'
+    'html.rc-app .topbar nav{display:none!important}',
+    /* Edge to edge (viewport-fit=cover): the app draws behind the status and navigation bars. Screens without their
+       own safe-area padding (lobbies, rooms, Ludo) keep their content clear of the bars and the camera cut-out. */
+    'html.rc-app .app-shell:not(:has(.rx, .sl-screen)){padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}'
   ].join('\n');
   var style = document.createElement('style');
   style.id = 'rc-app-style';
@@ -103,8 +106,8 @@ window.rcPractice = function (game, result, info) {
   var A = C.Plugins && C.Plugins.App;
   var goBack = function () { if (window.history.length > 1) window.history.back(); else window.location.href = '/'; };
 
-  /* Full screen during games: while a game board is on screen the status bar (time, network, battery) is hidden;
-     a swipe down from the top shows it for a moment. Menus and lobbies keep it, on the dark bar behind it
+  /* Full screen during games: while a game board is on screen the status bar (time, network, battery) and the
+     navigation bar are hidden; a swipe from the edge shows them for a moment. Menus and lobbies keep it, on the dark bar behind it
      (capacitor.config.ts). Game boards: Ludo .ld-screen, Snakes .sl-screen, Spades .game-screen, and the
      #game screen of EKAH, Chess and Sudoku. */
   var SB = C.Plugins && C.Plugins.SystemBars;
@@ -115,7 +118,10 @@ window.rcPractice = function (game, result, info) {
     var want = inGame();
     if (!SB || (!force && want === full)) return;
     full = want;
-    try { var p = want ? SB.hide({ bar: 'StatusBar' }) : SB.show({ bar: 'StatusBar' }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
+    /* games are fully immersive: both the status bar and the navigation bar hide (a swipe from an edge shows them) */
+    ['StatusBar', 'NavigationBar'].forEach(function (bar) {
+      try { var p = want ? SB.hide({ bar: bar }) : SB.show({ bar: bar }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
+    });
   };
   var queueSync = function () {
     if (queued) return;

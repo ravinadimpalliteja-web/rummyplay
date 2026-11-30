@@ -10,7 +10,7 @@
 import { useEffect, useLayoutEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { motionReduced } from "../lib/motion";
 
-type Drag = { id: number; x: number; pos: number; moved: boolean; samples: [number, number][] };
+type Drag = { id: number; x: number; y: number; pos: number; moved: boolean; samples: [number, number][] };
 
 export default function Glider<T extends string>({ items, selected, onSelect, onOpen, render, label }: {
   items: T[];
@@ -98,8 +98,11 @@ export default function Glider<T extends string>({ items, selected, onSelect, on
     s.drag = null;
     if (!d.moved) { run(); return; }                              // a tap: the card's click handles it
     s.noClick = true;                                             // the click that ends a drag must not open a game
-    const [t0, x0] = d.samples[0], [t1, x1] = d.samples[d.samples.length - 1];
-    const v = t1 > t0 ? (x1 - x0) / (t1 - t0) : 0;                // px per ms over the last few moves
+    // speed over the last ~100 ms only, so a finger that stops before lifting does not fling
+    const [t1, x1] = d.samples[d.samples.length - 1];
+    const recent = d.samples.filter(([t]) => t1 - t <= 100);
+    const [t0, x0] = recent[0] ?? [t1, x1];
+    const v = t1 > t0 ? (x1 - x0) / (t1 - t0) : 0;                // px per ms
     const fling = Math.max(-2, Math.min(2, (-v * 200) / (s.w * 0.8)));
     goTo(Math.round(s.pos + fling));
   };
@@ -110,21 +113,23 @@ export default function Glider<T extends string>({ items, selected, onSelect, on
       const s = st.current;
       s.noClick = false;
       cancelAnimationFrame(s.raf); s.raf = 0;
-      s.drag = { id: e.pointerId, x: e.clientX, pos: s.pos, moved: false, samples: [[e.timeStamp, e.clientX]] };
+      s.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pos: s.pos, moved: false, samples: [[e.timeStamp, e.clientX]] };
     }}
     onPointerMove={e => {
       const s = st.current, d = s.drag;
       if (!d || d.id !== e.pointerId) return;
       const dx = e.clientX - d.x;
       if (!d.moved) {
-        if (Math.abs(dx) < 8) return;
+        const dy = e.clientY - d.y;
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s.drag = null; run(); return; }   // a page scroll, not a glide
+        if (Math.abs(dx) < 6) return;
         d.moved = true;
         try { stage.current?.setPointerCapture(e.pointerId); } catch { /* pointer gone */ }
       }
       s.pos = d.pos - dx / (s.w * 0.8);
       s.target = s.pos;
       d.samples.push([e.timeStamp, e.clientX]);
-      if (d.samples.length > 6) d.samples.shift();
+      if (d.samples.length > 12) d.samples.shift();
       layout();
     }}
     onPointerUp={endDrag}
@@ -149,5 +154,13 @@ export default function Glider<T extends string>({ items, selected, onSelect, on
       {render(id)}
       <span className="rx-gc-dim" aria-hidden="true" />
     </button>)}
+  </div>;
+}
+
+/** Page dots under the glider: one per game, the selected one long and gold. Tapping a dot glides to that game. */
+export function GliderDots<T extends string>({ items, selected, onSelect, label }: { items: T[]; selected: T; onSelect: (id: T) => void; label: (id: T) => string }) {
+  return <div className="rx-dots" role="tablist" aria-label="Games">
+    {items.map(id => <button key={id} type="button" role="tab" aria-selected={id === selected} aria-label={label(id)}
+      className={id === selected ? "on" : ""} onClick={() => onSelect(id)}><span /></button>)}
   </div>;
 }

@@ -16,8 +16,8 @@ const config: CapacitorConfig = {
   android: { allowMixedContent: false },
   plugins: {
     SplashScreen: { launchShowDuration: 1200, backgroundColor: "#0B3B2D", showSpinner: false },
-    /* No page asks for viewport-fit=cover, so Capacitor keeps every screen between the status bar and the
-       navigation bar (native padding): nothing is ever drawn under the time, network or battery icons.
+    /* The main app page asks for viewport-fit=cover, so on current Android WebViews it draws edge to edge behind
+       the bars and keeps clear of them with env(safe-area-inset-*). Older WebViews fall back to native padding.
        style DARK = light icons, readable on the dark bars. During a game the status bar is hidden for a
        full-screen board (app-mode.js); a swipe down from the top shows it for a moment. */
     SystemBars: { insetsHandling: "css", style: "DARK" },

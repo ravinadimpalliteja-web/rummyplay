@@ -39,6 +39,13 @@ export const deviceToken=():string=>{let t=read(TOKEN_KEY);if(!t||!/^[A-Za-z0-9_
 /* Each game keeps its own saved room, so a Spades refresh never resumes a Snakes & Ladders room or the reverse. */
 export const savedRoom=(key:string=ROOM_KEY):string|null=>read(key);
 export const saveRoom=(code:string|null,key:string=ROOM_KEY)=>write(key,code);
+/* The last room this device was in, per game, with its passcode: if the connection drops and the seat is lost (for
+   example the server restarted), the game tries to join that room again by itself. Kept for 6 hours. */
+const LAST_KEY="rc-lastroom:";
+export type LastRoom={code:string;pass:string;at:number};
+export const saveLastRoom=(game:string,code:string,pass:string)=>write(LAST_KEY+game,JSON.stringify({code,pass,at:Date.now()}));
+export const clearLastRoom=(game:string)=>write(LAST_KEY+game,null);
+export const lastRoom=(game:string):LastRoom|null=>{try{const v=JSON.parse(read(LAST_KEY+game)??"null") as LastRoom|null;return v&&typeof v.code==="string"&&typeof v.pass==="string"&&Date.now()-v.at<6*3600e3?v:null}catch{return null}};
 export const randomPasscode=()=>{const b=new Uint32Array(1);crypto.getRandomValues(b);return String(b[0]%10000).padStart(4,"0")};
 
 /* ---------- connection ---------- */

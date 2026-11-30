@@ -141,3 +141,14 @@
 .st-nums small,.st-pct{color:var(--rs-muted);font-size:12.5px}
 .st-foot{font-size:12px}
 @media (max-width:360px){.st-line{grid-template-columns:minmax(0,1fr)}}
+
+/* 👁 room code and passcode, top right of a room game */
+.rs-eye{position:relative;display:inline-flex}
+.rs-eye-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:60;min-width:200px;padding:12px 14px;border-radius:16px;
+  background:linear-gradient(180deg,#fffbf2,#f6e9cf);color:#3a1f0a;border:2px solid #e9c46a;box-shadow:0 10px 26px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px;text-align:left}
+.rs-eye-pop>div:not(.rs-eye-btns){display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.rs-eye-pop small{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.rs-eye-pop b{font:800 22px/1 'Baloo 2',system-ui,sans-serif;letter-spacing:.14em;font-variant-numeric:tabular-nums}
+.rs-eye-btns{display:flex;gap:8px}
+.rs-eye-btns button{flex:1;height:34px;border:0;border-radius:12px;font-weight:800;cursor:pointer;background:#0e3f31;color:#fff8ea}
+.rs-eye-btns button+button{background:#25a244}

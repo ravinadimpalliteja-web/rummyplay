@@ -1,7 +1,7 @@
 import { reportGame } from "../lib/report";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GameBar, IconButton, PaletteIcon, RulesIcon, SoundIcon, TurnTimer } from "../ui/GameBar";
-import { RoomClient, deviceToken, randomPasscode, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
+import { RoomClient, clearLastRoom, deviceToken, lastRoom, randomPasscode, saveLastRoom, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
 import {
   ANIM, COLORS, LANE, SAFE, SPOTS, START, TRACK, YARD, absOf, bestMove, cellKey, cutsWith, move, newGame, pointOf, previewMove, roll, rollDie, turnOf,
   type Color, type LudoEvent, type LudoGame as Game, type Tok,
@@ -17,7 +17,7 @@ import { inviteText } from "../lib/share";
 import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./ludo.css";
 import { LudoArt } from "../home/GameArt";
-import { PlayStart, WaitingRoom } from "../room/RoomScreens";
+import { PlayStart, RoomEye, WaitingRoom } from "../room/RoomScreens";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
@@ -346,6 +346,8 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const [bubbles, setBubbles] = useState<{ id: number; seat: number; text: string }[]>([]);
   const [, setTick] = useState(0);
 
+  const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
+
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const animatedN = useRef<number | null>(null), chain = useRef<Promise<void>>(Promise.resolve()), dispRef = useRef(disp);
   dispRef.current = disp;
@@ -389,16 +391,35 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       if (m.t === "state") {
         const v = m as unknown as LView;
         if (v.game !== "ludo") return;
-        skew.current = v.now - Date.now(); saveRoom(v.code, ROOM_KEY); setRoomMsg(""); setView(v);
+        skew.current = v.now - Date.now(); saveRoom(v.code, ROOM_KEY); saveLastRoom("ludo", v.code, v.passcode); rejoining.current = null; setRoomMsg(""); setView(v); setRoomCode(""); setRoomPass("");
         const was = lastPhase.current; lastPhase.current = v.phase;
         if (v.phase !== "lobby" && (was === null || was === "lobby")) { setLocal(null); animatedN.current = null; setSub("table"); }
         else if (v.phase === "lobby" && was !== "lobby") setSub("room");
       } else if (m.t === "react" && m.game === "ludo") {
         const p = PHRASES[Number(m.i)]; if (p) showBubble(Number(m.seat), p);
-      } else if (m.t === "err") { setRoomMsg(String(m.msg ?? "Something went wrong.")); onRoomAuthError(m); }
+      } else if (m.t === "err") {
+        const r = rejoining.current;
+        if (r) {                                   // trying to get back into a room after a dropped connection
+          rejoining.current = null; clearLastRoom("ludo");
+          setRoomMsg(`Room ${r} has ended (everyone left, or the server restarted). Create a new room to play again.`);
+        } else setRoomMsg(String(m.msg ?? "Something went wrong."));
+        onRoomAuthError(m);
+      }
       else if (m.t === "none" || m.t === "left") {
         saveRoom(null, ROOM_KEY); lastPhase.current = null; setView(null); clientRef.current?.close(); clientRef.current = null;
-        if (m.t === "left") setSub("room");
+        if (m.t === "left") { clearLastRoom("ludo"); setRoomCode(""); setRoomPass(""); setSub("room"); }
+        else {
+          // our seat was lost (for example the server restarted): join the same room again with its code and passcode
+          const last = lastRoom("ludo");
+          if (last && rejoining.current === null) {
+            rejoining.current = last.code;
+            setRoomMsg(`Reconnecting to room ${last.code}…`);
+            void roomAccount().then(me => {
+              if (!me) { rejoining.current = null; setRoomMsg(ROOM_SIGNIN_MSG); return; }
+              openRoom({ t: "join", game: "ludo", token: deviceToken(), name: me.username, code: last.code, passcode: last.pass, auth: me.token });
+            });
+          }
+        }
       }
     }, setNet, { roomKey: ROOM_KEY, game: "ludo" });
   };
@@ -411,6 +432,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   useEffect(() => { if (sub === "table") markPlayed(); }, [sub]);
   const leaveRoom = () => {
     send({ t: "leave" });
+    clearLastRoom("ludo"); setRoomCode(""); setRoomPass("");
     window.setTimeout(() => { saveRoom(null, ROOM_KEY); lastPhase.current = null; setView(null); clientRef.current?.close(); clientRef.current = null; setSub("room"); }, 300);
   };
   const createRoom = async () => {
@@ -734,6 +756,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   return <section className="ld-screen">
     <PieceDefs />
     <GameBar game="Ludo" where={online && view ? `Room ${view.code}` : t.mode === "pass" ? "Pass & Play" : "Practice"} onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
+      {online && view && <RoomEye code={view.code} pass={view.passcode} game="Ludo" />}
       <IconButton label={sound ? "Sound on" : "Sound off"} pressed={sound} onClick={() => { const v = !sound; setSound(v); try { window.localStorage.setItem("rc-ludo-sound", v ? "on" : "off"); } catch { /* ignore */ } }}><SoundIcon on={sound} /></IconButton>
       <IconButton label="Board style" expanded={sheet === "style"} onClick={() => setSheet(sheet === "style" ? "none" : "style")}><PaletteIcon /></IconButton>
       <IconButton label="Rules" expanded={sheet === "rules"} onClick={() => setSheet(sheet === "rules" ? "none" : "rules")}><RulesIcon /></IconButton>

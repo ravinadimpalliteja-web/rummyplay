@@ -1061,8 +1061,11 @@
   }
   function randomPasscode() { const b = new Uint32Array(1); crypto.getRandomValues(b); return String(b[0] % 10000).padStart(4, '0'); }
 
+  const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
+  let eyeRoom = null;
+  const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-tools'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
   function OnlineGame(first) {
-    let ws = null, live = true, tries = 0, timer = 0;
+    let ws = null, live = true, tries = 0, timer = 0, rejoin = null;
     const api = { online: true, isHost: false, room: null };
     function connect() {
       ws = new WebSocket(serverUrl());
@@ -1078,17 +1081,35 @@
           api.room = m; api.isHost = m.host;
           setTurnClock(m.deadline && m.now ? Date.now() + (m.deadline - m.now) : 0, m.view && m.view.phase === 'play' && m.view.turn === m.view.you);
           store.set(ROOM_KEY, m.code);
+          rejoin = null; eyeRoom = m; eye.refresh();
+          if (RCR) RCR.saveLast('ekah', m.code, m.passcode);
+          $('joinCode').value = ''; $('joinPass').value = '';   // never keep an old room's code and passcode in the join boxes
           if (m.phase === 'lobby') lobby(m);
           else if (m.view) render(m.view);
         } else if (m.t === 'none') {                  // the saved room is gone
           store.del(ROOM_KEY);
-          if (first) ws.send(JSON.stringify(first)); else { live = false; ws.close(); goHome(true); }
+          const last = RCR && RCR.lastRoom('ekah');
+          if (first) ws.send(JSON.stringify(first));
+          else if (last && rejoin === null) {          // our seat was lost: join the same room again with its code and passcode
+            rejoin = last.code;
+            toast('Reconnecting to room ' + last.code + '…', true);
+            roomAuth().then((me) => {
+              if (!me || !ws || ws.readyState !== 1) { live = false; try { ws.close(); } catch (x) { /* closed */ } goHome(true); return; }
+              ws.send(JSON.stringify({ t: 'join', game: 'ekah', code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token }));
+            });
+          } else { live = false; ws.close(); goHome(true); }
         } else if (m.t === 'err') {
+          if (rejoin !== null) {
+            const code = rejoin; rejoin = null; if (RCR) RCR.clearLast('ekah'); live = false; ws.close(); eyeRoom = null; eye.refresh();
+            $('homeErr').textContent = 'Room ' + code + ' has ended (everyone left, or the server restarted). Create a new room to play again.';
+            goHome(true); return;
+          }
           if (!api.room) { if (m.auth) needSignIn(); else $('homeErr').textContent = m.msg; live = false; ws.close(); goHome(true); }
           else if (!$('lobby').classList.contains('hidden')) $('lobbyErr').textContent = m.msg;
           else toast(m.msg, true);
         } else if (m.t === 'left') {
-          store.del(ROOM_KEY);
+          store.del(ROOM_KEY); eyeRoom = null; eye.refresh();
+          if (RCR) RCR.clearLast('ekah');
         }
       };
       ws.onclose = () => {
@@ -1106,7 +1127,9 @@
     api.leave = () => {
       live = false; clearTimeout(timer);
       api.send({ t: 'leave' });
-      store.del(ROOM_KEY);
+      store.del(ROOM_KEY); eyeRoom = null; eye.refresh();
+      if (RCR) RCR.clearLast('ekah');
+      $('joinCode').value = ''; $('joinPass').value = '';
       setTimeout(() => { try { ws.close(); } catch (e) {} }, 150);
     };
     return api;

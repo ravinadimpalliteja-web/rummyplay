@@ -67,8 +67,55 @@
    * first: the create/join message, or null to rejoin the saved room. Returns { send, leave, close }.
    * A dropped connection reconnects to the same seat (up to 8 tries, backing off).
    */
+  /* The last room this device was in, per game, with its passcode (same keys as src/domain/online.ts). If the seat is
+     lost (for example the server restarted), the game joins that room again by itself. Kept for 6 hours. */
+  const LAST = 'rc-lastroom:';
+  function lastRoom(game) {
+    try { const v = JSON.parse(store.get(LAST + game) || 'null'); return v && typeof v.code === 'string' && typeof v.pass === 'string' && Date.now() - v.at < 6 * 3600e3 ? v : null; } catch (e) { return null; }
+  }
+  function saveLast(game, code, pass) { if (code && pass) store.set(LAST + game, JSON.stringify({ code: code, pass: pass, at: Date.now() })); }
+  function clearLast(game) { store.del(LAST + game); }
+
+  /* 👁 button: shows the room code and passcode (top right of a room game). mountEye(parent, getInfo) adds it once;
+     getInfo() returns { code, pass, game } or null (then the button hides). Call refresh() after a new state. */
+  function mountEye(parent, getInfo) {
+    if (!parent) return { refresh() {} };
+    if (!document.getElementById('rc-eye-css')) {
+      const st = document.createElement('style'); st.id = 'rc-eye-css';
+      st.textContent = '.rc-eye{position:relative;display:inline-flex}' +
+        '.rc-eye>button{width:40px;height:40px;border-radius:14px;border:1.5px solid rgba(233,196,106,.55);background:rgba(0,0,0,.3);color:#FFE29A;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
+        '.rc-eye-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:80;min-width:210px;padding:12px 14px;border-radius:16px;background:linear-gradient(180deg,#fffbf2,#f6e9cf);color:#3a1f0a;border:2px solid #e9c46a;box-shadow:0 10px 26px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px;text-align:left;font-family:"Baloo 2",system-ui,sans-serif}' +
+        '.rc-eye-pop .r{display:flex;justify-content:space-between;align-items:baseline;gap:14px}.rc-eye-pop small{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}' +
+        '.rc-eye-pop b{font:800 22px/1 "Baloo 2",system-ui,sans-serif;letter-spacing:.14em}.rc-eye-pop .bt{display:flex;gap:8px}' +
+        '.rc-eye-pop .bt button{flex:1;height:34px;border:0;border-radius:12px;font-weight:800;cursor:pointer;background:#0e3f31;color:#fff8ea}.rc-eye-pop .bt button+button{background:#25a244}';
+      document.head.appendChild(st);
+    }
+    const EYE = (open) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (open ? '' : '<path d="M4 4l16 16"/>') + '</svg>';
+    const wrap = document.createElement('div'); wrap.className = 'rc-eye';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.setAttribute('aria-label', 'Show room code and passcode'); btn.innerHTML = EYE(false);
+    const pop = document.createElement('div'); pop.className = 'rc-eye-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Room details');
+    wrap.appendChild(btn); wrap.appendChild(pop); parent.appendChild(wrap);
+    const text = (i) => 'Join my ' + i.game + ' room on Ambaro. Room code ' + i.code + ', passcode ' + i.pass + '.';
+    const paint = () => {
+      const i = getInfo();
+      wrap.hidden = !i;
+      if (!i) { pop.hidden = true; return; }
+      pop.innerHTML = '<div class="r"><small>Room code</small><b></b></div><div class="r"><small>Passcode</small><b></b></div><div class="bt"><button type="button" data-a="copy">Copy</button><button type="button" data-a="wa">WhatsApp</button></div>';
+      const bs = pop.querySelectorAll('b'); bs[0].textContent = i.code; bs[1].textContent = i.pass;
+    };
+    btn.addEventListener('click', () => { paint(); pop.hidden = !pop.hidden; btn.innerHTML = EYE(!pop.hidden); btn.setAttribute('aria-expanded', String(!pop.hidden)); });
+    pop.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); const i = getInfo(); if (!b || !i) return;
+      if (b.dataset.a === 'copy') { try { navigator.clipboard.writeText(text(i)).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }, () => {}); } catch (x) { /* no clipboard */ } }
+      else { const url = 'https://wa.me/?text=' + encodeURIComponent(text(i)); const app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (app) location.href = url; else { const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; } }
+    });
+    document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !wrap.contains(e.target)) { pop.hidden = true; btn.innerHTML = EYE(false); } });
+    paint();
+    return { refresh: paint };
+  }
+
   function connect(o) {
-    let ws = null, live = true, tries = 0, timer = 0, joined = false;
+    let ws = null, live = true, tries = 0, timer = 0, joined = false, rejoin = null;
     const api = {};
     function open() {
       const url = serverUrl();
@@ -85,14 +132,28 @@
         if (m && m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
         if (m.t === 'state') {
           if (m.game !== o.game) return;
-          joined = true; store.set(o.roomKey, m.code); o.onStatus && o.onStatus('online'); o.onState(m);
+          joined = true; rejoin = null; store.set(o.roomKey, m.code); saveLast(o.game, m.code, m.passcode); o.onStatus && o.onStatus('online'); o.onState(m);
         } else if (m.t === 'none') {
           store.del(o.roomKey);
-          if (o.first && !joined) ws.send(JSON.stringify(o.first)); else { live = false; ws.close(); o.onGone && o.onGone(); }
+          const last = lastRoom(o.game);
+          if (o.first && !joined) ws.send(JSON.stringify(o.first));
+          else if (last && rejoin === null) {            // our seat was lost: join the same room again with its code and passcode
+            rejoin = last.code;
+            o.onStatus && o.onStatus('reconnecting');
+            roomAuth().then((me) => {
+              if (!me || !ws || ws.readyState !== 1) { live = false; try { ws.close(); } catch (x) { /* closed */ } o.onGone && o.onGone(); return; }
+              ws.send(JSON.stringify({ t: 'join', game: o.game, code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token }));
+            });
+          } else { live = false; ws.close(); o.onGone && o.onGone(); }
         } else if (m.t === 'err') {
+          if (rejoin !== null) {
+            const code = rejoin; rejoin = null; clearLast(o.game); live = false; ws.close();
+            o.onError && o.onError('Room ' + code + ' has ended (everyone left, or the server restarted). Create a new room to play again.', true, false);
+            return;
+          }
           if (!joined) { live = false; ws.close(); }
           o.onError && o.onError(m.msg, !joined, !!m.auth);
-        } else if (m.t === 'left') { store.del(o.roomKey); }
+        } else if (m.t === 'left') { store.del(o.roomKey); clearLast(o.game); }
       };
       ws.onclose = () => {
         if (!live) return;
@@ -106,12 +167,12 @@
     api.send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
     api.leave = () => {
       live = false; clearTimeout(timer);
-      api.send({ t: 'leave' }); store.del(o.roomKey);
+      api.send({ t: 'leave' }); store.del(o.roomKey); clearLast(o.game);
       setTimeout(() => { try { ws.close(); } catch (e) { /* closed */ } }, 150);
     };
     api.close = () => { live = false; clearTimeout(timer); try { ws.close(); } catch (e) { /* closed */ } };
     open();
     return api;
   }
-  window.RCRoom = { serverUrl, deviceToken, randomPasscode, roomUser, roomAuth, siteUrl, connect, saved: (k) => store.get(k), SIGNIN_URL: '/?signin=rooms' };
+  window.RCRoom = { serverUrl, deviceToken, randomPasscode, roomUser, roomAuth, siteUrl, connect, lastRoom, saveLast, clearLast, mountEye, saved: (k) => store.get(k), SIGNIN_URL: '/?signin=rooms' };
 })();

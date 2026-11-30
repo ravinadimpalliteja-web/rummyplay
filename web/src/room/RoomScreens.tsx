@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./room.css";
 import { openAuth, useAccount } from "../auth/account";
 import { copyText, shareOnWhatsApp } from "../lib/share";
@@ -217,4 +217,34 @@ export function WaitingRoom(p: WaitProps) {
       {p.note && <p className="rs-note rs-center">{p.note}</p>}
     </div>
   </section>;
+}
+
+/** The 👁 button at the top right of a room game: shows the room code and passcode (to invite someone, or to rejoin
+    after a dropped connection), with Copy and WhatsApp. Everyone in the room can see them. */
+export function RoomEye({ code, pass, game }: { code: string; pass: string; game: string }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("pointerdown", off);
+    return () => window.removeEventListener("pointerdown", off);
+  }, [open]);
+  const invite = `Join my ${game} room on Ambaro. Room code ${code}, passcode ${pass}.`;
+  return <div className="rs-eye" ref={box}>
+    <button type="button" className="icon-button rs-eye-btn" aria-label={open ? "Hide room code and passcode" : "Show room code and passcode"} aria-expanded={open} onClick={() => setOpen(v => !v)}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />{open ? <circle cx="12" cy="12" r="3" /> : <><circle cx="12" cy="12" r="3" /><path d="M4 4l16 16" /></>}
+      </svg>
+    </button>
+    {open && <div className="rs-eye-pop" role="dialog" aria-label="Room details">
+      <div><small>Room code</small><b>{code}</b></div>
+      <div><small>Passcode</small><b>{pass}</b></div>
+      <div className="rs-eye-btns">
+        <button type="button" onClick={() => { void copyText(invite).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }); }}>{copied ? "Copied" : "Copy"}</button>
+        <button type="button" onClick={() => shareOnWhatsApp(invite)}>WhatsApp</button>
+      </div>
+    </div>}
+  </div>;
 }

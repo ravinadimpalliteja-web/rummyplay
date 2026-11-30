@@ -439,3 +439,23 @@ button.rx-row{width:100%;border:0;background:none;font:inherit;text-align:left;c
 .rx-lb-mine{margin-top:10px}
 .rx-lb .rx-slim{width:100%;margin-top:14px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* leaderboard loading placeholders */
+.rx-lb-skel{display:grid;gap:10px;margin:14px 0}
+.rx-lb-skel-pod{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:end;margin-bottom:6px}
+.rx-lb-skel-pod span{display:block}
+.rx-lb-skel-row{display:block;height:46px}
+/* first launch */
+.rx-welcome{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(4,14,10,.82);backdrop-filter:blur(6px)}
+.rx-wl-card{position:relative;width:min(100%,380px);max-height:calc(100dvh - 32px);overflow:auto;padding:26px 20px 14px;border-radius:24px;text-align:center;
+  background:linear-gradient(180deg,#123a2c,#0b241b);border:1px solid rgba(233,196,106,.35);box-shadow:0 24px 60px rgba(0,0,0,.5);color:#fff;animation:rx-wl-in .3s ease-out}
+.rx-wl-card h2{margin:6px 0 6px;font-size:24px;color:#f6d488}
+.rx-wl-card p{margin:0 0 16px;opacity:.85;line-height:1.45;font-size:15px}
+.rx-wl-logo{width:46%;height:auto;margin:4px auto 6px;display:block}
+.rx-wl-gift{display:block;font-size:64px;line-height:1;margin:18px 0 4px}
+.rx-wl-dots{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+.rx-wl-dots span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}
+.rx-wl-dots span.on{width:20px;border-radius:4px;background:#e9c46a}
+.rx-wl-grid{margin:10px 0 16px}
+.rx-wl-skip{margin-top:8px;background:none;border:0;color:rgba(255,255,255,.6);font:inherit;font-size:14px;padding:10px 16px;cursor:pointer}
+@keyframes rx-wl-in{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rx-wl-card{animation:none}}

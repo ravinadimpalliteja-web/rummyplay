@@ -11,7 +11,7 @@ import * as R from "../economy/rules";
 import { claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
 import { BGS, isCream, setBg, shellVars, useBg } from "./theme";
 import Glider, { GliderDots } from "./Glider";
-import { Avatar, AvatarPicker, useMyAvatar } from "./avatar";
+import { Avatar, AvatarPicker, avatarList, setMyAvatar, useMyAvatar } from "./avatar";
 import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
 
@@ -160,6 +160,14 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
   const [earned, setEarned] = useState<Earned | null>(null);
   const [friendGame, setFriendGame] = useState<RoomGame | null>(null);
   const [picking, setPicking] = useState(false);
+  const [welcome, setWelcome] = useState(() => {
+    try {
+      if (window.localStorage.getItem(ONBOARD_KEY)) return false;
+      // someone who played before this screen existed isn't new: don't greet them
+      if (window.localStorage.getItem(GAME_KEY) || Object.keys(window.localStorage).some(k => k.startsWith("rc-stats:"))) { window.localStorage.setItem(ONBOARD_KEY, "1"); return false; }
+      return true;
+    } catch { return false; }
+  });
 
   const ready = useWalletReady();
   useEffect(() => { if (!ready) return; refreshDay(); const e = collectGames(); if (e.games) setEarned(e); }, [ready]);
@@ -188,6 +196,59 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
     </nav>
     {earned && <EarnedDialog e={earned} onClose={() => setEarned(null)} />}
     {picking && <AvatarPicker onClose={() => setPicking(false)} />}
+    {welcome && ready && <Welcome onDone={play => {
+      setWelcome(false);
+      try { window.localStorage.setItem(ONBOARD_KEY, "1"); } catch { /* storage off */ }
+      if (play && games.some(g => g.id === "ludo")) { pickGame("ludo"); onOpen("ludo"); }
+    }} />}
+  </div>;
+}
+
+/* ---------- first launch: Welcome · Pick your avatar · First gift → Ludo vs computer ---------- */
+const ONBOARD_KEY = "rc-onboarded";
+function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
+  const [step, setStep] = useState(0);
+  const mine = useMyAvatar();
+  const [pick, setPick] = useState(mine);
+  const [tab, setTab] = useState<"people" | "animals">("animals");
+  const [gift, setGift] = useState(0);
+  const list = avatarList().filter(x => (tab === "animals") === (x.kind === "animal"));
+  const w = useWallet();
+  const daily = R.dailyStatus(w, Date.now());
+  const next = () => setStep(s => s + 1);
+  return <div className="rx-scrim rx-welcome" role="presentation">
+    <div className="rx-wl-card" role="dialog" aria-modal="true" aria-labelledby="rx-wl-t">
+      <div className="rx-wl-dots" aria-hidden="true">{[0, 1, 2].map(i => <span key={i} className={i === step ? "on" : ""} />)}</div>
+      {step === 0 && <>
+        <img className="rx-wl-logo" src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} />
+        <h2 id="rx-wl-t">Welcome to Ambaro</h2>
+        <p>Ludo, Snakes &amp; Ladders, EKAH, Chess, Sudoku and Word Puzzle. Play the computer offline, or make a room and play with friends.</p>
+        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={next}>LET'S GO</button>
+      </>}
+      {step === 1 && <>
+        <h2 id="rx-wl-t">Pick your avatar</h2>
+        <p>Friends see it next to your name.</p>
+        <div className="rx-avtabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => setTab("animals")}>Animals</button>
+          <button type="button" role="tab" aria-selected={tab === "people"} className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
+        </div>
+        <div className="rx-avgrid rx-wl-grid">
+          {list.map(x => <button key={x.id} type="button" className={`rx-avopt${pick === x.id ? " on" : ""}`} aria-pressed={pick === x.id} onClick={() => setPick(x.id)}>
+            <Avatar id={x.id} size={56} /><span>{x.name}</span>
+          </button>)}
+        </div>
+        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { setMyAvatar(pick); next(); }}>NEXT</button>
+      </>}
+      {step === 2 && <>
+        <span className="rx-wl-gift" aria-hidden="true">🎁</span>
+        <h2 id="rx-wl-t">{gift ? `+${fmtCoins(gift)} coins!` : "Your first gift"}</h2>
+        <p>{gift ? "Come back tomorrow for the next gift. Now let's play a quick game of Ludo against the computer." : "A gift is waiting for you every day. Collect today's one now."}</p>
+        {!gift && !daily.done
+          ? <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { const c = claimDaily(); setGift(c || 1); buzz(20); }}>COLLECT {fmtCoins(daily.coins)}</button>
+          : <button type="button" className="rx-btn rx-green rx-wide" onClick={() => onDone(true)}><Icon name="play" size={20} />PLAY LUDO</button>}
+      </>}
+      <button type="button" className="rx-wl-skip" onClick={() => onDone(false)}>{step === 2 && (gift || daily.done) ? "Not now" : "Skip"}</button>
+    </div>
   </div>;
 }
 
@@ -242,7 +303,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
         return <>
           <span className="rx-card-art">{ART[id]()}</span>
           <span className="rx-card-shade" aria-hidden="true" />
-          {(r || sv) && <span className="rx-badge green">● {r ? `Room ${r.code}` : "Saved game"}</span>}
+          {(r || sv) && <span className="rx-badge green">● {r ? `Room ${r.code}` : "Continue"}</span>}
           <span className="rx-badge dark">{PLAYERS[id]}</span>
           <span className="rx-ribbon"><span>{label(id)}</span></span>
         </>;
@@ -541,7 +602,20 @@ function LinkRow({ label, href }: { label: string; href: string }) {
   return <a className="rx-row rx-link" href={pageHref(href)}><span className="rx-row-text"><strong>{label}</strong></span><Icon name="chevron" size={18} /></a>;
 }
 
+/* One sound switch for every game. Each game keeps its own key (and format), so set them all together. */
+const SOUND_KEYS: [string, string, string][] = [
+  ["rc-ludo-sound", "on", "off"], ["rc-snakes-sound", "on", "off"], ["rc-sound", "on", "off"],
+  ["rc-chess-sound", "true", "false"], ["rc-sudoku-sound", "true", "false"], ["ekahMuted", "0", "1"],
+];
+function readSound(): boolean {
+  try { return SOUND_KEYS.some(([k, , off]) => window.localStorage.getItem(k) !== off); } catch { return true; }
+}
+function writeSound(on: boolean) {
+  try { for (const [k, yes, no] of SOUND_KEYS) window.localStorage.setItem(k, on ? yes : no); } catch { /* storage off */ }
+}
+
 function SettingsTab() {
+  const [sound, setSound] = useState(readSound);
   const [vibrate, setVibrate] = useState(readVibrate);
   const [lessMotion, setLessMotion] = useState(motionReduced);
   const [version, setVersion] = useState("");
@@ -552,10 +626,10 @@ function SettingsTab() {
     <LookPicker />
     <h2 className="rx-kicker">GAME</h2>
     <section className="rx-card-box rx-list" aria-label="Game settings">
+      <Switch label="Sound" sub="Game sounds in every game (each game's speaker button still works)" on={sound} onChange={v => { setSound(v); writeSound(v); }} />
       <Switch label="Vibration" sub="Buzz on dice rolls, cuts and wins" on={vibrate} onChange={v => { setVibrate(v); try { window.localStorage.setItem(VIBRATE_KEY, v ? "on" : "off"); } catch { /* storage off */ } }} />
       <Switch label="Less motion" sub="Fewer animations in Ludo, Snakes & Ladders and Chess" on={lessMotion} onChange={v => { setLessMotion(v); setMotionReduced(v); }} />
     </section>
-    <p className="rx-note">Sound is set inside each game.</p>
     <h2 className="rx-kicker">ABOUT</h2>
     <section className="rx-card-box rx-list" aria-label="About">
       <LinkRow label="About Ambaro" href="/about/" />

@@ -57,7 +57,7 @@ export default function StatsPanel({ userId }: { userId: string }) {
 
   return <section className="rs-panel st-panel" aria-labelledby="st-title">
     <h2 id="st-title">Your stats</h2>
-    {rows === null && <p className="rs-note">Loading…</p>}
+    {rows === null && <div role="status" aria-label="Loading your stats" style={{ display: "grid", gap: 8 }}>{[0, 1, 2].map(i => <span key={i} className="rc-shimmer" style={{ display: "block", height: 40 }} />)}</div>}
     {rows && games.length === 0 && <p className="rs-note">Finish a game while signed in and your wins, losses and streaks start here.</p>}
     {rows && total.p > 0 && <p className="st-total"><b>{total.p}</b> games with friends · <b>{total.w}</b> won</p>}
     {games.map(g => <div key={g} className="st-game">

@@ -38,6 +38,7 @@ export function routeSiteLink(url: string | undefined | null): boolean {
 }
 export function listenForSiteLinks() {
   if (!isNativeApp()) return;
+  try {
   void NativeApp.addListener("appUrlOpen", ({ url }) => { routeSiteLink(url); }).catch(() => undefined);
   // the link that started the app is handled once per launch (the app reloads its page when moving between games)
   void NativeApp.getLaunchUrl().then(r => {
@@ -45,4 +46,5 @@ export function listenForSiteLinks() {
     try { if (sessionStorage.getItem("rc-launch-link") === url) return; sessionStorage.setItem("rc-launch-link", url); } catch { /* storage off */ }
     routeSiteLink(url);
   }).catch(() => undefined);
+  } catch { /* the App plugin isn't there (older app build) */ }
 }

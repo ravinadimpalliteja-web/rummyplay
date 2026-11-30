@@ -33,8 +33,8 @@
   /* Per game: where the start screen is, what the header says, which existing controls the round buttons use,
      and the mode buttons to decorate ([selector, icon, short line]). */
   var GAMES = {
-    ekah: { screen: '#home', title: 'EKAH', meta: '2–6 players · about 15 min', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
-      modes: [['#tabLocal', 'bot', 'Play anytime · works offline'], ['#tabFriends', 'friends', 'Create a room or join with a code'], ['#tabOnline', 'friends', 'Coming soon']] },
+    ekah: { screen: '#home', title: 'EKAH', meta: '2–6 players', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
+      modes: [['#tabLocal', 'bot', 'works offline'], ['#tabFriends', 'friends', 'room code'], ['#tabOnline', 'friends', 'Coming soon']] },
     chess: { screen: '#setup', title: 'Chess', meta: '2 players · three computer levels', back: '#clubLink', info: ['#learnLink', 'learn', 'Learn Chess'],
       modes: [['[data-mode="ai"]', 'bot', ''], ['[data-mode="local"]', 'phone', ''], ['[data-mode="multiplayer"]', 'friends', '']] },
     sudoku: { screen: '#setup', title: 'Sudoku', meta: 'A new daily puzzle · 4 levels', back: '#clubLink', info: ['#learnLink', 'learn', 'Learn Sudoku'], modes: [] },
@@ -92,5 +92,103 @@
       b.insertAdjacentHTML('beforeend', '<span class="as-check" aria-hidden="true"></span>');
     });
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  /* ---------- lobby kit (round 2): the same one-screen layout as the app lobby of Ludo and Snakes ---------- */
+  var el = function (tag, cls, htmlText) { var e = document.createElement(tag); if (cls) e.className = cls; if (htmlText != null) e.innerHTML = htmlText; return e; };
+  var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  /** A bottom sheet that holds existing page nodes (they keep their ids and listeners). */
+  var sheet = function (title) {
+    var scrim = el('div', 'as-scrim'); scrim.hidden = true; scrim.setAttribute('role', 'presentation');
+    var box = el('div', 'as-sheet'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
+    box.appendChild(el('div', 'as-sheet-head', '<b>' + esc(title) + '</b><button type="button" class="as-round small" aria-label="Done">' + svg('back', 20).replace('M15 5l-7 7 7 7', 'M6 6l12 12M18 6L6 18') + '</button>'));
+    var body = el('div', 'as-sheet-body'); box.appendChild(body); scrim.appendChild(box); document.body.appendChild(scrim);
+    var api = { body: body, onClose: null,
+      open: function () { scrim.hidden = false; var b = box.querySelector('button'); if (b) b.focus(); },
+      close: function () { scrim.hidden = true; if (api.onClose) api.onClose(); } };
+    scrim.addEventListener('click', function (e) { if (e.target === scrim) api.close(); });
+    box.querySelector('.as-sheet-head button').addEventListener('click', api.close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !scrim.hidden) api.close(); });
+    window.rcAppBackSheets = window.rcAppBackSheets || [];
+    window.rcAppBackSheets.push(function () { if (scrim.hidden) return false; api.close(); return true; });
+    return api;
+  };
+  /** A one-line row: icon | label over a summary | chevron. */
+  var row = function (icon, label, onClick) {
+    var b = el('button', 'as-row', '<span class="as-row-ico" aria-hidden="true">' + icon + '</span><span class="as-row-txt"><strong>' + esc(label) + '</strong><small></small></span><span class="as-row-go" aria-hidden="true">›</span>');
+    b.type = 'button'; b.addEventListener('click', onClick);
+    return { el: b, set: function (t) { b.querySelector('small').textContent = t; } };
+  };
+  /** The stats strip: games · wins · day streak, from this device's totals (app-mode.js rcStats). */
+  var stats = function (game) {
+    var st = window.rcStats ? window.rcStats(game) : { played: 0, wins: 0, streak: 0 };
+    return el('div', 'as-stats', '<div><b>' + st.played + '</b><small>games</small></div><div><b>' + st.wins + '</b><small>wins</small></div><div><b>' + (st.streak ? '🔥' + st.streak : '0') + '</b><small>day streak</small></div>');
+  };
+  /** Look previews; each opens the sheet. items: [{ label, value(), thumb() }] */
+  var looks = function (items, onOpen) {
+    var wrap = el('div', 'as-looks');
+    var paint = function () {
+      wrap.innerHTML = '';
+      items.forEach(function (it) {
+        var b = el('button', 'as-look', '<span class="as-look-th" aria-hidden="true">' + it.thumb() + '</span><span class="as-look-txt"><strong>' + esc(it.label) + '</strong><small>' + esc(it.value()) + '</small></span>');
+        b.type = 'button'; b.addEventListener('click', onOpen); wrap.appendChild(b);
+      });
+    };
+    paint();
+    return { el: wrap, paint: paint };
+  };
+  var kicker = function (t, note) { return el('p', 'as-kicker', esc(t) + (note ? ' <span>· ' + esc(note) + '</span>' : '')); };
+
+  var KIT = {
+    /* EKAH: stats, mode tiles (+ How to play), Computers / Score / Level on screen, More options (house rules, name),
+       Table and Cards previews, Start at the bottom. */
+    ekah: function () {
+      var home = document.getElementById('home'), wrap = home && home.querySelector('.home-wrap');
+      var panel = document.getElementById('panelLocal');
+      if (!wrap || !panel || wrap.querySelector('.as-stats')) return;
+      html.classList.add('as-kit');
+      var modes = wrap.querySelector('.modes'), tabs = wrap.querySelector('.tabs');
+      wrap.insertBefore(stats('ekah'), modes);
+      // How to play as a third tile
+      var how = el('button', 'as-mode as-howto', '<span class="as-ico" aria-hidden="true">' + svg('help') + '</span><span class="as-txt"><strong>How to play</strong><small class="as-sub">2 minutes</small></span>');
+      how.type = 'button'; how.addEventListener('click', function () { var g = document.getElementById('openGuide'); if (g) g.click(); });
+      tabs.appendChild(how);
+      // More options: house rules and the player's name
+      var more = sheet('More options');
+      var house = document.getElementById('houseLocal').closest('.opt');
+      var profile = wrap.querySelector('.profile');
+      more.body.appendChild(house);
+      if (profile) { more.body.appendChild(kicker('Your name')); more.body.appendChild(profile); }
+      var moreRow = row(svg('learn', 20), 'More options', more.open);
+      var summary = function () {
+        var on = Array.prototype.slice.call(document.querySelectorAll('#houseLocal .switch')).map(function (b) { return (b.getAttribute('aria-checked') === 'true' ? '✓ ' : '✗ ') + (b.querySelector('b') || b).textContent; });
+        var nm = document.getElementById('name');
+        moreRow.set(on.join(' · ') + (nm && nm.value ? ' · ' + nm.value : ''));
+      };
+      more.onClose = summary;
+      var errEl = document.getElementById('localErr');
+      panel.insertBefore(moreRow.el, errEl);
+      // Look: Table and Cards
+      var look = sheet('Look');
+      var pick = wrap.querySelector('.table-pick');
+      if (pick) look.body.appendChild(pick);
+      var TABLE = { royal: ['Royal Purple', 'radial-gradient(circle at 50% 35%,#4B2A8A,#2A1A55 60%,#1C103A)'], kesari: ['Kesari', 'radial-gradient(circle at 50% 35%,#C2621F,#8A3410 60%,#3A1206)'], emerald: ['Emerald', 'radial-gradient(circle at 50% 35%,#1D7A59,#0F4D3A 60%,#062A1E)'] };
+      var CARDS = { classic: 'Classic', gold: 'Royal Gold', mandala: 'Mandala', neon: 'Neon Night', pastel: 'Pastel Dream', folk: 'Madhubani' };
+      var tbl = function () { return TABLE[html.dataset.table] || TABLE.royal; };
+      var lk = looks([
+        { label: 'Table', value: function () { return tbl()[0]; }, thumb: function () { return '<span style="display:block;width:100%;height:100%;background:' + tbl()[1] + '"></span>'; } },
+        { label: 'Cards', value: function () { return CARDS[html.dataset.cards || 'classic']; }, thumb: function () { var p = document.querySelector('#cardThemes button[aria-pressed="true"] .cs-prev'); return p ? '<span class="as-cards-th">' + p.innerHTML + '</span>' : '🂠'; } },
+      ], look.open);
+      look.onClose = lk.paint;
+      var playBtn = document.getElementById('playLocal');
+      panel.insertBefore(kicker('Look', 'tap to change'), playBtn);
+      panel.insertBefore(lk.el, playBtn);
+      var learn = wrap.querySelector('.learn'); if (learn) learn.classList.add('as-gone');
+      summary();
+      // the Start button says what it will do
+      var label = function () { var n = document.getElementById('bots'); playBtn.textContent = 'START · VS ' + (n ? n.value : 3); };
+      label(); document.getElementById('botChips').addEventListener('click', function () { setTimeout(label, 0); });
+    },
+  };
+
+  var run = function () { build(); if (KIT[id]) { try { KIT[id](); } catch (e) { /* keep the page as it was */ } } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

@@ -19,8 +19,22 @@ window.rcReport = function (game, result, info) {
     if (n(inf.timeMs) && (result === 'win' || result === 'daily')) e.t = n(inf.timeMs);
     list.push(e);
     window.localStorage.setItem(k, JSON.stringify(list.slice(-50)));
+    // running totals per game for the lobby's stats strip: games, wins, and a streak of days played
+    var sk = 'rc-stats:' + String(game), st = JSON.parse(window.localStorage.getItem(sk) || 'null') || { played: 0, wins: 0, streak: 0, day: 0 };
+    var today = Math.floor((Date.now() + 19800000) / 86400000);   // India time
+    st.played++; if (result === 'win' || result === 'daily') st.wins++;
+    if (st.day !== today) { st.streak = st.day === today - 1 ? st.streak + 1 : 1; st.day = today; }
+    window.localStorage.setItem(sk, JSON.stringify(st));
   } catch (e) { /* storage off */ }
   window.rcPractice(game, result, info);
+};
+/** This device's totals for one game: { played, wins, streak } (streak = days in a row with a game). */
+window.rcStats = function (game) {
+  try {
+    var st = JSON.parse(window.localStorage.getItem('rc-stats:' + game) || 'null') || { played: 0, wins: 0, streak: 0, day: 0 };
+    var today = Math.floor((Date.now() + 19800000) / 86400000);
+    return { played: st.played, wins: st.wins, streak: st.day >= today - 1 ? st.streak : 0 };
+  } catch (e) { return { played: 0, wins: 0, streak: 0 }; }
 };
 /* Practice stats (same rules as src/lib/report.ts for the React games). Never throws; quietly skips when signed out. */
 window.rcPractice = function (game, result, info) {
@@ -207,6 +221,8 @@ window.rcPractice = function (game, result, info) {
     if (!document.getElementById('game')) return;
     A.addListener('backButton', function () {
       if (openDialog) { openDialog(false); return; }
+      var sheets = window.rcAppBackSheets || [];                    // an open lobby sheet closes first (app-skin.js)
+      for (var i = 0; i < sheets.length; i++) if (sheets[i]()) return;
       if (typeof window.rcAppBack === 'function' && window.rcAppBack()) return;
       if (inGame()) {
         window.rcConfirm({ title: 'Leave this game?', text: 'Games against the computer are saved, so you can continue later.' }).then(function (ok) {

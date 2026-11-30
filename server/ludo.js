@@ -20,7 +20,7 @@ const { BOT_DELAY_MS, addBot, removeBot } = require('./room-bots');
 const COLORS = ['red', 'green', 'yellow', 'blue'];
 const START = { red: 0, green: 13, yellow: 26, blue: 39 };
 const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
-const REACTIONS = 8;                       // index into the client's quick phrases
+const REACTIONS = 10;                      // index into the client's quick phrases
 
 /* ---------- pure rules ---------- */
 const colorsFor = (n) => (n === 2 ? ['red', 'yellow'] : n === 3 ? ['red', 'green', 'yellow'] : COLORS.slice());

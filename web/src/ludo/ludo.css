@@ -672,3 +672,34 @@ html.rc-app .ld-screen .ld-board-wrap{filter:drop-shadow(0 18px 30px rgba(0,0,0,
 @keyframes ldEarFlap{0%,100%{transform:rotate(0) scaleX(1)}30%{transform:rotate(-9deg) scaleX(1.06)}55%{transform:rotate(2deg) scaleX(.97)}}
 @keyframes ldTrunkLift{0%,100%{transform:rotate(0)}40%{transform:rotate(-14deg)}70%{transform:rotate(4deg)}}
 @media (prefers-reduced-motion:reduce){.ld-set-ambaro .ld-token.movable .ld-ear,.ld-set-ambaro .ld-token.movable .ld-trunk{animation:none}}
+
+/* --- richer duels for the horse, tiger and peacock, to match the elephant's: an effect around the attacker as it strikes --- */
+/* horse: a cloud of dust kicked up by the hooves as it rears and charges */
+.ld-set-horse .ld-token.duel-atk::before{content:"";position:absolute;left:50%;top:82%;width:190%;height:70%;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(ellipse at 30% 60%,rgba(176,132,78,.75) 0 22%,transparent 46%),radial-gradient(ellipse at 70% 55%,rgba(150,110,60,.65) 0 20%,transparent 44%),radial-gradient(ellipse at 50% 70%,rgba(210,170,110,.6) 0 26%,transparent 52%);
+  opacity:0;animation:ldDust 1s ease-out forwards}
+@keyframes ldDust{0%,10%{opacity:0;scale:.3}22%{opacity:.9;scale:.8}42%{opacity:.95;scale:1.1}100%{opacity:0;scale:1.7}}
+.ld-set-horse .ld-token.duel-vic::after{background:radial-gradient(circle,rgba(255,240,200,.95) 0 18%,rgba(255,190,90,.6) 30%,transparent 60%);animation:ldImpact 1s ease-out forwards}
+/* tiger: its shadow stretches under the pounce, then a shock ring where it lands */
+.ld-set-tiger .ld-token.duel-atk::before{content:"";position:absolute;left:50%;top:84%;width:150%;height:40%;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(ellipse,rgba(0,0,0,.45),transparent 70%);opacity:0;animation:ldShadow 1s ease-in-out forwards}
+@keyframes ldShadow{0%,12%{opacity:0;scale:1}28%{opacity:.7;scale:1.1 .8}36%{opacity:.35;scale:1.6 .6}44%{opacity:.8;scale:.9}70%,100%{opacity:0;scale:1}}
+.ld-set-tiger .ld-token.duel-vic::before{content:"";position:absolute;left:50%;top:60%;width:180%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
+  border:3px solid rgba(255,140,40,.85);box-shadow:0 0 14px rgba(255,120,30,.8);opacity:0;animation:ldShock 1s ease-out forwards}
+/* peacock: the full tail fan opens behind it, a ring of eye-spots that spins and fades */
+.ld-set-peacock .ld-token.duel-atk::before{content:"";position:absolute;left:50%;top:45%;width:230%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:-1;
+  background:repeating-conic-gradient(from 0deg,#1f8a4c 0 9deg,#1aa3a3 9deg 14deg,#1e3fbf 14deg 17deg,#e6bd5f 17deg 20deg);
+  -webkit-mask:radial-gradient(circle,transparent 32%,#000 34%,#000 66%,transparent 70%);mask:radial-gradient(circle,transparent 32%,#000 34%,#000 66%,transparent 70%);
+  opacity:0;animation:ldTail 1s ease-out forwards}
+@keyframes ldTail{0%,12%{opacity:0;scale:.3;rotate:-30deg}30%{opacity:.95;scale:1;rotate:0deg}50%{opacity:.9;scale:1.05;rotate:8deg}100%{opacity:0;scale:1.3;rotate:20deg}}
+@keyframes ldImpact{0%,40%{opacity:0;scale:.3}46%{opacity:1;scale:1}100%{opacity:0;scale:1.8}}
+@media (prefers-reduced-motion:reduce){.ld-token.duel-atk::before,.ld-token.duel-vic::before{animation:none;opacity:0}}
+
+/* whose turn: their home base (yard) glows in their own colour, gently pulsing */
+.ld-turnglow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.ld-turnglow rect{fill:none;stroke:var(--gc);vector-effect:non-scaling-stroke}
+.ld-glow-outer{stroke-width:5px;filter:drop-shadow(0 0 4px var(--gc)) drop-shadow(0 0 10px var(--gc));animation:ldGlow 1.4s ease-in-out infinite}
+.ld-glow-inner{stroke-width:2.5px;opacity:.9;filter:drop-shadow(0 0 3px var(--gc))}
+.ld-g-red{--gc:#ff4a5a}.ld-g-green{--gc:#2ee07f}.ld-g-yellow{--gc:#ffc928}.ld-g-blue{--gc:#4f8dff}
+@keyframes ldGlow{0%,100%{opacity:.55}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ld-glow-outer{animation:none;opacity:.9}}

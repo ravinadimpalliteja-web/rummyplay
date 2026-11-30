@@ -26,8 +26,8 @@ import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel
 const ROOM_KEY = "rc-ludo-room";
 const BOTS = ["Maya", "Alex", "Jordan"];
 const COLOR_NAME: Record<Color, string> = { red: "Ruby", green: "Jade", yellow: "Saffron", blue: "Sapphire" };
-const PHRASES = ["Nice move! 👍", "Good luck 🍀", "Well played 👏", "Oops! 😅", "Hurry up ⏳", "So close! 😮", "Revenge is coming 😤", "Great roll! 🎲"];
-const VICTIM = [3, 6], HUNTER = [0];
+const PHRASES = ["🎲 Need a six!", "😈 Got you!", "😂 Back to home!", "🍀 Feeling lucky!", "🏃 Run for your life!", "👀 Watch your back!", "😡 Revenge is coming!", "🏆 Victory is mine!", "😎 Catch me if you can!", "👏 Well played."];
+const VICTIM = [6], HUNTER = [1, 2];   // what a computer player says when it is cut, or when it cuts
 const TOKEN_KEY = "rc-ludo-tokens", DICE_KEY = "rc-ludo-dice";
 const readKey = <T extends string>(key: string, ok: readonly string[], dflt: T): T => { try { const v = window.localStorage.getItem(key); return v && ok.includes(v) ? (v as T) : dflt; } catch { return dflt; } };
 const keep = (key: string, v: string) => { try { window.localStorage.setItem(key, v); } catch { /* storage off: still works for this visit */ } };
@@ -116,21 +116,27 @@ function tone(f: number, dur: number, type: OscillatorType = "triangle", vol = .
 const sDice = () => { for (let i = 0; i < 6; i++) tone(180 + Math.random() * 260, .04, "square", .03, i * .075); };
 const sStep = () => tone(620, .05, "triangle", .045);
 const sCut = () => tone(520, .35, "sawtooth", .055, 0, 90);
-/* A real elephant trumpet (public/sounds/animals/elephant-joy.mp3, also used by Snakes & Ladders), fetched once the
-   first sound has played; until it arrives the generated trumpet plays instead. */
-let trumpetBuf: AudioBuffer | null = null, trumpetAsked = false;
+/* Recorded animal calls for the capture duels (public/sounds/animals/): the elephant's trumpet and the tiger's roar are
+   real recordings (also used by Snakes & Ladders); the horse's whinny and the peacock's call are made for Ambaro. They are
+   fetched once the first sound has played; until they arrive the generated sounds play instead. */
+const CALLS = { trumpet: "elephant-joy", roar: "tiger-joy", neigh: "horse-neigh", peacock: "peacock-call" } as const;
+type Call = keyof typeof CALLS;
+const callBuf: Partial<Record<Call, AudioBuffer>> = {};
+let callsAsked = false;
 function loadTrumpet() {
-  const c = ac; if (!c || trumpetAsked) return;
-  trumpetAsked = true;
-  fetch("/sounds/animals/elephant-joy.mp3").then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => c.decodeAudioData(b)).then(b => { trumpetBuf = b; }).catch(() => undefined);
+  const c = ac; if (!c || callsAsked) return;
+  callsAsked = true;
+  (Object.keys(CALLS) as Call[]).forEach(k => fetch(`/sounds/animals/${CALLS[k]}.mp3`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => c.decodeAudioData(b)).then(b => { callBuf[k] = b; }).catch(() => undefined));
 }
-function trumpet(when = 0, vol = .5): boolean {
-  if (!audioOn() || !ac || !trumpetBuf) return false;
+function call(k: Call, when = 0, vol = .5, rate = 1): boolean {
+  const b = callBuf[k];
+  if (!audioOn() || !ac || !b) return false;
   try {
-    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = trumpetBuf; g.gain.value = vol;
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = rate; g.gain.value = vol;
     src.connect(g).connect(ac.destination); src.start(ac.currentTime + when); return true;
   } catch { return false; }
 }
+const trumpet = (when = 0, vol = .5) => call("trumpet", when, vol);
 /** A short burst of filtered noise (whoosh, clash, thud). */
 function hiss(dur: number, freq: number, vol = .08, when = 0, endFreq?: number, q = 1.2) {
   if (!audioOn()) return;
@@ -152,8 +158,9 @@ const sDuel = (set: TokenSet) => {
   switch (set) {
     case "sentry": hiss(.16, 3200, .09, .34, 6000, 2); tone(2350, .28, "triangle", .05, .38); tone(3130, .22, "sine", .03, .4); break;   // clash of steel
     case "horse":
-      [0, .08, .2, .28].forEach(w => tone(110, .06, "sine", .12, .02 + w, 70));          // hooves
-      tone(980, .1, "triangle", .05, .16, 1500); tone(1500, .22, "triangle", .045, .26, 760);   // neigh
+      [0, .08, .2, .28, .4, .48].forEach(w => { tone(110, .06, "sine", .14, .02 + w, 70); hiss(.05, 600, .05, .02 + w, 300, 1); });   // galloping hooves
+      if (!call("neigh", .02, .55)) { tone(980, .1, "triangle", .05, .16, 1500); tone(1500, .22, "triangle", .045, .26, 760); }   // the whinny as it rears
+      hiss(.18, 3000, .06, .36, 900, 1.5);                                                   // the kick
       break;
     case "ambaro":
       if (!trumpet(.04, .5)) { tone(320, .34, "sawtooth", .045, .1, 760); tone(330, .34, "sawtooth", .035, .11, 780); }   // trumpet
@@ -162,11 +169,13 @@ const sDuel = (set: TokenSet) => {
       hiss(.3, 1400, .05, .5, 4200); tone(520, .4, "triangle", .04, .52, 1400);                 // flung high in the air
       break;
     case "tiger":
-      hiss(.42, 160, .12, .02, 120, 6); tone(82, .4, "sawtooth", .05, .02, 70);                // growl
+      if (!call("roar", 0, .6)) { hiss(.42, 160, .12, .02, 120, 6); tone(82, .4, "sawtooth", .05, .02, 70); }   // the roar
+      hiss(.2, 300, .07, .24, 900, 1);                                                          // the leap
       hiss(.1, 4200, .08, .36, 7000, 2); hiss(.1, 3800, .06, .42, 6400, 2);                   // claw swipes
       break;
     case "peacock":
-      tone(1250, .14, "triangle", .05, .12, 1750); tone(1750, .22, "triangle", .05, .26, 1100); // "may-awe" call
+      if (!call("peacock", .02, .5)) { tone(1250, .14, "triangle", .05, .12, 1750); tone(1750, .22, "triangle", .05, .26, 1100); }   // "may-AWW" call
+      [0, .05, .1, .15].forEach(w => hiss(.08, 2400 + w * 4000, .035, .3 + w, 1200, 2));     // the fan rattling open
       hiss(.3, 1800, .06, .36, 900);                                                          // gust of the fan
       break;
     case "chariot":
@@ -373,10 +382,11 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     if (!cpus.length) return;
     const someone = cpus[Math.floor(Math.random() * cpus.length)];
     let say: [number, number] | null = null;
-    if (l.kind === "roll" && l.value === 6 && !t.bots[l.seat] && Math.random() < .15) say = [someone, 7];          // Great roll!
-    else if (l.kind === "move" && l.home && !t.bots[l.seat] && Math.random() < .3) say = [someone, 2];             // Well played
-    else if (l.kind === "move" && l.home && t.bots[l.seat] && Math.random() < .2) say = [l.seat, 1];               // Good luck
-    else if (l.kind === "roll" && l.outcome === "three-sixes" && t.bots[l.seat]) say = [l.seat, 3];               // Oops!
+    if (l.kind === "roll" && l.value === 6 && !t.bots[l.seat] && Math.random() < .15) say = [someone, 5];          // 👀 Watch your back!
+    else if (l.kind === "move" && l.home && !t.bots[l.seat] && Math.random() < .3) say = [someone, 9];             // 👏 Well played.
+    else if (l.kind === "move" && l.home && t.bots[l.seat] && Math.random() < .2) say = [l.seat, 8];               // 😎 Catch me if you can!
+    else if (l.kind === "roll" && l.value !== 6 && t.bots[l.seat] && Math.random() < .04) say = [l.seat, 0];       // 🎲 Need a six!
+    else if (l.kind === "roll" && l.outcome === "three-sixes" && t.bots[l.seat]) say = [l.seat, 3];               // 🍀 Feeling lucky!
     if (!say) return;
     lastChat.current = Date.now();
     showBubble(say[0], PHRASES[say[1]]);
@@ -576,7 +586,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       if (l.kind === "move" && l.cuts.length && t.mode === "practice") {
         const victim = l.cuts.find(c => t.bots[c.seat]);
         if (victim && Math.random() < .6) showBubble(victim.seat, PHRASES[VICTIM[Math.floor(Math.random() * VICTIM.length)]]);
-        else if (t.bots[l.seat] && Math.random() < .4) showBubble(l.seat, PHRASES[HUNTER[0]]);
+        else if (t.bots[l.seat] && Math.random() < .4) showBubble(l.seat, PHRASES[HUNTER[Math.floor(Math.random() * HUNTER.length)]]);
       } else if (t.mode === "practice") chatter(l, t);
     });
   }, [table, sub]);
@@ -770,6 +780,14 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
         <div className={`ld-board-wrap ld-theme-${theme}`}>
           <div className={`ld-board ld-set-${shownSet}`} style={{ "--rot": `${rot}deg` } as CSSProperties}>
             <BoardArt />
+            {t.stage !== "gameEnd" && t.colors[t.turn] && (() => {
+              /* whose turn: their home base glows in their colour */
+              const c = t.colors[t.turn], [x, y] = YARD[c];
+              return <svg key={c} className={`ld-turnglow ld-g-${c}`} viewBox="0 0 15 15" aria-hidden="true">
+                <rect x={x + .12} y={y + .12} width="5.76" height="5.76" rx=".35" className="ld-glow-outer" />
+                <rect x={x + .7} y={y + .7} width="4.6" height="4.6" rx=".45" className="ld-glow-inner" />
+              </svg>;
+            })()}
             <div className="ld-centre" aria-hidden="true"><img src={ambaroMedallion} alt="" draggable={false} /></div>
             <div className="ld-tokens">
               {t.order.flatMap(s => [0, 1, 2, 3].map(i => {

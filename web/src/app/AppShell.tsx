@@ -616,6 +616,7 @@ function writeSound(on: boolean) {
 
 function SettingsTab() {
   const [sound, setSound] = useState(readSound);
+  const [bigText, setBigText] = useState(() => { try { return window.localStorage.getItem("rc-text") === "large"; } catch { return false; } });
   const [vibrate, setVibrate] = useState(readVibrate);
   const [lessMotion, setLessMotion] = useState(motionReduced);
   const [version, setVersion] = useState("");
@@ -628,6 +629,12 @@ function SettingsTab() {
     <section className="rx-card-box rx-list" aria-label="Game settings">
       <Switch label="Sound" sub="Game sounds in every game (each game's speaker button still works)" on={sound} onChange={v => { setSound(v); writeSound(v); }} />
       <Switch label="Vibration" sub="Buzz on dice rolls, cuts and wins" on={vibrate} onChange={v => { setVibrate(v); try { window.localStorage.setItem(VIBRATE_KEY, v ? "on" : "off"); } catch { /* storage off */ } }} />
+      <Switch label="Larger text" sub="Bigger labels, notes and chat on every screen" on={bigText} onChange={v => {
+        setBigText(v);
+        const w = window as unknown as { rcSetBigText?: (on: boolean) => void };
+        if (w.rcSetBigText) w.rcSetBigText(v);
+        else try { if (v) window.localStorage.setItem("rc-text", "large"); else window.localStorage.removeItem("rc-text"); } catch { /* storage off */ }
+      }} />
       <Switch label="Less motion" sub="Fewer animations in Ludo, Snakes & Ladders and Chess" on={lessMotion} onChange={v => { setLessMotion(v); setMotionReduced(v); }} />
     </section>
     <h2 className="rx-kicker">ABOUT</h2>

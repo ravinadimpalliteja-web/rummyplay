@@ -9,6 +9,22 @@
    Stats: a finished practice game (against the computer, or a solo puzzle) also goes to the player's account as
    running totals (Supabase record_my_practice) when they're signed in. Room games pass info.online and are
    left to the room server, which records them itself. info: { online, place, players, score, timeMs }. */
+/* Larger text (Settings → Text size): grows the small print (labels, notes, chat, hints) on every page by about 15%,
+   without changing game boards, cards or buttons' layout. Stored on this device: localStorage rc-text = "large". */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = 'html.rc-big-text :is(p,small,label,li,figcaption,.rx-note,.rx-small,.al-note,.al-tile-sub,.rcc-msg,.rcc-text,.hint,.sub,.meta){zoom:1.15}'
+    + 'html.rc-big-text :is(p,small,label,li) :is(p,small,label,li){zoom:1}'
+    + 'html.rc-big-text :is(svg,canvas,.board,.card,.cell) :is(p,small,label,li){zoom:1}';
+  (document.head || document.documentElement).appendChild(st);
+  window.rcSetBigText = function (on) {
+    document.documentElement.classList.toggle('rc-big-text', !!on);
+    try { if (on) window.localStorage.setItem('rc-text', 'large'); else window.localStorage.removeItem('rc-text'); } catch (e) { /* storage off */ }
+  };
+  var big = false;
+  try { big = window.localStorage.getItem('rc-text') === 'large'; } catch (e) { /* storage off */ }
+  if (big) document.documentElement.classList.add('rc-big-text');
+})();
 window.rcReport = function (game, result, info) {
   try {
     var k = 'rc-game-events', list = JSON.parse(window.localStorage.getItem(k) || '[]');

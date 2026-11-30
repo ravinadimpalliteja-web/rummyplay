@@ -152,20 +152,27 @@
 
   /* Answering: while a Rin (+2) or Mahakal (+4) is waiting, the player may only answer it with
      - Mahakal (adds 4), always;
-     - a Rin (adds 2): any Rin after a Rin, or a Rin of the chosen element after a Mahakal;
-     - a Maya or Chakra of the current element. They keep their own effect and the waiting cards stay waiting:
+     - a Rin (adds 2) that matches the top card: any Rin on a Rin, or a Rin of the current element
+       (so after a Maya/Chakra chain the Rin must match that card's element; after a Mahakal, the chosen element);
+     - a Maya or Chakra that matches the top card: same element, or the same card on top of it
+       (Agni Maya on a waiting Agni Rin, then Prithvi Maya on the Agni Maya). They keep their own effect and the
+       waiting cards stay waiting:
          2 players: both mean "play again", so the same player must still answer (stack it or take the cards);
          3+ players: Chakra reverses, so the player who sent the cards must answer them;
                      Maya skips the next player, so the one after must answer them.
      Otherwise they draw every waiting card and lose their turn. Brahma cannot answer.
+     A player whose last card is a Maya or Chakra played while cards wait has not answered them: they take the
+     waiting cards and the round goes on (only a Rin or Mahakal passes the cards on).
      House rules: with stacking off nothing answers; with answerActions off Maya and Chakra cannot answer. */
   function rulesOf(state) { return state.rules || RULES; }   // games saved before house rules
   function answers(state, card) {
     const r = rulesOf(state);
     if (!r.stack) return false;
     if (card.type === 'mahakal') return true;
-    if (card.type === 'rin') return state.attack === 'rin' || card.suit === state.color;
-    if (card.type === 'maya' || card.type === 'chakra') return r.answerActions && card.suit === state.color;
+    const t = top(state);
+    const sameCard = !!t && t.type === card.type;
+    if (card.type === 'rin') return sameCard || card.suit === state.color;
+    if (card.type === 'maya' || card.type === 'chakra') return r.answerActions && (sameCard || card.suit === state.color);
     return false;
   }
 
@@ -291,7 +298,7 @@
       const card = me.hand[idx];
       if (state.pendingDrawn !== null && card.id !== state.pendingDrawn)
         return { ok: false, error: 'You can only play the card you just drew' };
-      if (!isLegal(state, card)) return { ok: false, error: state.pending > 0 ? 'Answer with Rin, Mahakal, or a Maya or Chakra of the element, or take the cards' : 'That card does not match' };
+      if (!isLegal(state, card)) return { ok: false, error: state.pending > 0 ? 'Answer with a matching Rin, Maya or Chakra, or a Mahakal, or take the cards' : 'That card does not match' };
       if (a.jodi && state.pending > 0) return { ok: false, error: 'No Jodi while cards are waiting' };
       const wild = WILDS.includes(card.type);
       if (wild && !SUITS.includes(a.color)) return { ok: false, error: 'Choose a suit' };
@@ -328,6 +335,17 @@
         emit(state, { type: 'pass-on', pi, to, n: state.pending, card: card.type });   // Maya / Chakra: the cards still wait
       }
 
+      if (me.hand.length === 0 && waiting && (card.type === 'maya' || card.type === 'chakra')) {
+        // a Maya or Chakra does not answer the waiting cards: the player takes them and the round goes on
+        const k = state.pending;
+        state.pending = 0;
+        state.attack = null;
+        state.vulnerable = null;
+        drawCards(state, pi, k);
+        emit(state, { type: 'draws', pi, n: k });
+        state.turn = nextIndex(state, pi);
+        return { ok: true };
+      }
       if (me.hand.length === 0) {
         if (state.pending > 0 && to !== pi) {        // going out while cards wait: whoever must answer takes them
           drawCards(state, to, state.pending);

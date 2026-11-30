@@ -105,11 +105,11 @@ function table(n, top, hands) {
 {
   // 2 players: Chakra or Maya on a waiting Rin means "play again"; the same player still has to answer it.
   for (const t of ['chakra', 'maya']) {
-    const s = table(2, card(1, 'num', 'AGNI', 7), [[card(2, 'rin', 'AGNI'), card(9, 'num', 'JAL', 1)], [card(3, t, 'AGNI'), card(5, 'rin', 'JAL'), card(8, 'num', 'JAL', 2)]]);
+    const s = table(2, card(1, 'num', 'AGNI', 7), [[card(2, 'rin', 'AGNI'), card(9, 'num', 'JAL', 1)], [card(3, t, 'AGNI'), card(5, 'rin', 'AGNI'), card(6, 'rin', 'JAL'), card(8, 'num', 'JAL', 2)]]);
     E.applyAction(s, 0, { type: 'play', cardId: 2 });
     assert(E.applyAction(s, 1, { type: 'play', cardId: 3 }).ok);
     assert.strictEqual(s.turn, 1, t + ': B plays again'); assert.strictEqual(s.pending, 2, t + ': the Rin still waits');
-    assert.deepStrictEqual(E.legalCards(s, 1), [5], t + ': B may stack a Rin');
+    assert.deepStrictEqual(E.legalCards(s, 1), [5], t + ': B may stack a Rin of the same element (not the Jal Rin)');
     assert(E.applyAction(s, 1, { type: 'play', cardId: 5 }).ok);
     assert.strictEqual(s.turn, 0); assert.strictEqual(s.pending, 4);
   }
@@ -126,11 +126,49 @@ function table(n, top, hands) {
   assert.deepStrictEqual(E.legalCards(s, 1), []);
 }
 {
-  // Going out on a Maya while cards wait: the player who must answer takes them.
+  // Last card is a Maya while cards wait: it does not answer them. The player takes them and the round goes on.
   const s = table(3, card(1, 'num', 'AGNI', 7), [[card(2, 'rin', 'AGNI'), card(9, 'num', 'JAL', 1)], [card(3, 'maya', 'AGNI')]]);
   E.applyAction(s, 0, { type: 'play', cardId: 2 });
   E.applyAction(s, 1, { type: 'play', cardId: 3, ekah: true });
-  assert.strictEqual(s.phase, 'roundOver'); assert.strictEqual(s.players[0].hand.length, 3, 'A (after the skip) takes the 2');
+  assert.strictEqual(s.phase, 'play', 'no win'); assert.strictEqual(s.players[1].hand.length, 2, 'B takes the 2');
+  assert.strictEqual(s.pending, 0); assert.strictEqual(s.turn, 2);
+}
+{
+  // Scenario: B's last card is an Agni Chakra, A plays Mahakal calling Agni. The Chakra does not answer the Mahakal.
+  for (const n of [2, 3]) {
+    const s = table(n, card(1, 'num', 'AGNI', 7), [[card(2, 'mahakal'), card(9, 'num', 'JAL', 1)], [card(3, 'chakra', 'AGNI')]]);
+    E.applyAction(s, 0, { type: 'play', cardId: 2, color: 'AGNI' });
+    assert(E.applyAction(s, 1, { type: 'play', cardId: 3, ekah: true }).ok);
+    assert.strictEqual(s.phase, 'play', n + ' players: no win on an unanswered Mahakal');
+    assert.strictEqual(s.players[1].hand.length, 4, n + ' players: B takes the 4');
+    assert.strictEqual(s.winner, null);
+  }
+  // Going out on a Rin that stacks still wins: the cards pass on to the next player.
+  const s = table(3, card(1, 'num', 'AGNI', 7), [[card(2, 'rin', 'AGNI'), card(9, 'num', 'JAL', 1)], [card(3, 'rin', 'AGNI')]]);
+  E.applyAction(s, 0, { type: 'play', cardId: 2 });
+  E.applyAction(s, 1, { type: 'play', cardId: 3, ekah: true });
+  assert.strictEqual(s.phase, 'roundOver'); assert.strictEqual(s.players[2].hand.length, 6, 'the next player takes the 4');
+}
+{
+  // Scenario A: Agni Rin waits. B: Agni Maya, then Prithvi Maya (same card), but the Jal Rin does not match: B must take the 2.
+  const s = table(2, card(1, 'num', 'AGNI', 7), [[card(2, 'rin', 'AGNI'), card(9, 'num', 'JAL', 1)], [card(3, 'maya', 'AGNI'), card(4, 'maya', 'PRITHVI'), card(5, 'rin', 'JAL'), card(8, 'num', 'VAYU', 2)]]);
+  E.applyAction(s, 0, { type: 'play', cardId: 2 });
+  assert.deepStrictEqual(E.legalCards(s, 1), [3, 5], 'a Rin still stacks on a Rin');
+  assert(E.applyAction(s, 1, { type: 'play', cardId: 3 }).ok);
+  assert.deepStrictEqual(E.legalCards(s, 1), [4], 'the Prithvi Maya follows the Agni Maya; the Jal Rin does not');
+  assert(E.applyAction(s, 1, { type: 'play', cardId: 4 }).ok);
+  assert.deepStrictEqual(E.legalCards(s, 1), [], 'Jal Rin cannot go on a Prithvi Maya');
+  assert(!E.applyAction(s, 1, { type: 'play', cardId: 5 }).ok);
+  assert(E.applyAction(s, 1, { type: 'draw' }).ok);
+  assert.strictEqual(s.players[1].hand.length, 4, 'B takes the 2'); assert.strictEqual(s.turn, 0);
+}
+{
+  // Scenario B: Jal Rin waits. B: Jal Maya, Agni Maya, Prithvi Maya, then Prithvi Rin passes +4 back to A.
+  const s = table(2, card(1, 'num', 'JAL', 7), [[card(2, 'rin', 'JAL'), card(9, 'num', 'JAL', 1)], [card(3, 'maya', 'JAL'), card(4, 'maya', 'AGNI'), card(5, 'maya', 'PRITHVI'), card(6, 'rin', 'PRITHVI'), card(8, 'num', 'VAYU', 2)]]);
+  E.applyAction(s, 0, { type: 'play', cardId: 2 });
+  for (const id of [3, 4, 5]) assert(E.applyAction(s, 1, { type: 'play', cardId: id }).ok, 'Maya ' + id);
+  assert(E.applyAction(s, 1, { type: 'play', cardId: 6 }).ok, 'Prithvi Rin on Prithvi Maya');
+  assert.strictEqual(s.pending, 4); assert.strictEqual(s.turn, 0);
 }
 {
   // House rules: stacking off means nothing answers; answerActions off keeps Maya and Chakra out.

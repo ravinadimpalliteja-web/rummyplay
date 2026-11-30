@@ -889,10 +889,11 @@
         gcard({ type: 'mahakal', suit: null }, 'Mahakal · Wild draw four', 'Play it on anything, choose the suit, and the next player takes 4 cards and misses their turn, unless they answer it.') +
       '</div></section>' +
       '<section><h3>Stacking Rin and Mahakal</h3><p>When a Rin or Mahakal is played on you, a red <b>+2</b> or <b>+4</b> appears on the pile. Before you take the cards, you can answer with one of the glowing cards:</p><ul>' +
-        '<li><b>Rin</b> adds 2 and passes it on. Any Rin answers a Rin; after a Mahakal it must be a Rin of the chosen suit.</li>' +
+        '<li><b>Rin</b> adds 2 and passes it on. It must match the top card: any Rin on a Rin, or a Rin of the top card\'s suit (after a Mahakal, the chosen suit).</li>' +
         '<li><b>Mahakal</b> adds 4 and passes it on. Choose the next suit.</li>' +
-        '<li><b>Maya or Chakra of the same suit</b> keeps its own power and the cards keep waiting. With 2 players both mean <b>play again</b>: you still have to answer the cards. With 3 or more, Chakra turns play round so the player who sent them must answer, and Maya skips the next player so the one after must answer.</li></ul>' +
+        '<li><b>Maya or Chakra</b> of the same suit, or the same card in another suit (Prithvi Maya on Agni Maya), keeps its own power and the cards keep waiting. With 2 players both mean <b>play again</b>: you still have to answer the cards. With 3 or more, Chakra turns play round so the player who sent them must answer, and Maya skips the next player so the one after must answer.</li></ul>' +
         '<p>No answer? Tap <b>Take cards</b> (or the deck): you take them all and miss your turn. Brahma cannot answer, and no Jodi while cards are waiting.</p>' +
+        '<p><b>Last card:</b> a Maya or Chakra does not answer waiting cards. If it is your last card, you still take the +2 / +4 and the round goes on. Only a Rin or Mahakal passes them on.</p>' +
         '<div class="gcards">' + gcard({ type: 'rin', suit: 'JAL' }, 'Rin on Rin', '+2 becomes +4 for the next player.') + gcard({ type: 'chakra', suit: 'JAL' }, 'Chakra on a Jal Rin', 'With 3 or more players the +2 goes back to the player who sent it.') + '</div>' +
         '<p style="margin-top:8px"><b>House rules:</b> before a game you can switch off stacking, or stop Maya and Chakra from answering.</p></section>' +
       '<section><h3>Calling EKAH!</h3><p>When you are down to one card, everyone must know. Tap <b>EKAH!</b> before you play. If you forget, any player can tap <b>Catch!</b> on your seat before the next move, and you take 2 cards.</p></section>' +
@@ -1282,7 +1283,7 @@
   /* House rules switches: two toggles, used on the vs-computer panel and (host only) in a room's lobby. */
   const HOUSE = [
     { k: 'stack', t: 'Stack Rin and Mahakal', on: 'Answer +2 / +4 with another one and pass it on.', off: 'Off: a Rin or Mahakal is always taken.' },
-    { k: 'answerActions', t: 'Maya and Chakra can answer', on: 'Same-colour Maya or Chakra can answer a waiting +2 / +4.', off: 'Off: only Rin and Mahakal can answer.' }
+    { k: 'answerActions', t: 'Maya and Chakra can answer', on: 'A matching Maya or Chakra can answer a waiting +2 / +4.', off: 'Off: only Rin and Mahakal can answer.' }
   ];
   function House(box, initial, onChange) {
     let rules = E.cleanRules(initial), editable = true;

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.royalclubgames.app",
+      "sha256_cert_fingerprints": [
+        "E7:44:EB:73:79:B5:6E:B1:3B:49:4A:E4:11:BE:57:BB:F6:FD:C1:1F:DA:2A:DE:E3:BF:94:54:03:42:2A:7C:D0"
+      ]
+    }
+  }
+]

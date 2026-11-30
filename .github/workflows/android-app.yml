@@ -81,8 +81,23 @@ jobs:
           if 'auth-callback' not in s:
               i = s.index('</activity>')
               s = s[:i] + f + s[i:]
-              open(p, 'w').write(s)
+          # Invite links (https://royalclubgames.com/?join=…, /chess/?room=…) open the app when it is installed.
+          # Android checks https://<host>/.well-known/assetlinks.json (web/public/.well-known) against the signing key.
+          links = ('\n            <intent-filter android:autoVerify="true">\n'
+                   '                <action android:name="android.intent.action.VIEW" />\n'
+                   '                <category android:name="android.intent.category.DEFAULT" />\n'
+                   '                <category android:name="android.intent.category.BROWSABLE" />\n'
+                   '                <data android:scheme="https" />\n'
+                   '                <data android:host="royalclubgames.com" />\n'
+                   '                <data android:host="www.royalclubgames.com" />\n'
+                   '                <data android:host="test.royalclubgames.com" />\n'
+                   '            </intent-filter>\n        ')
+          if 'android:autoVerify' not in s:
+              i = s.index('</activity>')
+              s = s[:i] + links + s[i:]
+          open(p, 'w').write(s)
           PY
+          grep -n "autoVerify" android/app/src/main/AndroidManifest.xml || { echo "the invite app link was not added"; exit 1; }
           grep -n "auth-callback" android/app/src/main/AndroidManifest.xml || { echo "the sign-in app link was not added"; exit 1; }
           if [ "$HAS_FIREBASE" = "true" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json

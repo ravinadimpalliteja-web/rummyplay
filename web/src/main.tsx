@@ -3,8 +3,10 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./styles.css";
 import { startLiveUpdates } from "./lib/liveUpdate";
+import { listenForSiteLinks } from "./lib/native";
 
 startLiveUpdates();
+listenForSiteLinks();
 
 /* Instant home (see index.html): when the app leaves the home screen for another page, keep a picture of it. */
 window.addEventListener("pagehide", () => {

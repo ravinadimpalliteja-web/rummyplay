@@ -26,6 +26,7 @@ import { Avatar, useMyAvatar } from "../app/avatar";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
+import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 
 const ROOM_KEY = "rc-ludo-room";
@@ -294,7 +295,7 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
     </button>)}</div>
     <b className="ld-style-title" id="look-tokens">Tokens</b>
     <p className="ld-small ld-unlock-rule">Unlock new tokens by finishing 1st in a room with at least one real player, or buy them with your coins.</p>
-    {bought && <p className="ld-bought" role="status">🔓 {bought}</p>}
+    {bought && <p className="ld-bought" role="status"><AmbaroIcon name="unlock" size={16} /> {bought}</p>}
     {asking && <div className="ld-buy" role="dialog" aria-label={`Buy ${asking.name}`}>
       <p>Buy <b>{asking.name}</b> for <b className="ld-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b> coins?<br /><small>You have <span className="ld-coinamt"><Coin size={15} />{w.coins.toLocaleString("en-IN")}</span>.{w.coins < price ? ` You need ${(price - w.coins).toLocaleString("en-IN")} more: coins come from playing, the daily reward, chests and missions.` : ""}</small></p>
       <div className="ld-buy-btns">
@@ -306,7 +307,7 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
       const open = isUnlocked(s.id, wins, w.owned);
       return <button key={s.id} className={`${tokens === s.id ? "on" : ""}${open ? "" : " locked"}`} aria-pressed={tokens === s.id} aria-label={open ? undefined : `${s.name}: locked, buy for ${tokenPrice(s.id)} coins`} onClick={() => (open ? onTokens(s.id) : setAsk(s.id))}>
         <span className="ld-token-row">{COLORS.map(c => <Piece key={c} set={s.id} color={c} />)}</span>
-        <strong>{open ? s.name : `🔒 ${s.name}`}</strong><small>{open ? s.note : unlockText(s.id, wins, signedIn)}</small>
+        <strong>{!open && <AmbaroIcon name="lock" size={14} />} {s.name}</strong><small>{open ? s.note : unlockText(s.id, wins, signedIn)}</small>
         {!open && <span className="ld-price"><Coin size={14} />{tokenPrice(s.id).toLocaleString("en-IN")} · Buy</span>}
       </button>;
     })}</div>
@@ -847,8 +848,8 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
             <span className="eyebrow">ROYAL CLUB · LUDO</span>
             <h2>{t.ranks[0] === t.you ? "You take the crown!" : `${t.names[t.ranks[0]]} wins`}</h2>
             <ol className="ld-podium">{t.ranks.map((s, i) => <li key={s}><b>{ORD[i]}</b><span className={`ld-dot ld-bg-${t.colors[s]}`} />{label(t.names[s])}</li>)}</ol>
-            {unlockedNow.length > 0 ? <p className="ld-unlocked">🔓 New tokens unlocked: <b>{unlockedNow.join(", ")}</b>. Try them from Style.</p>
-              : winCounted && <p className="ld-unlocked">🏆 This win counts toward new tokens · {realWins.wins} room win{realWins.wins === 1 ? "" : "s"} so far.</p>}
+            {unlockedNow.length > 0 ? <p className="ld-unlocked"><AmbaroIcon name="unlock" size={16} /> New tokens unlocked: <b>{unlockedNow.join(", ")}</b>. Try them from Style.</p>
+              : winCounted && <p className="ld-unlocked"><AmbaroIcon name="trophy" size={16} /> This win counts toward new tokens · {realWins.wins} room win{realWins.wins === 1 ? "" : "s"} so far.</p>}
             <div className="ld-win-actions">
               {online ? (view?.host ? <button className="gold-button" onClick={() => send({ t: "again" })}>Rematch</button> : <p className="ld-small">Waiting for the host to start a new game.</p>)
                 : <button className="gold-button" onClick={() => startLocal(t.mode === "pass" ? "pass" : "practice")}>Rematch</button>}

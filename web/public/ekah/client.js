@@ -1420,7 +1420,7 @@
     const using = store.get('ekahCards');
     if (L && using && locked(using)) L.keep('ekah-' + using);       // a style already in use before it cost coins stays
     box.innerHTML = CARD_STYLES.map(([k, n]) => '<button type="button" data-cards="' + k + '" aria-pressed="false"' + (locked(k) ? ' class="locked"' : '') + '><span class="cs-prev" data-cards-prev="' + k + '">' + sample.map((c) => cardHTML(c)).join('') + backHTML() + '</span>' + n
-      + (locked(k) ? '<small class="cs-lock">🔒 ' + L.item('ekah-' + k).price.toLocaleString('en-IN') + '</small>' : '') + '</button>').join('');
+      + (locked(k) ? '<small class="cs-lock">' + (window.rcIcon ? window.rcIcon('lock', 13) : '') + ' ' + L.item('ekah-' + k).price.toLocaleString('en-IN') + '</small>' : '') + '</button>').join('');
     applyCards(store.get('ekahCards'));
     box.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-cards]'); if (!b) return;

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/app-mode.js"></script>
     <script src="/rc-rewards.js"></script>
+    <script src="/rc-icons.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ambaro">
 <meta property="og:title" content="Ambaro">
@@ -483,7 +484,7 @@ html body .brand .rc-el + span strong{display:none}
     $('dailyTitle').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     $('dailyMeta').textContent = `${S.LEVELS[lvl].name} · the same puzzle for every player today`;
     const streak = liveStreak(st);
-    $('dailyStreak').innerHTML = `<span>🔥 ${streak} day streak</span>${st.bestStreak ? `<span>Best ${st.bestStreak}</span>` : ''}`;
+    $('dailyStreak').innerHTML = `<span>${window.rcIcon ? window.rcIcon('flame', 16) : ''} ${streak} day streak</span>${st.bestStreak ? `<span>Best ${st.bestStreak}</span>` : ''}`;
     $('dailyGo').textContent = doneMs != null ? `Solved in ${fmt(doneMs)} ✓ · Come back tomorrow` : (game && game.daily === today && !game.done && !game.lost ? 'Continue today\'s puzzle' : 'Play today\'s puzzle');
     $('dailyGo').className = doneMs != null ? 'done' : 'go';
     const saved = game && !game.race && !game.done && !game.lost && !game.daily ? game : null;
@@ -708,7 +709,7 @@ html body .brand .rc-el + span strong{display:none}
       st.dailyDone[game.daily] = t;
       st.streak = st.lastDaily === prevDay(game.daily) ? st.streak + 1 : (st.lastDaily === game.daily ? st.streak : 1);
       st.lastDaily = game.daily; st.bestStreak = Math.max(st.bestStreak, st.streak);
-      streakLine = `<p>🔥 ${st.streak} day streak — come back tomorrow for a new puzzle.</p>`;
+      streakLine = `<p>${window.rcIcon ? window.rcIcon('flame', 16) : ''} ${st.streak} day streak — come back tomorrow for a new puzzle.</p>`;
     }
     store.set(STATS_KEY, st);
     window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + (reduced ? 0 : 900) + 1400);   // the coins card comes after the summary
@@ -988,7 +989,7 @@ html body .brand .rc-el + span strong{display:none}
     resultsShown = true; game.done = true;
     const me = meOf(m), first = m.ranking[0] === m.you;
     if (first) { sound.play('win'); confetti(); }
-    const medal = ['🥇', '🥈', '🥉', '4'];
+    const medal = window.rcIcon ? [window.rcIcon('medal1', 22), window.rcIcon('medal2', 22), window.rcIcon('medal3', 22), '4'] : ['1', '2', '3', '4'];
     const rows = m.ranking.map((seat, k) => {
       const x = m.players.find((p) => p.seat === seat), s = m.seats[seat];
       const rs = x.finishedMs !== null ? fmt(x.finishedMs) : x.out ? `Out · ${x.filled}/${m.need}` : `${x.filled}/${m.need} squares`;

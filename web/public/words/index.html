@@ -267,7 +267,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
       <button type="button" role="tab" id="tabLevels" aria-selected="true" class="on">🗺️ Levels</button>
       <button type="button" role="tab" id="tabToday" aria-selected="false">📅 Today<i class="dot" id="todayDot" hidden></i></button>
     </div>
-    <button class="lbrow" id="lvBoardBtn" type="button"><span aria-hidden="true">🏆</span><b>Leaderboard</b><small id="lvRankTxt">Highest levels reached</small><i aria-hidden="true">›</i></button>
+    <button class="lbrow" id="lvBoardBtn" type="button"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" class="rci"><path d="M7 5.5H4.2c0 3 1.2 4.6 3.4 5M17 5.5h2.8c0 3-1.2 4.6-3.4 5" fill="none" stroke="#F5D06A" stroke-width="2.3" stroke-linecap="round"/><path d="M7 3.5h10v5.2a5 5 0 0 1-10 0z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.6 13.6h2.8l.5 3.4h-3.8z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5"/><path d="M7.5 17h9a1 1 0 0 1 1 1v1.6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V18a1 1 0 0 1 1-1z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5"/><path d="M12 5.4l.85 1.7 1.85.25-1.35 1.3.35 1.85-1.7-.9-1.7.9.35-1.85-1.35-1.3 1.85-.25z" fill="#FFE29A"/></svg></span><b>Leaderboard</b><small id="lvRankTxt">Highest levels reached</small><i aria-hidden="true">›</i></button>
     <div class="scroll" id="mapScroll">
       <div id="worlds"></div>
     </div>
@@ -282,7 +282,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
         <span class="tx"><b>Today's word</b><small>Guess the hidden word in 6 tries</small></span>
         <span class="pill">Play</span>
       </a>
-      <h3 class="thead">🏆 Today's word leaderboard</h3>
+      <h3 class="thead"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" class="rci"><path d="M7 5.5H4.2c0 3 1.2 4.6 3.4 5M17 5.5h2.8c0 3-1.2 4.6-3.4 5" fill="none" stroke="#F5D06A" stroke-width="2.3" stroke-linecap="round"/><path d="M7 3.5h10v5.2a5 5 0 0 1-10 0z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.6 13.6h2.8l.5 3.4h-3.8z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5"/><path d="M7.5 17h9a1 1 0 0 1 1 1v1.6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V18a1 1 0 0 1 1-1z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5"/><path d="M12 5.4l.85 1.7 1.85.25-1.35 1.3.35 1.85-1.7-.9-1.7.9.35-1.85-1.35-1.3 1.85-.25z" fill="#FFE29A"/></svg> Today's word leaderboard</h3>
       <div class="lbtabs" role="tablist"><button type="button" data-m="classic" class="on">Classic · 5</button><button type="button" data-m="easy">Easy · 4</button></div>
       <ol class="lblist" id="dayBoard"><li class="msg">Loading…</li></ol>
       <p class="tnote">Fewest tries wins. Sign in to see your name on the board. Come back tomorrow for a new word and a new puzzle.</p>
@@ -352,6 +352,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
 
 <script src="/app-mode.js"></script>
     <script src="/rc-rewards.js"></script>
+    <script src="/rc-icons.js"></script>
 <script src="../ekah/config.js"></script>
 <script src="/rc-avatars.js"></script>
 <script>
@@ -454,7 +455,7 @@ function renderMap(){
   const got=Object.values(P.stars).reduce((a,b)=>a+b,0);
   $('starTotal').textContent=`${got} of ${flat.length*3} stars`;
   const dd=P.daily[today()],st=dailyStreak();
-  $('dailyTxt').innerHTML=dd?`Done for today${st>1?` · 🔥 ${st}-day streak`:''}`:`A bigger puzzle every day${st?` · 🔥 ${st}`:''}`;
+  $('dailyTxt').innerHTML=dd?`Done for today${st>1?` · ${window.rcIcon?window.rcIcon('flame',15):''} ${st}-day streak`:''}`:`A bigger puzzle every day${st?` · ${window.rcIcon?window.rcIcon('flame',15):''} ${st}`:''}`;
   $('dailyBtn').textContent=dd?'Play again':'Play';
   $('todayDot').hidden=!!dd;
   WORLDS.forEach((w,wi)=>{
@@ -615,12 +616,12 @@ function complete(){
   stopTutorial();
   const stars=hints===0?3:hints===1?2:1;
   let sub,result='win';
-  if(cur.daily){const d=today();result=P.daily[d]?'':'daily';P.daily[d]=Math.max(P.daily[d]||0,stars);const s=dailyStreak();sub=`Daily puzzle complete${s>1?` · 🔥 ${s}-day streak`:''}`}
+  if(cur.daily){const d=today();result=P.daily[d]?'':'daily';P.daily[d]=Math.max(P.daily[d]||0,stars);const s=dailyStreak();sub=`Daily puzzle complete${s>1?` · ${window.rcIcon?window.rcIcon('flame',15):''} ${s}-day streak`:''}`}
   else{const k=cur.wi+'-'+cur.li;P.stars[k]=Math.max(P.stars[k]||0,stars);sub=`${cur.w.name}, level ${cur.li+1} complete`}
   save();if(result)report(result);
   const earnN=result?PAY[result][0]:0;
   $('celTitle').textContent=['Well done!','Great job!','Wonderful!'][stars-1];
-  $('celSub').textContent=sub;
+  $('celSub').innerHTML=sub;   // may hold the streak flame icon (names come from the level list, not players)
   $('stars').innerHTML=[1,2,3].map(n=>`<svg class="s${n} ${n<=stars?'got':'off'}"><use href="#star"/></svg>`).join('');
   $('earnN').textContent='+0';$('xpN').textContent=result?`+${PAY[result][1]} XP`:'Already played today';
   const L=cur.l.learn;$('wcard').innerHTML=L?`<div class="tag">Word of the level</div><div class="w">${esc(L.w)}${canSpeak?`<button class="say" type="button" data-say="${esc(L.w)}" aria-label="Hear ${esc(L.w)}"><svg><use href="#speaker"/></svg></button>`:''}</div><p>${esc(L.mean)}.</p><p class="ex">“${esc(L.ex)}”</p>`:'';
@@ -665,7 +666,7 @@ function paintBoard(el,data,fmt){
   if(!data){el.innerHTML='<li class="msg">The leaderboard isn\'t available right now. Check your connection and try again.</li>';return}
   const top=data.top||[];
   if(!top.length){el.innerHTML='<li class="msg">No one on the board yet. Be the first!</li>';return}
-  let h=top.map(r=>`<li class="${r.me?'me':''}"><span class="rk">${r.rank<=3?['🥇','🥈','🥉'][r.rank-1]:r.rank}</span><span class="av">${avHtml(r.avatar)}</span><span class="nm">${esc(r.name)}</span><span class="sc">${fmt(r)}</span></li>`).join('');
+  let h=top.map(r=>`<li class="${r.me?'me':''}"><span class="rk">${r.rank<=3&&window.rcIcon?window.rcIcon('medal'+r.rank,22):r.rank}</span><span class="av">${avHtml(r.avatar)}</span><span class="nm">${esc(r.name)}</span><span class="sc">${fmt(r)}</span></li>`).join('');
   if(data.me&&!top.some(r=>r.me))h+=`<li class="me"><span class="rk">${data.me.rank}</span><span class="av">${avHtml(window.rcAvatars&&window.rcAvatars.mine())}</span><span class="nm">You</span><span class="sc">${fmt(data.me)}</span></li>`;
   if(!uid())h+='<li class="msg"><a href="/?signin=rooms" style="color:var(--gold)">Sign in</a> to put your name on the board.</li>';
   el.innerHTML=h;

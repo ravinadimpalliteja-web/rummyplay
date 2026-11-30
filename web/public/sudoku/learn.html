@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/app-mode.js"></script>
+    <script src="/rc-icons.js"></script>
 <title>Learn Sudoku · Ambaro</title>
 <meta name="theme-color" content="#FBF7EE">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -490,7 +491,7 @@ const D2 = {"boxline":[{"g":"120780460070006018680901527231608000000000000700010
     $('starPill').textContent = `★ ${stars}`;
     const groups = [['Basics', 'Everything you need to start', L.slice(0, 8)], ['Strategies', 'Tricks for harder puzzles', L.slice(8, 16)], ['Advanced', 'Expert patterns: X-Wings, Wings and more', L.slice(16)]];
     $('levels').innerHTML = groups.map(([t, s, ls], gi) => `<div class="level"><div class="level-head"><span class="level-num">${gi + 1}</span><span><b>${t}</b><span>${s}</span></span><span class="tag ${ls.every(free) ? 'free' : 'prem'}">${ls.every(free) ? 'Free' : 'Premium'}</span></div>
-      <ul class="classes">${ls.map((l) => `<li><button class="cls ${prog[l.id] ? 'done' : ''}" type="button" data-id="${l.id}"><span class="num">${prog[l.id] ? '✓' : l.n}</span><span class="txt"><b>${l.title}</b><small>${l.sub}</small></span><span class="end">${prog[l.id] ? starsHtml(prog[l.id]) : free(l) ? '→' : '🔒'}</span></button></li>`).join('')}</ul></div>`).join('');
+      <ul class="classes">${ls.map((l) => `<li><button class="cls ${prog[l.id] ? 'done' : ''}" type="button" data-id="${l.id}"><span class="num">${prog[l.id] ? '✓' : l.n}</span><span class="txt"><b>${l.title}</b><small>${l.sub}</small></span><span class="end">${prog[l.id] ? starsHtml(prog[l.id]) : free(l) ? '→' : (window.rcIcon ? window.rcIcon('lock', 18) : '')}</span></button></li>`).join('')}</ul></div>`).join('');
   }
   $('levels').addEventListener('click', (e) => { const b = e.target.closest('.cls'); if (b) open(L.find((l) => l.id === b.dataset.id)); });
 

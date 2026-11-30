@@ -107,7 +107,7 @@
     el.innerHTML = '<div class="rcw-card"><h2>' + (TITLE[result] || TITLE[game] || 'You won!') + '</h2><p class="rcw-sub">' + (r.capped ? 'Today\'s coin limit is reached: XP still counts.' : 'Here is what you earned') + '</p>'
       + '<div class="rcw-gets">' + (r.coins ? '<span class="rcw-get">' + coinSvg + '+' + r.coins + '</span>' : '') + '<span class="rcw-get">+' + r.xp + ' <small>XP</small></span></div>'
       + '<div class="rcw-lv"><div class="rcw-lv-top"><span>Level <b>' + lvB + '</b></span><span>' + (xpFor(lvB + 1) - r.xpTo) + ' XP to level ' + (lvB + 1) + '</span></div>'
-      + '<div class="rcw-bar"><i style="--a:' + (lvB > lvA ? 0 : span(r.xpFrom, lvA)) + '%"></i></div>' + (lvB > lvA ? '<p class="rcw-up">⭐ Level up! You reached level ' + lvB + '</p>' : '') + '</div>'
+      + '<div class="rcw-bar"><i style="--a:' + (lvB > lvA ? 0 : span(r.xpFrom, lvA)) + '%"></i></div>' + (lvB > lvA ? '<p class="rcw-up">' + (window.rcIcon ? window.rcIcon('star', 18) : '') + ' Level up! You reached level ' + lvB + '</p>' : '') + '</div>'
       + (ms ? '<p class="rcw-kick">TODAY\'S MISSIONS</p><ul class="rcw-ms">' + ms + '</ul>' : '')
       + '<button type="button" class="rcw-go">CONTINUE</button></div>';
     document.body.appendChild(el); open = el;
@@ -168,7 +168,7 @@
       style();
       var have = this.coins(), short = it.price - have;
       var el = document.createElement('div'); el.className = 'rcw-cel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-      el.innerHTML = '<div class="rcw-card"><h2 style="font-size:24px">🔒 ' + esc(label || it.name) + '</h2><p class="rcw-sub">Unlock it for good with coins from playing, missions and the daily gift.</p>'
+      el.innerHTML = '<div class="rcw-card"><h2 style="font-size:24px">' + (window.rcIcon ? window.rcIcon('lock', 24) : '') + ' ' + esc(label || it.name) + '</h2><p class="rcw-sub">Unlock it for good with coins from playing, missions and the daily gift.</p>'
         + '<div class="rcw-gets"><span class="rcw-get">' + coinSvg + it.price.toLocaleString('en-IN') + '</span></div>'
         + '<p class="rcw-sub">You have ' + have.toLocaleString('en-IN') + ' coins' + (short > 0 ? ': ' + short.toLocaleString('en-IN') + ' more to go.' : '.') + '</p>'
         + (short > 0 ? '<button type="button" class="rcw-go" data-x>OK</button>' : '<button type="button" class="rcw-go" data-buy>UNLOCK</button><button type="button" data-x style="margin-top:10px;background:none;border:0;color:#FFF8EA;font:700 15px inherit;font-family:inherit;cursor:pointer">Not now</button>')

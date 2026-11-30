@@ -4,6 +4,7 @@ import { openAuth, useAccount } from "../auth/account";
 import { copyText, shareOnWhatsApp } from "../lib/share";
 import { isNativeApp } from "../lib/native";
 import AppLobby from "../app/AppLobby";
+import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 /* The Royal Club room format, shared by every game (modelled on EKAH). Use these two screens for any new game:
 
@@ -202,7 +203,7 @@ export function WaitingRoom(p: WaitProps) {
         <h2>Players <span className="rs-count">{seated.length} / {p.seats.length}</span></h2>
         <ul className="rs-seats">
           {seated.map(s => <li key={s.seat} className={s.seat === p.you ? "you" : ""}>
-            <span className="rs-avatar" style={p.colors ? { borderColor: p.colors[s.seat] } : undefined}>{p.avatar ? p.avatar(s) : (s.bot ? "🤖" : s.name.slice(0, 1).toUpperCase())}</span>
+            <span className="rs-avatar" style={p.colors ? { borderColor: p.colors[s.seat] } : undefined}>{p.avatar ? p.avatar(s) : (s.bot ? <AmbaroIcon name="bot" size={20} /> : s.name.slice(0, 1).toUpperCase())}</span>
             <span className="rs-name">{s.name}{s.seat === p.you ? " (you)" : ""}</span>
             <span className="rs-tag">{s.bot ? "Computer" : !s.connected ? "Offline" : s.seat === hostSeat ? "Host" : ""}</span>
           </li>)}

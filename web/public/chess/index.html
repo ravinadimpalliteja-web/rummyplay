@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/app-mode.js"></script>
     <script src="/rc-rewards.js"></script>
+    <script src="/rc-icons.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ambaro">
 <meta property="og:title" content="Ambaro">
@@ -369,11 +370,11 @@ html body .club-back{flex:none}
     <h1>Chess, <em>your move.</em></h1>
     <p class="lead">Play the computer at three levels, a friend on this phone, or a friend online.</p>
     <div class="modes">
-      <button class="mode" type="button" data-mode="ai" aria-pressed="true"><span class="ico">♚</span><b>Play vs Computer</b><span>Easy, Medium or Hard.</span></button>
+      <button class="mode" type="button" data-mode="ai" aria-pressed="true"><span class="ico"><svg viewBox="0 0 45 45" width="26" height="26" aria-hidden="true"><g fill="#2A1E14" stroke="#E9C46A" stroke-width="1.8" stroke-linejoin="round"><path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/><path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/></g></svg></span><b>Play vs Computer</b><span>Easy, Medium or Hard.</span></button>
       <button class="mode" type="button" data-mode="local" aria-pressed="false"><span class="ico">♙</span><b>Pass &amp; Play</b><span>Two players on this phone.</span></button>
       <button class="mode mode-wide" type="button" data-mode="multiplayer" aria-pressed="false"><span class="ico">♟</span><b>Play with Friends</b><span>Create a room or join a friend's with a code.</span></button>
     </div>
-    <a class="learn-card" href="learn.html" id="learnLink"><span class="learn-ico" aria-hidden="true">♔</span><span class="learn-txt"><b>Learn Chess</b><span>52 interactive classes, from first moves to tournaments. First 3 free.</span></span><span class="learn-go" aria-hidden="true">→</span></a>
+    <a class="learn-card" href="learn.html" id="learnLink"><span class="learn-ico" aria-hidden="true"><svg viewBox="0 0 45 45" width="26" height="26"><g fill="#FFF8EA" stroke="#3a2a14" stroke-width="1.8" stroke-linejoin="round"><path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/><path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/></g></svg></span><span class="learn-txt"><b>Learn Chess</b><span>52 interactive classes, from first moves to tournaments. First 3 free.</span></span><span class="learn-go" aria-hidden="true">→</span></a>
     <section class="multiplayer-panel" id="multiplayerPanel" hidden aria-labelledby="multiplayerTitle">
       <div class="multiplayer-heading"><b id="multiplayerTitle">Play with friends</b><span id="mpWho"></span></div>
       <button class="gold mp-wide" id="mpCreate" type="button">Create a room</button>
@@ -550,7 +551,7 @@ html body .club-back{flex:none}
     const L = window.rcLooks, locked = (k) => !!(L && L.item('chess-' + k) && !L.owned('chess-' + k));
     if (L && locked(pieceSet)) L.keep('chess-' + pieceSet);          // a set already in use before it cost coins stays
     const paint = () => {
-      box.innerHTML = Object.keys(PIECE_SETS).map((k) => `<button class="theme-card piece-card${locked(k) ? ' locked' : ''}" type="button" data-set="${k}" aria-pressed="${k === pieceSet}"><span class="piece-preview">${['K', 'Q', 'N', 'k', 'q', 'n'].map((x) => pieceSVG(x, '', k)).join('')}</span><b>${PIECE_SETS[k].name}</b><small>${locked(k) ? '🔒 ' + L.item('chess-' + k).price.toLocaleString('en-IN') + ' coins' : PIECE_SETS[k].note}</small></button>`).join('');
+      box.innerHTML = Object.keys(PIECE_SETS).map((k) => `<button class="theme-card piece-card${locked(k) ? ' locked' : ''}" type="button" data-set="${k}" aria-pressed="${k === pieceSet}"><span class="piece-preview">${['K', 'Q', 'N', 'k', 'q', 'n'].map((x) => pieceSVG(x, '', k)).join('')}</span><b>${PIECE_SETS[k].name}</b><small>${locked(k) ? (window.rcIcon ? window.rcIcon('lock', 13) + ' ' : '') + L.item('chess-' + k).price.toLocaleString('en-IN') + ' coins' : PIECE_SETS[k].note}</small></button>`).join('');
     };
     const pick = (k) => {
       pieceSet = k; store.set(PIECE_KEY, pieceSet);

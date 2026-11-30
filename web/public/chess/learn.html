@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
     <script src="/app-mode.js"></script>
+    <script src="/rc-icons.js"></script>
 <title>Learn Chess · Ambaro</title>
 <meta name="theme-color" content="#FBF7EE">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -552,7 +553,7 @@ html body .brand .rc-el + span strong{display:none}
     const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
     if (!progress[cls.id] || stars > progress[cls.id]) { progress[cls.id] = stars; store.set(PROGRESS_KEY, progress); }
     const i = ALL.indexOf(cls), next = ALL.slice(i + 1).find((c) => !c.soon);
-    const nextBtn = next ? `<button class="gold" type="button" data-go="${next.id}">${isOpen(next) ? 'Next class →' : 'Next class 🔒'}</button>` : '';
+    const nextBtn = next ? `<button class="gold" type="button" data-go="${next.id}">${isOpen(next) ? 'Next class →' : 'Next class ' + (window.rcIcon ? window.rcIcon('lock', 16) : '')}</button>` : '';
     showSheet(`<p class="eyebrow">Class ${cls.n} complete</p><h2>${cls.title}</h2><div class="big-stars">${starsHTML(stars)}</div>
       <p>${stars === 3 ? 'Perfect class: no mistakes and no hints.' : stars === 2 ? 'Well done! A couple of slips; replay any time for three stars.' : 'Class finished. Replay it to earn more stars.'}</p>
       ${PUZ[cls.id] ? `<button class="gold wide" type="button" data-practice="${cls.id}">🧩 Practice: ${PUZ[cls.id].length} puzzles from real games</button>` : ''}

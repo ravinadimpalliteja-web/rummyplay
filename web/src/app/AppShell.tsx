@@ -264,7 +264,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
         <span className="rx-slim-text"><strong>Leaderboard</strong><small>{rankLine}</small></span>
         <Icon name="chevron" size={18} />
       </button>
-      <a className="rx-slim" href={pageHref("/words/daily/")}>
+      <a className="rx-slim" href={pageHref("/words/?tab=today")}>
         <span className="rx-slim-ico word">Aa</span>
         <span className="rx-slim-text"><strong>Word of the Day</strong><small>{wordLine}</small></span>
         <Icon name="chevron" size={18} />

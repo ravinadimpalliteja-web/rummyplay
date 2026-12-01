@@ -858,7 +858,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     }
     if (l.n === animatedN.current) { if (!animating) settle(); return; }
     animatedN.current = l.n;
-    setAnimating(true); setRolling(l.seat); setMsg(`${table.names[l.seat]} ${l.seat === table.you ? "roll" : "rolls"}…`);
+    setAnimating(true); setRolling(l.seat); setMsg(l.seat === table.you ? "You are rolling the die…" : `${table.names[l.seat]} is rolling the die…`);
     chain.current = chain.current.then(() => play(l)).catch(() => undefined).then(() => {
       settle(); setAnimating(false); setRolling(null);
       const t = tableRef.current; if (t) setMsg(describe(l, t));
@@ -1047,9 +1047,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     <aside className="sl-right" aria-label="Your dice and actions" key={inRoom ? "room" : "cpu"} ref={chat.dock}>
       {mine && <ul className="sl-players sl-me">{playerCard(table.you)}</ul>}
       {myTurn && secsLeft !== null && <span className="timer-chip"><TurnTimer secs={secsLeft} onDark /></span>}
-      <div className="sl-last">
+      <div className={`sl-last${!animating && table.last?.via ? " via-" + table.last.via : ""}${animating ? " rolling" : ""}`}>
         <b className="sl-last-title">{table.last ? "Last turn" : "Ready"}</b>
-        {table.last && <div className="sl-last-roll"><span className={`sl-mini d-${dice}`}><span className="sl-face"><Face v={dieValue} /></span></span><strong>{animating ? "…" : dieValue}</strong></div>}
+        {(table.last || animating) && <div className="sl-last-roll"><span className={`sl-mini d-${dice}`}><span className="sl-face"><Face v={dieValue} /></span></span><strong>{animating ? "…" : dieValue}</strong></div>}
+        {!animating && (table.last?.via === "ladder" || table.last?.via === "snake") && <span className="sl-last-tag">{table.last.via === "ladder" ? "Ladder" : "Snake"}</span>}
         <p className="sl-msg" aria-live="polite">{(rolling ?? table.last?.seat) != null && <i className="sl-dot" style={{ background: COLORS[(rolling ?? table.last?.seat) as number] }} />}{msg}{table.streak > 0 && playing && !animating ? ` · Sixes this turn: ${table.streak} of 3` : ""}</p>
       </div>
       <span className="sl-sr" aria-live="polite">{animating ? "" : `Die shows ${dieValue}`}</span>

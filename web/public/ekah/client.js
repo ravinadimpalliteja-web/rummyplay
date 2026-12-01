@@ -244,6 +244,18 @@
     if (!id) id = p.isBot || !(ctrl && ctrl.online) ? 'a' + ((i % 5) + 1) : 'p' + (i % 6);
     return '<span class="seat-av">' + A.svg(id, 40) + '</span>';
   }
+  /* An opponent's hand: a small fan of face-down cards under their seat, like at a real table (at most 10 shown),
+     with a badge for the exact number. At one card the badge turns red and pulses. */
+  function handFan(n, live) {
+    if (!n) return '';
+    const show = Math.min(n, 10), spread = Math.min(64, 10 + show * 6);
+    let h = '<div class="ohand" role="img" aria-label="' + n + (n === 1 ? ' card' : ' cards') + '">';
+    for (let j = 0; j < show; j++) {
+      const a = show === 1 ? 0 : -spread / 2 + spread * j / (show - 1);
+      h += '<span class="ofan" style="transform:rotate(' + a.toFixed(1) + 'deg)">' + backHTML() + '</span>';
+    }
+    return h + '<b class="ocount' + (n === 1 && live ? ' last' : '') + '">' + n + '</b></div>';
+  }
   function renderSeats(v) {
     const n = v.players.length;
     let html = '';
@@ -255,7 +267,7 @@
         (p.count === 1 && v.phase === 'play' ? '<span class="badge">EKAH</span>' : '') +
         '<div class="avatar" style="--c:' + avatarColor(i) + '">' + seatAvatar(i, p) + '</div>' +
         '<div class="sinfo"><div class="name">' + esc(p.name) + (p.away ? ' (away)' : '') + '</div>' +
-        '<div class="count"><b>' + p.count + '</b> ' + (p.count === 1 ? 'card' : 'cards') + '<br>' + p.score + ' pts</div></div>' +
+        '<div class="count">' + p.score + ' pts</div></div>' + handFan(p.count, v.phase === 'play') +
         (active ? '<span class="dots" aria-label="Thinking"><i></i><i></i><i></i></span>' : '') +
         (v.vulnerable === i && v.phase === 'play' ? '<button class="catch" data-catch="' + i + '">Catch!</button>' : '') +
         '</div>';
@@ -437,7 +449,7 @@
         el.style.top = (H / 2 - ry * Math.sin(a) - sh / 2) + 'px';
       });
       if (ang.some((a) => Math.abs(Math.cos(a * Math.PI / 180)) > 0.55)) L = sw + 10;
-      if (ang.some((a) => Math.sin(a * Math.PI / 180) > 0.5)) T = sh + 6;
+      if (ang.some((a) => Math.sin(a * Math.PI / 180) > 0.5)) T = sh + 34;   // room for the seat's card fan underneath
     }
     felt.style.left = felt.style.right = L + 'px';
     felt.style.top = T + 'px';
@@ -544,12 +556,12 @@
       if (!el || $('game').classList.contains('hidden')) return;
       const r = el.getBoundingClientRect();
       const b = document.createElement('div');
-      const below = r.top < 90;
-      b.className = 'bubble ' + (kind || '') + (below ? ' below' : '');
+      const below = r.top < 90, right = r.left + r.width / 2 < window.innerWidth / 2;
+      b.className = 'bubble ' + (kind || '') + (below ? ' side ' + (right ? 'right' : 'left') : '');
       if (color) b.style.setProperty('--c', color);
       b.textContent = text;
-      b.style.left = (r.left + r.width / 2) + 'px';
-      b.style.top = (below ? r.bottom + 6 : r.top - 6) + 'px';
+      b.style.left = (below ? (right ? r.right + 8 : r.left - 8) : r.left + r.width / 2) + 'px';
+      b.style.top = (below ? r.top + r.height / 2 : r.top - 6) + 'px';
       $('fx').appendChild(b);
       setTimeout(() => b.remove(), 2300);
     }, delay || 0);

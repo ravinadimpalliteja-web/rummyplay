@@ -342,6 +342,8 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const [disp, setDisp] = useState<Record<number, Tok[]> | null>(null);
   const [animating, setAnimating] = useState(false);
   const [moving, setMoving] = useState<string | null>(null);
+  /* each step of a move: the token hops (hop0/hop1 restart the hop) and a puff of dust where it lands */
+  const [hop, setHop] = useState<{ n: number; x: number; y: number } | null>(null);
   const [hits, setHits] = useState<string[]>([]);
   const [duel, setDuel] = useState<{ atk: string; vic: string[] } | null>(null);
   const [lessMotion, setLessMotion] = useState(reduced);
@@ -578,7 +580,12 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     const base = copyTokens(dispRef.current ?? t.tokens);
     if (base[l.seat]) base[l.seat][l.token] = { ...l.from };
     setMoving(`${l.seat}-${l.token}`);
-    for (const st of l.steps) { base[l.seat][l.token] = st; setDisp(copyTokens(base)); sStep(); await wait(ANIM.step); }
+    for (const st of l.steps) {
+      base[l.seat][l.token] = st; setDisp(copyTokens(base)); sStep();
+      if (!reduced) { const [x, y] = pointOf(t.colors[l.seat], st, l.token, base[l.seat].length); setHop(h => ({ n: (h?.n ?? 0) + 1, x, y })); }
+      await wait(ANIM.step);
+    }
+    setHop(null);
     const end = l.steps[l.steps.length - 1];
     if (end && end.s === "track" && end.r !== 0 && SAFE.has(absOf(t.colors[l.seat], end.r))) {   // not its own start square
       const sq = absOf(t.colors[l.seat], end.r);
@@ -859,13 +866,14 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
               {t.order.flatMap(s => [0, 1, 2, 3].map(i => {
                 const p = place[`${s}-${i}`]; if (!p) return null;
                 const id = `${s}-${i}`, mv = canMove(s, i);
-                return <button key={id} type="button" className={`ld-token${mv ? " movable" : ""}${moving === id ? " moving" : ""}${hits.includes(id) ? " hit" : ""}${hits.includes(id + "!back") ? " back" : ""}${duel?.atk === id ? " duel-atk" : ""}${duel?.vic.includes(id) ? " duel-vic" : ""}`}
+                return <button key={id} type="button" className={`ld-token${mv ? " movable" : ""}${moving === id ? " moving" + (hop ? " hop" + (hop.n % 2) : "") : ""}${hits.includes(id) ? " hit" : ""}${hits.includes(id + "!back") ? " back" : ""}${duel?.atk === id ? " duel-atk" : ""}${duel?.vic.includes(id) ? " duel-vic" : ""}`}
                   style={{ left: `${p.x / 15 * 100}%`, top: `${p.y / 15 * 100}%`, "--s": p.sc } as CSSProperties}
                   tabIndex={mv ? 0 : -1} aria-label={`${t.names[s]} token ${i + 1}${mv ? ", can move" : ""}`} onClick={() => doMove(s, i)}>
                   <Piece set={shownSet} color={t.colors[s]} />
                   {mv && <span className="ld-badge">{i + 1}</span>}
                 </button>;
               }))}
+              {hop && <span key={"dust" + hop.n} className="ld-dust" style={{ left: `${hop.x / 15 * 100}%`, top: `${hop.y / 15 * 100}%` }} aria-hidden="true"><i /><i /><i /></span>}
               {/* move preview: where each token you can move would land, and what happens there */}
               {t.stage === "move" && ready && forced == null && t.moves.map(i => {
                 const pv = previewMove(t.order, t.colors, t.tokens, t.ranks, t.turn, i, t.dice); if (!pv) return null;

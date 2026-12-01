@@ -512,3 +512,4 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-seg3{flex:none;display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.35)}
 .rx-seg3 button{height:30px;padding:0 10px;border:0;border-radius:9px;background:none;color:rgba(255,248,234,.75);font:800 13px 'Baloo 2',sans-serif;cursor:pointer}
 .rx-seg3 button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A);color:#2A1605}
+.rx-flycoin{position:fixed;z-index:2147482700;width:26px;height:26px;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}

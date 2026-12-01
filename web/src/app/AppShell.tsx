@@ -145,6 +145,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
   const ready = useWalletReady();
   /* the games just played: a level-up gets its moment first (rc-moments.js), then the rewards card */
   const showEarned = (e: Earned) => {
+    if (e.coins > 0) window.dispatchEvent(new CustomEvent("rc:coins-hold", { detail: e.coins }));
     const m = (window as unknown as { rcMoment?: (k: string, o: object) => number }).rcMoment;
     const ms = e.levelUp && m ? m("level", { level: e.levelUp, banner: `LEVEL ${e.levelUp}` }) : 0;
     if (ms) window.setTimeout(() => setEarned(e), ms); else setEarned(e);
@@ -195,7 +196,11 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
             <Icon name={n.icon} size={25} />{n.label}{n.id === "rewards" && <RewardsDot />}{n.id === "profile" && <BadgesDot />}
           </button>)}
     </nav>
-    {earned && <EarnedDialog e={earned} onClose={() => setEarned(null)} />}
+    {earned && <EarnedDialog e={earned} onClose={() => {
+      const ms = flyCoins(document.querySelector(".rx-earned .rx-pill")?.getBoundingClientRect() ?? null);
+      setEarned(null);
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent("rc:coins-release")), Math.max(0, ms - 350));
+    }} />}
     {picking && <AvatarPicker onClose={() => setPicking(false)} />}
     {welcome && ready && <Welcome onDone={play => {
       setWelcome(false);
@@ -280,7 +285,7 @@ function Hud({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => 
     <h1 className="rx-logo"><img src="/brand/ambaro-logo.webp" alt="Ambaro" width={960} height={326} /></h1>
     <div className="rx-hud-end">
       <button type="button" className="rx-coins" onClick={() => onTab("rewards")} aria-label={`${w.coins} coins. Earn more in Rewards`}>
-        <Coin size={24} /><span>{fmtCoins(w.coins)}</span>
+        <Coin size={24} /><CoinCount coins={w.coins} />
       </button>
       <button type="button" className="rx-gear" onClick={() => onTab("settings")} aria-label="Settings"><Icon name="gear" size={22} /></button>
     </div>
@@ -377,6 +382,47 @@ function MissionsRow({ onOpen }: { onOpen: () => void }) {
     </span>
     {waiting ? <span className="rx-mready">{waiting}</span> : <Icon name="chevron" size={18} />}
   </button>;
+}
+
+/* The wallet number at the top of Home. While a rewards card is open it holds back the coins just won
+   (rc:coins-hold); when they are collected they fly into the wallet and the number ticks up (rc:coins-release). */
+function CoinCount({ coins }: { coins: number }) {
+  const [hold, setHold] = useState(0);
+  useEffect(() => {
+    const h = (e: Event) => setHold(Math.max(0, Number((e as CustomEvent<number>).detail) || 0));
+    const r = () => setHold(0);
+    window.addEventListener("rc:coins-hold", h); window.addEventListener("rc:coins-release", r);
+    return () => { window.removeEventListener("rc:coins-hold", h); window.removeEventListener("rc:coins-release", r); };
+  }, []);
+  const target = Math.max(0, coins - hold);
+  const [shown, setShown] = useState(target);
+  const shownRef = useRef(shown); shownRef.current = shown;
+  useEffect(() => {
+    const from = shownRef.current;
+    if (target <= from || motionReduced()) { setShown(target); return; }
+    let raf = 0; const t0 = performance.now(), dur = 700;
+    const step = (now: number) => { const k = Math.min(1, (now - t0) / dur); setShown(Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return <span>{fmtCoins(shown)}</span>;
+}
+/** A handful of coins flies from `from` into the wallet at the top of Home. */
+function flyCoins(from: DOMRect | null) {
+  const to = document.querySelector(".rx-coins")?.getBoundingClientRect();
+  if (!from || !to || motionReduced()) return 0;
+  for (let i = 0; i < 6; i++) {
+    const c = document.createElement("img");
+    c.src = "/brand/coin.webp"; c.alt = ""; c.className = "rx-flycoin";
+    c.style.left = `${from.left + from.width / 2 - 13 + (i - 2.5) * 6}px`; c.style.top = `${from.top + from.height / 2 - 13}px`;
+    document.body.appendChild(c);
+    const dx = to.left + 12 - (from.left + from.width / 2 - 13 + (i - 2.5) * 6), dy = to.top + to.height / 2 - 13 - (from.top + from.height / 2 - 13);
+    const a = c.animate([{ transform: "translate(0,0) scale(1.3)", opacity: 1 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) scale(1.1)`, opacity: 1, offset: .55 }, { transform: `translate(${dx}px,${dy}px) scale(.7)`, opacity: .9 }],
+      { duration: 650, delay: i * 70, easing: "cubic-bezier(.5,0,.4,1)", fill: "forwards" });
+    a.onfinish = () => c.remove();
+  }
+  try { navigator.vibrate?.(12); } catch { /* none */ }
+  return 650 + 5 * 70;
 }
 
 function EarnedDialog({ e, onClose }: { e: Earned; onClose: () => void }) {

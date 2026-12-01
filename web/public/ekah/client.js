@@ -468,7 +468,7 @@
   window.addEventListener('resize', () => { if (view) { arrangeHand(); layout(); placeChevrons(); } });
 
   // ---------- effects: flying cards, bubbles by the seats ----------
-  function flyCard(html, from, to, cw, done, delay, endScale) {
+  function flyCard(html, from, to, cw, done, delay, endScale, spin) {
     if (REDUCED || !from || !to) { if (done) done(); return; }
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     const w = cw, h = cw * 1.5;
@@ -478,7 +478,7 @@
     el.className = 'fly';
     el.style.setProperty('--cw', cw + 'px');
     el.innerHTML = html;
-    el.style.transform = 'translate(' + x0 + 'px,' + y0 + 'px) scale(.55) rotate(-14deg)';
+    el.style.transform = 'translate(' + x0 + 'px,' + y0 + 'px) scale(.55) rotate(' + (spin ? -200 : -14) + 'deg)';
     $('fx').appendChild(el);
     let fin = false;
     const end = () => { if (fin) return; fin = true; el.remove(); if (done) done(); };
@@ -513,7 +513,9 @@
       const pi = (dealer + 1 + k) % n;
       dealTimers.push(setTimeout(() => {
         if (!view) return;
-        flyCard(backHTML(), $('deck'), pi === view.you ? $('hand') : seatEl(pi), feltCw, null, 0, pi === view.you ? 1 : 0.5);
+        // your cards spin off the deck and land with a tiny tick; the others slide to their seats
+        flyCard(backHTML(), $('deck'), pi === view.you ? $('hand') : seatEl(pi), feltCw, null, 0, pi === view.you ? 1 : 0.5, pi === view.you);
+        if (pi === view.you) { try { navigator.vibrate && navigator.vibrate(6); } catch (e) { /* none */ } }
         if (k % 3 === 0) Sound.play('draw');
       }, k * step));
     }

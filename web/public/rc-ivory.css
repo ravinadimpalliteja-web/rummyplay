@@ -239,3 +239,17 @@
 :root.rc-app.rc-ivory .tp-tabs button{color:var(--iv-muted) !important}
 :root.rc-app.rc-ivory .tp-tabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A) !important;color:#2A1605 !important}
 :root.rc-app.rc-ivory .tp-token em{color:#fff !important;background:#7A1426 !important}
+
+/* ---------- waiting rooms, Pass & Play names and the other "page" screens (styles.css: the app turns them dark) ---------- */
+:root.rc-app.rc-ivory .app-shell.theme-ivory:not(:has(.sl-screen,.ld-screen)):has(.mode-page){
+  --iv-bg:#FBF3E4;--iv-card:#FFFFFF;--iv-ink:#3A1218;--iv-muted:rgba(74,10,20,.66);--iv-soft:#F6EAD3;--iv-edge:rgba(176,122,30,.35);--iv-gold-text:#8A5A12;--iv-shadow:0 3px 10px rgba(74,10,20,.08);
+  background:linear-gradient(180deg,#FBF3E4,#F4E6CC) fixed;color:#3A1218}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .mode-page :is(h1,h2){color:var(--iv-maroon)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .mode-page :is(h1 em,.eyebrow){color:var(--iv-gold)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .mode-page .ghost-button{background:#fff;border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .mode-page input{background:#fff;border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-club-back{background:var(--iv-band);border-color:rgba(255,226,154,.55);color:#FFE29A}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) :is(.rs-code,.rs-brand strong,.rs-head h1){color:var(--iv-maroon)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-chips button.on,:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-tabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A);border-color:#D99A2B;color:#2A1605;box-shadow:0 3px 0 #9a6c1e}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-avatar{background:var(--iv-maroon)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-seats li.you{border-color:#D99A2B}

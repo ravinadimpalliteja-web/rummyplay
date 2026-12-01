@@ -802,3 +802,43 @@ html.rc-app .ld-screen .ld-status.ready{color:#FFE08A}
 .ld-dust i:nth-child(1){--dx:-150%}.ld-dust i:nth-child(2){--dx:0%;animation-delay:.03s}.ld-dust i:nth-child(3){--dx:150%}
 @keyframes ldDust{0%{opacity:.85;transform:translate(-50%,0) scale(.5)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-60%) scale(1.6)}}
 @media (prefers-reduced-motion:reduce){.ld-token.moving.hop0,.ld-token.moving.hop1{animation:none}.ld-dust{display:none}}
+
+/* Board, Tokens and Dice as one line each, opened in place (the same layout as Snakes & Ladders' Settings) */
+.ld-set{display:grid;gap:8px;text-align:left}
+.ld-acc{border:1px solid rgba(233,196,106,.22);border-radius:13px;background:rgba(255,255,255,.04);overflow:hidden}
+.ld-acc.open{border-color:#e9c46a}
+.ld-acc-h{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;background:none;color:#f6f0df;text-align:left;cursor:pointer;font:inherit}
+.ld-acc-th{min-width:34px;height:34px;flex:none;display:grid;place-items:center}
+.ld-acc-th .ld-minib{width:30px;height:30px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 2px #c9a14e}
+.ld-acc-t{flex:1;min-width:0;display:grid;line-height:1.15}
+.ld-acc-t b{font-size:14px}.ld-acc-t small{font-size:12px;color:#e9c46a}
+.ld-acc-h em{font-style:normal;font-size:20px;color:#e9c46a;transition:transform .2s}
+.ld-acc.open .ld-acc-h em{transform:rotate(90deg)}
+.ld-acc-in{padding:0 10px 10px;display:grid;gap:8px}
+.ld-acc-note{margin:0;font-size:12px;color:#bcd0c4;line-height:1.35}
+.ld-acc-tok{display:flex;align-items:flex-end;gap:0;flex:none}
+.ld-acc-tok .ld-piece{width:22px;height:26px;margin-right:-4px;overflow:visible}
+.ld-acc-th .ld-acc-tok .ld-piece{width:16px;height:22px;margin-right:-5px}
+.ld-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ld-opts.one{grid-template-columns:minmax(0,1fr)}
+.ld-opts button{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(0,0,0,.18);color:#f6f0df;text-align:left;font:inherit;cursor:pointer}
+.ld-opts button>span:last-child{min-width:0;display:grid;line-height:1.2}
+.ld-opts b{font-size:12.5px;font-weight:700}.ld-opts small{font-size:11px;color:#bcd0c4}
+.ld-opts button.on{border-color:#e9c46a;background:rgba(233,196,106,.12);box-shadow:inset 0 0 0 1px rgba(233,196,106,.35)}
+.ld-opts button.locked .ld-acc-tok{filter:grayscale(.7) opacity(.6)}
+.ld-opts button.locked small{color:#e9c46a;font-weight:700}
+.ld-opts .ld-minib{width:40px;height:40px;flex:none;border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px #c9a14e}
+.ld-opts .ld-mini,.ld-acc-th .ld-mini{width:28px;height:28px;--ds:28px}
+/* the in-game Settings sheet stays dark, like Snakes, even on the ivory table */
+.ld-screen .ld-sheet.ld-setsheet,.ld-sheet.ld-setsheet{gap:8px;background:linear-gradient(180deg,#0f3d2e,#0a2c21);border-color:#d9b96f;color:#f6f0df;width:min(100%,460px)}
+.ld-set-title{font:700 17px Cinzel,Georgia,serif;color:#ffe9a8}
+.ld-set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid rgba(233,196,106,.22);border-radius:13px;background:rgba(255,255,255,.04);font-weight:700}
+.ld-seg{display:inline-flex;gap:3px;padding:3px;border-radius:11px;background:rgba(0,0,0,.3)}
+.ld-seg button{min-width:52px;padding:6px 12px;border:0;border-radius:9px;background:none;color:#f6f0df;font:inherit;font-weight:800;cursor:pointer}
+.ld-seg button.on{background:linear-gradient(180deg,#ffe29a,#e9c46a);color:#2a1605}
+.ld-set-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}
+.ld-set-foot .gold-button{min-width:110px;justify-self:auto}
+.ld-set-ghost{padding:0 18px;min-height:44px;border-radius:99px;border:1px solid rgba(233,196,106,.45);background:transparent;color:#ffe9a8;font:inherit;font-weight:700;cursor:pointer}
+.ld-setsheet .ld-bought{margin:0}
+.ld-setsheet .ld-buy,.al-sheet .ld-buy{margin:0}
+.ld-setsheet .gold-button{background:linear-gradient(180deg,#ffe29a,#e9c46a);color:#2a1605;border:0}

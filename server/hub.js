@@ -242,7 +242,7 @@ const gameKind = (m) => (m && (m.game === 'snakes' || m.game === 'ludo' || m.gam
 const GAME_NAME = { spades: 'Spades', snakes: 'Snakes & Ladders', ludo: 'Ludo', ekah: 'EKAH', sudoku: 'Sudoku', chess: 'Chess' };
 const cleanName = (n) => String(n || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
 
-const AV_RE = /^[pa][0-5]$/;
+const AV_RE = /^([pa][0-5]|n0)$/;   // n0: no avatar (the player's initial)
 function attach(ws, room, seat, av) {
   const s = room.seats[seat];
   if (typeof av === 'string' && AV_RE.test(av)) s.av = av;   // the player's avatar, shown to everyone in the room

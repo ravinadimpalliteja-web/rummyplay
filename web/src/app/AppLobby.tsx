@@ -147,10 +147,10 @@ export default function AppLobby(p: StartProps) {
     </div>
 
     {look && p.look && <div className="al-sheet-scrim" role="presentation" onClick={() => setLook(null)}>
-      <div className="al-sheet" role="dialog" aria-modal="true" aria-labelledby="al-look-t" onClick={e => e.stopPropagation()}>
+      <div className={`al-sheet${p.look.dark ? " al-sheet-dark" : ""}`} role="dialog" aria-modal="true" aria-labelledby="al-look-t" onClick={e => e.stopPropagation()}>
         <div className="al-sheet-head"><h2 id="al-look-t">Look</h2>
           <button type="button" className="al-round small" onClick={() => setLook(null)} aria-label="Done" autoFocus><Ico d="close" size={20} /></button></div>
-        <div className="al-sheet-body">{p.look.content}</div>
+        <div className="al-sheet-body">{typeof p.look.content === "function" ? p.look.content(look) : p.look.content}</div>
       </div>
     </div>}
 

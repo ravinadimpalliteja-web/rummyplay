@@ -242,7 +242,7 @@
     if (ctrl && ctrl.online && eyeRoom && eyeRoom.seats) { const s = eyeRoom.seats.find((x) => x && x.name === p.name); if (s && s.av) id = s.av; }
     if (!id && p.isBot && window.rcCharacters) { const c = window.rcCharacters.byName(p.name); if (c) id = c.av; }
     if (!id) id = p.isBot || !(ctrl && ctrl.online) ? 'a' + ((i % 5) + 1) : 'p' + (i % 6);
-    return '<span class="seat-av">' + A.svg(id, 40) + '</span>';
+    return '<span class="seat-av">' + A.svg(id, 40, p.name) + '</span>';
   }
   /* An opponent's hand: a small fan of face-down cards under their seat, like at a real table (at most 10 shown),
      with a badge for the exact number. At one card the badge turns red and pulses. */
@@ -280,7 +280,7 @@
     const el = $('meSeat');
     el.className = 'meseat' + (v.phase === 'play' && v.turn === v.you ? ' active' : '') + (winnerPi === v.you ? ' winner' : '');
     el.innerHTML = (winnerPi === v.you ? CROWN : '') +
-      '<div class="avatar" style="--c:' + avatarColor(v.you) + '"' + (ctrl && ctrl.online ? ' data-rcc-quick title="Hold for quick stickers"' : '') + '>' + (window.rcAvatars ? '<span class="seat-av">' + window.rcAvatars.svg(window.rcAvatars.mine(), 40) + '</span>' : esc(me.name.charAt(0).toUpperCase())) + '</div>' +
+      '<div class="avatar" style="--c:' + avatarColor(v.you) + '"' + (ctrl && ctrl.online ? ' data-rcc-quick title="Hold for quick stickers"' : '') + '>' + (window.rcAvatars ? '<span class="seat-av">' + window.rcAvatars.svg(window.rcAvatars.mine(), 40, me.name) + '</span>' : esc(me.name.charAt(0).toUpperCase())) + '</div>' +
       '<div class="count"><b>' + esc(me.name) + '</b><br>' + me.score + ' pts</div>';
   }
 

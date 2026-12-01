@@ -551,3 +551,14 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .ax-meta{color:#a9f0c0 !important}
 /* the "Sign in" tag on the avatar at the top left of Home, for guests */
 .rx-avatar .ax-tag{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);padding:1px 7px;border-radius:999px;background:linear-gradient(180deg,#FFB766,#F28C28);color:#2A1605;font:800 10px/1.5 'Baloo 2',sans-serif;font-style:normal;white-space:nowrap;border:2px solid var(--rx-dark,#072A20)}
+
+/* gender: three big buttons (required on first launch and once for players who had the app before) */
+.rx-gen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+.rx-gen button{display:grid;justify-items:center;gap:3px;padding:10px 4px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:600 13px Poppins,sans-serif;cursor:pointer}
+.rx-gen button i{font-style:normal;font-size:22px;line-height:1}
+.rx-gen button.on{border-color:#E9C46A;background:rgba(233,196,106,.14);color:#F6D77E;box-shadow:0 0 0 3px rgba(233,196,106,.14)}
+.rx-gen.need button{border-color:rgba(255,159,58,.55)}
+.rx-wl-lbl{display:flex;justify-content:space-between;width:100%;margin:8px 0 0 !important;font:700 11px Poppins,sans-serif !important;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.rx-wl-lbl b{color:#FFB15C;letter-spacing:.04em;text-transform:none}
+.rx-wl-need{margin:6px 0 0 !important;font-size:12px !important;color:#FFB15C}
+.rx-btn:disabled{opacity:.45;filter:grayscale(.5);cursor:not-allowed}

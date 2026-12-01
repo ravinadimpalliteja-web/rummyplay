@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { Coin } from "../ui/Coin";
 import { reportGame } from "../lib/report";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GameBar, IconButton, MoreMenu, PaletteIcon, RulesIcon, SoundIcon, TurnTimer } from "../ui/GameBar";
 import { RoomClient, clearLastRoom, deviceToken, lastRoom, randomPasscode, saveLastRoom, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
 import {
@@ -279,10 +279,13 @@ const MiniBoard = ({ theme }: { theme: ThemeId }) => <span className={`ld-minib 
   </svg>
 </span>;
 
-/** Previews of every token set (all four colours), board theme and dice finish, for the lobby and the in-game Style sheet. */
-function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, onTheme }: { tokens: TokenSet; dice: DiceId; theme: ThemeId; wins: number; signedIn: boolean; onTokens: (t: TokenSet) => void; onDice: (d: DiceId) => void; onTheme: (t: ThemeId) => void }) {
+/** Board, Tokens and Dice for the lobby's Look sheet and the in-game Settings sheet, laid out like Snakes & Ladders:
+    one line each showing the current choice; tap a line to open its choices in place (one open at a time). */
+type LookKey = "board" | "tokens" | "dice";
+function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, onTheme, start }: { tokens: TokenSet; dice: DiceId; theme: ThemeId; wins: number; signedIn: boolean; onTokens: (t: TokenSet) => void; onDice: (d: DiceId) => void; onTheme: (t: ThemeId) => void; start?: LookKey | null }) {
   const w = useWallet(), walletReady = useWalletReady();
-  const [ask, setAsk] = useState<TokenSet | null>(null);          // the locked set the player tapped "Buy" on
+  const [open, setOpen] = useState<LookKey | null>(start ?? null);
+  const [ask, setAsk] = useState<TokenSet | null>(null);          // the locked set the player tapped
   const [bought, setBought] = useState("");
   const asking = ask ? TOKEN_SETS.find(x => x.id === ask) : null, price = ask ? tokenPrice(ask) : 0;
   const buy = () => {
@@ -290,33 +293,45 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
     if (unlockLook(shopId(ask))) { onTokens(ask); setBought(`${asking?.name} are yours. Picked for your next game.`); }
     setAsk(null);
   };
-  return <div className="ld-style">
-    <b className="ld-style-title" id="look-board">Board</b>
-    <div className="ld-theme-grid">{THEMES.map(th => <button key={th.id} className={theme === th.id ? "on" : ""} aria-pressed={theme === th.id} onClick={() => onTheme(th.id)}>
-      <MiniBoard theme={th.id} /><strong>{th.name}</strong><small>{th.note}</small>
-    </button>)}</div>
-    <b className="ld-style-title" id="look-tokens">Tokens</b>
-    <p className="ld-small ld-unlock-rule">Unlock new tokens by finishing 1st in a room with at least one real player, or buy them with your coins.</p>
-    {bought && <p className="ld-bought" role="status"><AmbaroIcon name="unlock" size={16} /> {bought}</p>}
-    {asking && <div className="ld-buy" role="dialog" aria-label={`Buy ${asking.name}`}>
-      <p>Buy <b>{asking.name}</b> for <b className="ld-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b> coins?<br /><small>You have <span className="ld-coinamt"><Coin size={15} />{w.coins.toLocaleString("en-IN")}</span>.{w.coins < price ? ` You need ${(price - w.coins).toLocaleString("en-IN")} more: coins come from playing, the daily reward, chests and missions.` : ""}</small></p>
-      <div className="ld-buy-btns">
-        <button type="button" className="gold-button" disabled={w.coins < price || !walletReady} onClick={buy}>Buy</button>
-        <button type="button" className="ld-buy-cancel" onClick={() => setAsk(null)}>Cancel</button>
-      </div>
-    </div>}
-    <div className="ld-token-grid">{TOKEN_SETS.map(s => {
-      const open = isUnlocked(s.id, wins, w.owned);
-      return <button key={s.id} className={`${tokens === s.id ? "on" : ""}${open ? "" : " locked"}`} aria-pressed={tokens === s.id} aria-label={open ? undefined : `${s.name}: locked, buy for ${tokenPrice(s.id)} coins`} onClick={() => (open ? onTokens(s.id) : setAsk(s.id))}>
-        <span className="ld-token-row">{COLORS.map(c => <Piece key={c} set={s.id} color={c} />)}</span>
-        <strong>{!open && <AmbaroIcon name="lock" size={14} />} {s.name}</strong><small>{open ? s.note : unlockText(s.id, wins, signedIn)}</small>
-        {!open && <span className="ld-price"><Coin size={14} />{tokenPrice(s.id).toLocaleString("en-IN")} · Buy</span>}
-      </button>;
-    })}</div>
-    <b className="ld-style-title" id="look-dice">Dice</b>
-    <div className="ld-dice-grid">{DICE.map(d => <button key={d.id} className={dice === d.id ? "on" : ""} aria-pressed={dice === d.id} onClick={() => onDice(d.id)}>
-      <span className={`ld-mini d-${d.id}`}><span className="ld-face"><Face v={5} /></span></span><small>{d.name}</small>
-    </button>)}</div>
+  const toggle = (k: LookKey) => setOpen(o => (o === k ? null : k));
+  const head = (k: LookKey, thumb: ReactNode, label: string, value: string) =>
+    <button type="button" className="ld-acc-h" aria-expanded={open === k} onClick={() => toggle(k)}>
+      <span className="ld-acc-th" aria-hidden="true">{thumb}</span><span className="ld-acc-t"><b>{label}</b><small>{value}</small></span><em aria-hidden="true">›</em>
+    </button>;
+  return <div className="ld-set">
+    <div className={`ld-acc${open === "board" ? " open" : ""}`}>
+      {head("board", <MiniBoard theme={theme} />, "Board", THEMES.find(t => t.id === theme)?.name ?? "")}
+      {open === "board" && <div className="ld-acc-in"><div className="ld-opts one">{THEMES.map(th => <button key={th.id} type="button" className={theme === th.id ? "on" : ""} aria-pressed={theme === th.id} onClick={() => onTheme(th.id)}>
+        <MiniBoard theme={th.id} /><span><b>{th.name}</b><small>{th.note}</small></span>
+      </button>)}</div></div>}
+    </div>
+    <div className={`ld-acc${open === "tokens" ? " open" : ""}`}>
+      {head("tokens", <span className="ld-acc-tok">{COLORS.map(c => <Piece key={c} set={tokens} color={c} />)}</span>, "Tokens", TOKEN_SETS.find(t => t.id === tokens)?.name ?? "")}
+      {open === "tokens" && <div className="ld-acc-in">
+        <p className="ld-acc-note">Finish 1st in a room with a real player to unlock new tokens, or buy them with coins.</p>
+        {bought && <p className="ld-bought" role="status"><AmbaroIcon name="unlock" size={16} /> {bought}</p>}
+        {asking && <div className="ld-buy" role="group" aria-label={`Buy ${asking.name}`}>
+          <p>Buy <b>{asking.name}</b> for <b className="ld-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b> coins?<br /><small>You have <span className="ld-coinamt"><Coin size={15} />{w.coins.toLocaleString("en-IN")}</span>.{w.coins < price ? ` You need ${(price - w.coins).toLocaleString("en-IN")} more: coins come from playing, the daily reward, chests and missions.` : ""}</small></p>
+          <div className="ld-buy-btns">
+            <button type="button" className="gold-button" disabled={w.coins < price || !walletReady} onClick={buy}>Buy</button>
+            <button type="button" className="ld-buy-cancel" onClick={() => setAsk(null)}>{w.coins < price ? "OK" : "Not now"}</button>
+          </div>
+        </div>}
+        <div className="ld-opts">{TOKEN_SETS.map(s => {
+          const free = isUnlocked(s.id, wins, w.owned);
+          return <button key={s.id} type="button" className={`${tokens === s.id ? "on" : ""}${free ? "" : " locked"}`} aria-pressed={tokens === s.id} aria-label={free ? s.name : `${s.name}: locked, ${unlockText(s.id, wins, signedIn)}`} onClick={() => (free ? onTokens(s.id) : setAsk(s.id))}>
+            <span className="ld-acc-tok">{COLORS.map(c => <Piece key={c} set={s.id} color={c} />)}</span>
+            <span><b>{s.name}</b>{!free && <small>🔒 {tokenPrice(s.id).toLocaleString("en-IN")} coins</small>}</span>
+          </button>;
+        })}</div>
+      </div>}
+    </div>
+    <div className={`ld-acc${open === "dice" ? " open" : ""}`}>
+      {head("dice", <span className={`ld-mini d-${dice}`}><span className="ld-face"><Face v={5} /></span></span>, "Dice", DICE.find(d => d.id === dice)?.name ?? "")}
+      {open === "dice" && <div className="ld-acc-in"><div className="ld-opts">{DICE.map(d => <button key={d.id} type="button" className={dice === d.id ? "on" : ""} aria-pressed={dice === d.id} onClick={() => onDice(d.id)}>
+        <span className={`ld-mini d-${d.id}`}><span className="ld-face"><Face v={5} /></span></span><span><b>{d.name}</b></span>
+      </button>)}</div></div>}
+    </div>
   </div>;
 }
 
@@ -744,7 +759,8 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
         { key: "tokens", label: "Tokens", value: TOKEN_SETS.find(t => t.id === shownSet)?.name ?? "", thumb: <span className="ld-look-tok"><PieceDefs /><Piece set={shownSet} color="red" /></span> },
         { key: "dice", label: "Dice", value: DICE.find(d => d.id === dice)?.name ?? "", thumb: <span className={`ld-mini d-${dice}`}><span className="ld-face"><Face v={5} /></span></span> },
       ],
-      content: <><PieceDefs /><StylePicker tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} /></>,
+      dark: true,
+      content: (key: string) => <><PieceDefs /><StylePicker start={key as LookKey} tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} /></>,
     }}
     onBack={onHome}
     vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: () => startLocal("practice"), }}
@@ -927,12 +943,13 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       </ul>
       <button className="gold-button" onClick={() => setSheet("none")}>Close</button>
     </div>}
-    {sheet === "style" && <div className="ld-sheet" role="dialog" aria-label="Token and dice style">
+    {sheet === "style" && <div className="ld-sheet ld-setsheet" role="dialog" aria-label="Settings">
+      <b className="ld-set-title">Settings</b>
       <StylePicker tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} />
-      <div className="ld-speed" role="radiogroup" aria-label="Game speed"><span>Speed</span>{([false, true] as const).map(f => <button key={String(f)} type="button" role="radio" aria-checked={f === fast} className={f === fast ? "on" : ""} onClick={() => { setSpeed(f); setFast(f); }}>{f ? "Fast" : "Normal"}</button>)}</div>
-      <label className="ld-motion"><input type="checkbox" checked={lessMotion} onChange={e => { setReduced(e.target.checked); setLessMotion(e.target.checked); }} /> Reduce animations <small>(shorter moves, no capture duel)</small></label>
-      <p className="ld-small">Your choice is saved on this device. In a room, everyone sees their own style.</p>
-      <button className="gold-button" onClick={() => setSheet("none")}>Done</button>
+      <div className="ld-set-row"><span>Speed</span><div className="ld-seg" role="radiogroup" aria-label="Game speed">{([false, true] as const).map(f => <button key={String(f)} type="button" role="radio" aria-checked={f === fast} className={f === fast ? "on" : ""} onClick={() => { setSpeed(f); setFast(f); }}>{f ? "Fast" : "Normal"}</button>)}</div></div>
+      <div className="ld-set-row"><span>Animations</span><div className="ld-seg" role="radiogroup" aria-label="Animations">{([false, true] as const).map(v => <button key={String(v)} type="button" role="radio" aria-checked={v === lessMotion} className={v === lessMotion ? "on" : ""} onClick={() => { setReduced(v); setLessMotion(v); }}>{v ? "Less" : "Full"}</button>)}</div></div>
+      <p className="ld-acc-note">Saved on this phone. In a room, everyone sees their own tokens and dice.</p>
+      <div className="ld-set-foot"><button type="button" className="ld-set-ghost" onClick={() => setSheet("rules")}>Rules</button><button type="button" className="gold-button" onClick={() => setSheet("none")}>Done</button></div>
     </div>}
     {cele && <Celebration key={cele.id} place={cele.place} color={cele.color} name={label(cele.name)} onDone={() => setCele(c => (c && c.id === cele.id ? null : c))} />}
   </section>;

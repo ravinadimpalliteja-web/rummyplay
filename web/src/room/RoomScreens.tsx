@@ -50,7 +50,7 @@ export type StartProps = {
   variant?: { label: string; value: string; options: { id: string; name: string; sub?: string }[]; onChange: (id: string) => void };
   /** "Look": small live previews (board, tokens, dice…) above the Start button; tapping one opens `content` in a sheet,
       scrolled to the element with id `look-<key>`. When set, it replaces `after` in the app lobby. */
-  look?: { items: { key: string; label: string; value: string; thumb: ReactNode }[]; content: ReactNode };
+  look?: { items: { key: string; label: string; value: string; thumb: ReactNode }[]; content: ReactNode | ((key: string) => ReactNode); dark?: boolean };
 };
 
 /** Who you'll be in rooms: your username, or a prompt to sign in. */

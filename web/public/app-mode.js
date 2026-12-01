@@ -120,6 +120,9 @@ window.rcPractice = function (game, result, info) {
     'html.rc-app body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
     'html.rc-app input,html.rc-app textarea,html.rc-app select,html.rc-app [contenteditable]{-webkit-user-select:text;user-select:text}',
     'html.rc-app img{-webkit-user-drag:none}',
+    /* buttons press down a touch when tapped; no scrollbars (fixed bars, only the middle scrolls) */
+    'html.rc-app :is(button,[role="button"],a.btn,.btn):not(:disabled):active{filter:brightness(.9);scale:.97;transition:scale .06s,filter .06s}',
+    'html.rc-app ::-webkit-scrollbar{display:none}html.rc-app *{scrollbar-width:none}',
     /* website-only parts of the main site */
     'html.rc-app .app-shell>footer{display:none!important}',
     'html.rc-app .topbar nav{display:none!important}',
@@ -146,6 +149,26 @@ window.rcPractice = function (game, result, info) {
     try { Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true }); } catch (e) { /* read-only: keep the WebView's own */ }
   }
 
+  /* A light tick under your finger when you press a button (Settings › Vibration turns it off with the rest). */
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button,[role="button"],a.btn,.btn') : null;
+    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
+    try { navigator.vibrate(8); } catch (x) { /* none */ }
+  }, { passive: true, capture: true });
+
+  /* From the home screen, the other games' pages are fetched ahead while the phone is idle, so opening EKAH, Chess,
+     Sudoku or Word Puzzle shows at once instead of loading. */
+  if (location.pathname === '/') {
+    window.addEventListener('load', function () {
+      var go = function () {
+        ['/ekah/', '/ekah/client.js', '/ekah/engine.js', '/ekah/style.css', '/chess/', '/sudoku/', '/words/', '/app-skin.css', '/app-skin.js'].forEach(function (u) {
+          var l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.appendChild(l);
+        });
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2500);
+    });
+  }
+
   /* Background music (rc-music.js): off unless switched on in Settings › Music. */
   var music = document.createElement('script'); music.src = '/rc-music.js'; music.async = true; document.head.appendChild(music);
 
@@ -163,11 +186,17 @@ window.rcPractice = function (game, result, info) {
   /* Smooth page changes: a short fade before moving to another page of the app (home <-> EKAH, Chess, Sudoku, Word
      Puzzle), instead of a sudden blank flash. window.rcNavigate(url) does the same for script-driven moves. */
   var fadeCss = document.createElement('style');
-  fadeCss.textContent = 'html.rc-app body{transition:opacity .14s ease}html.rc-app.rc-leaving body{opacity:0}' +
-    '@media (prefers-reduced-motion:reduce){html.rc-app body{transition:none}}';
+  /* pages slide in from the right and slide out to the left, like screens in a phone app */
+  fadeCss.textContent = 'html.rc-app body{transition:opacity .14s ease,transform .14s ease;animation:rc-page-in .24s cubic-bezier(.2,.8,.2,1)}' +
+    'html.rc-app.rc-leaving body{opacity:0;transform:translateX(-18px)}' +
+    'html.rc-app.rc-back body{animation-name:rc-page-back}' +
+    '@keyframes rc-page-in{from{opacity:0;transform:translateX(22px)}}@keyframes rc-page-back{from{opacity:0;transform:translateX(-22px)}}' +
+    '@media (prefers-reduced-motion:reduce){html.rc-app body{transition:none;animation:none}}';
+  try { if (sessionStorage.getItem('rc-nav-back') === '1') { root.classList.add('rc-back'); sessionStorage.removeItem('rc-nav-back'); } } catch (e) { /* storage off */ }
   (document.head || root).appendChild(fadeCss);
   window.rcNavigate = function (url) {
     if (root.classList.contains('rc-leaving')) return;
+    try { if (new URL(url, location.href).pathname === '/') sessionStorage.setItem('rc-nav-back', '1'); } catch (e) { /* old WebView */ }
     root.classList.add('rc-leaving');
     setTimeout(function () { window.location.href = url; }, 120);
     setTimeout(function () { root.classList.remove('rc-leaving'); }, 1500);   // if the move was cancelled
@@ -201,11 +230,28 @@ window.rcPractice = function (game, result, info) {
     ['StatusBar', 'NavigationBar'].forEach(function (bar) {
       try { var p = want ? SB.hide({ bar: bar }) : SB.show({ bar: bar }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
     });
+    if (!want) barStyle();
+  };
+  /* The status bar's icons follow the screen under them: light icons on the dark screens, dark icons on ivory ones. */
+  var lastStyle = '';
+  var barStyle = function () {
+    if (!SB || !SB.setStyle) return;
+    var el = document.elementFromPoint(Math.round(window.innerWidth / 2), 4), rgb = null;
+    while (el && !rgb) {
+      var c = getComputedStyle(el).backgroundColor, m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+      if (m && (m[4] === undefined || +m[4] > .5)) rgb = m;
+      el = el.parentElement;
+    }
+    var lum = rgb ? (0.299 * rgb[1] + 0.587 * rgb[2] + 0.114 * rgb[3]) / 255 : 0;
+    var style = lum > 0.6 ? 'LIGHT' : 'DARK';
+    if (style === lastStyle) return;
+    lastStyle = style;
+    try { var p = SB.setStyle({ style: style }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
   };
   var queueSync = function () {
     if (queued) return;
     queued = true;
-    window.requestAnimationFrame(function () { queued = false; syncBars(false); });
+    window.requestAnimationFrame(function () { queued = false; syncBars(false); if (!full) barStyle(); });
   };
   document.addEventListener('DOMContentLoaded', function () {
     syncBars(true);

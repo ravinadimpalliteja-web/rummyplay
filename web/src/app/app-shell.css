@@ -1,7 +1,7 @@
 /* Royal Club Android app, "Royal Durbar" look: jewel-tone background with a gold jaali pattern, chunky 3D buttons,
    a player bar, the Game Stage home and a bottom bar with a raised PLAY button. Phones: bottom bar.
    Tablets (840px+): side rail. Background colours come from theme.ts as --rx-dark/--rx-mid/--rx-light/--rx-bar. */
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Cinzel:wght@700&display=swap');
+/* Baloo 2 and Cinzel come from /fonts/fonts.css (bundled with the app) */
 
 .rx{--rx-dark:#072A20;--rx-mid:#0B3B2D;--rx-light:#1B6B50;--rx-bar:#0E3F31;
   --rx-gold:#E9C46A;--rx-gold-dark:#B8862B;--rx-saffron:#F28C28;--rx-saffron-dark:#B85D0B;--rx-ink:#2A1605;--rx-ivory:#FFF8EA;
@@ -501,3 +501,10 @@ button.rx-row{width:100%;border:0;background:none;font:inherit;text-align:left;c
 .rx-again .rx-slim-ico{background:linear-gradient(180deg,#FFB766,#F28C28);color:#2A1605}
 /* an icon at the start of a Settings row (Music) */
 .rx-row-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(233,196,106,.16);color:var(--rx-gold,#E9C46A);margin-right:2px}
+
+/* In the app, screens slide in from the right like a phone app's screens (the Snakes board fades in, so its canvas
+   measures the final place) */
+html.rc-app :is(.rx-page,.al-page,.ld-screen){animation:rx-slide .24s cubic-bezier(.2,.8,.2,1)}
+html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
+@keyframes rx-slide{from{opacity:0;transform:translateX(22px)}}
+@media (prefers-reduced-motion:reduce){html.rc-app :is(.rx-page,.al-page,.ld-screen,.sl-screen){animation:none}}

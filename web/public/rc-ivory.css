@@ -253,3 +253,32 @@
 :root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-chips button.on,:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-tabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A);border-color:#D99A2B;color:#2A1605;box-shadow:0 3px 0 #9a6c1e}
 :root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-avatar{background:var(--iv-maroon)}
 :root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-seats li.you{border-color:#D99A2B}
+
+/* ---------- Word Puzzle: the level map and the Today tab on ivory (the level screens keep their own look) ---------- */
+:root.rc-ivory #map.stage{background:repeating-conic-gradient(from 0deg at 50% -8%,rgba(168,112,26,.06) 0 6deg,transparent 6deg 15deg),linear-gradient(180deg,#FFFDF8 0%,#FBF3E4 45%,#F4E6CC 100%);color:var(--iv-ink)}
+:root.rc-ivory #map.stage::before{opacity:.05}
+:root.rc-ivory #map .mapTop{margin:0 0 6px}
+:root.rc-ivory #map .mapTop .where b{color:#FFE29A}
+:root.rc-ivory #map .mapTop .where span{color:#F3D6A8}
+:root.rc-ivory #map .mapTop :is(.gbtn,.coin){background:rgba(0,0,0,.22);color:#FFF3DC}
+:root.rc-ivory #map .wtabs{background:var(--iv-soft);box-shadow:inset 0 0 0 1.5px var(--iv-line)}
+:root.rc-ivory #map .wtabs button{color:var(--iv-ink)}
+:root.rc-ivory #map .wtabs button.on{color:#2A1605}
+:root.rc-ivory #map :is(.thead){color:var(--iv-maroon)}
+:root.rc-ivory #map .soon{color:var(--iv-muted)}
+:root.rc-ivory #map .node .nm{color:var(--iv-maroon);text-shadow:none}
+:root.rc-ivory #map .node{box-shadow:0 5px 0 #C9A260,0 8px 14px rgba(74,10,20,.15),inset 0 0 0 3px rgba(217,172,76,.85)}
+:root.rc-ivory #map .node.locked{background:radial-gradient(circle at 50% 32%,#FBF1DD,#E9D6B2);box-shadow:0 5px 0 #C9AE7C,inset 0 0 0 2px rgba(168,112,26,.3);color:transparent}
+:root.rc-ivory #map .node.locked svg{color:#9A7A45;fill:#9A7A45;opacity:.8}
+:root.rc-ivory #map .node.current{box-shadow:0 5px 0 #B85D0B,0 0 0 4px rgba(255,226,154,.95),0 0 22px rgba(242,140,40,.55)}
+:root.rc-ivory #map .wband{box-shadow:inset 0 0 0 2px rgba(217,172,76,.8),0 5px 0 rgba(74,10,20,.15)}
+:root.rc-ivory #map :is(.daily,.tcard){box-shadow:inset 0 0 0 2px #D9AC4C,0 5px 12px rgba(74,10,20,.12)}
+:root.rc-ivory #map .lbrow,:root.rc-ivory #map .lb-row{color:var(--iv-ink)}
+:root.rc-ivory #map .lbrow{background:#fff;box-shadow:inset 0 0 0 1.5px var(--iv-line),0 3px 8px rgba(74,10,20,.08);color:var(--iv-ink)}
+:root.rc-ivory #map .lbrow i{color:var(--iv-maroon)}
+:root.rc-ivory #map .lbtabs button{background:var(--iv-soft);color:var(--iv-ink)}
+:root.rc-ivory #map .lbtabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A);color:#2A1605}
+:root.rc-ivory #map .lblist li{background:#fff;color:var(--iv-ink);box-shadow:inset 0 0 0 1px var(--iv-line)}
+:root.rc-ivory #map .lblist li.me{background:#FFF6E2;box-shadow:inset 0 0 0 1.5px #D99A2B}
+:root.rc-ivory #map .lblist .sc{color:var(--iv-maroon)}
+:root.rc-ivory #map .tnote{color:var(--iv-muted)}

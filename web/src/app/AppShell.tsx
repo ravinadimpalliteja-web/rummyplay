@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
 import { openPage, pageHref } from "../lib/native";
+import { chatterMode, setChatterMode } from "../lib/characters";
 import { motionReduced, setMotionReduced } from "../lib/motion";
 import { SAVE_KEYS, chessInProgress, hasSavedGame, sudokuInProgress } from "../lib/localSave";
 import { useAccount } from "../auth/account";
@@ -725,6 +726,7 @@ function SettingsTab() {
   const [lessMotion, setLessMotion] = useState(motionReduced);
   const [music, setMusic] = useState(() => { try { return window.localStorage.getItem("rc-music") === "on"; } catch { return false; } });
   const [friendly, setFriendly] = useState(() => { try { return window.localStorage.getItem("rc-friendly") !== "off"; } catch { return true; } });
+  const [chatter, setChatter] = useState(chatterMode);
   const [version, setVersion] = useState("");
   useEffect(() => { NativeApp.getInfo().then(i => setVersion(`${i.version} (${i.build})`)).catch(() => {}); }, []);
   return <div className="rx-page rx-settings">
@@ -746,6 +748,11 @@ function SettingsTab() {
         const m = (window as unknown as { rcMusic?: { set: (on: boolean) => void } }).rcMusic;
         if (m) m.set(v); else try { if (v) window.localStorage.setItem("rc-music", "on"); else window.localStorage.removeItem("rc-music"); } catch { /* storage off */ }
       }} />
+      <div className="rx-row">
+        <div className="rx-row-text"><strong>Computer chatter</strong><span>What the computer players say at the table. Quiet: stickers only</span></div>
+        <div className="rx-seg3" role="radiogroup" aria-label="Computer chatter">{(["lively", "quiet", "off"] as const).map(m =>
+          <button key={m} type="button" role="radio" aria-checked={chatter === m} className={chatter === m ? "on" : ""} onClick={() => { setChatter(m); setChatterMode(m); }}>{m === "lively" ? "Lively" : m === "quiet" ? "Quiet" : "Off"}</button>)}</div>
+      </div>
       <Switch label="Friendly computer" sub="On Easy and Normal, the computer eases off a little after you lose a few games in a row" on={friendly} onChange={v => {
         setFriendly(v);
         try { if (v) window.localStorage.removeItem("rc-friendly"); else window.localStorage.setItem("rc-friendly", "off"); } catch { /* storage off */ }

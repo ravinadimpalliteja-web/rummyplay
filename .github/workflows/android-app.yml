@@ -101,6 +101,17 @@ jobs:
           PY
           grep -n "autoVerify" android/app/src/main/AndroidManifest.xml || { echo "the invite app link was not added"; exit 1; }
           grep -n "auth-callback" android/app/src/main/AndroidManifest.xml || { echo "the sign-in app link was not added"; exit 1; }
+          # Sign in without retyping (web/native/android/AmbaroCredentials.java): Android's "Save password?" and
+          # "Continue as …" sheets, and the last username kept where Android's backup restores it.
+          J=android/app/src/main/java/com/royalclubgames/app
+          cp native/android/AmbaroCredentials.java "$J/"
+          printf '%s\n' 'package com.royalclubgames.app;' '' 'import android.os.Bundle;' 'import com.getcapacitor.BridgeActivity;' '' \
+            'public class MainActivity extends BridgeActivity {' '    @Override' '    public void onCreate(Bundle savedInstanceState) {' \
+            '        registerPlugin(AmbaroCredentials.class);' '        super.onCreate(savedInstanceState);' '    }' '}' > "$J/MainActivity.java"
+          printf '%s\n' '' 'dependencies {' '    implementation "androidx.credentials:credentials:1.3.0"' \
+            '    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"' '}' >> android/app/build.gradle
+          grep -n "registerPlugin" "$J/MainActivity.java" && grep -n "androidx.credentials" android/app/build.gradle
+          grep -n 'allowBackup="true"' android/app/src/main/AndroidManifest.xml || echo "note: allowBackup is not on, the last username won't survive a reinstall"
           if [ "$HAS_FIREBASE" = "true" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
             # Crashlytics Gradle plugin (the Google Services plugin is already in Capacitor's project and is applied

@@ -221,6 +221,9 @@ window.rcPractice = function (game, result, info) {
   window.rcNavigate = function (url) {
     var u = null;
     try { u = new URL(url, location.href); } catch (e) { /* old WebView */ }
+    /* The app's built-in file server can't open a folder (words/daily/): it would show Home there instead. Every link
+       to a folder opens that folder's page. */
+    if (u && u.origin === location.origin && u.pathname !== '/' && /\/$/.test(u.pathname)) { u.pathname += 'index.html'; url = u.href; }
     if (u && u.origin === location.origin) {
       if (inLayer) {                                   // inside the layer: Home closes the layer; other pages open in it
         if (isHome(u.pathname)) { window.parent.rcLayer.close(u.search); return; }

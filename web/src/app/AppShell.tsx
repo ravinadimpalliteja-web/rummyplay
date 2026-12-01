@@ -3,9 +3,11 @@ import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
 import { openPage, pageHref } from "../lib/native";
 import { chatterMode, setChatterMode } from "../lib/characters";
+import AccountSection, { AxSheet, SaveProgressCard } from "./AccountSection";
 import { motionReduced, setMotionReduced } from "../lib/motion";
 import { SAVE_KEYS, chessInProgress, hasSavedGame, sudokuInProgress } from "../lib/localSave";
-import { useAccount } from "../auth/account";
+import { openAuth, useAccount } from "../auth/account";
+import { supabase } from "../lib/supabase";
 import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "../home/GameArt";
 import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
 import * as R from "../economy/rules";
@@ -123,7 +125,7 @@ const NAV: { id: AppTab | "play"; label: string; icon: IconName }[] = [
   { id: "rewards", label: "Rewards", icon: "gift" }, { id: "profile", label: "Profile", icon: "user" },
 ];
 
-export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShellProps) {
+export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) {
   const w = useWallet();
   const bg = useBg();
   const shown = w.owned.includes(bg) ? bg : BGS[0].id;            // a colour this account hasn't unlocked falls back to Emerald
@@ -133,6 +135,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
   const [earned, setEarned] = useState<Earned | null>(null);
   const [friendGame, setFriendGame] = useState<RoomGame | null>(null);
   const [picking, setPicking] = useState(false);
+  const [acct, setAcct] = useState(false);
   const [welcome, setWelcome] = useState(() => {
     try {
       if (window.localStorage.getItem(ONBOARD_KEY)) return false;
@@ -178,13 +181,13 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
     <Toast />
     <BuyFromGame />
     <div className="rx-top">
-      <Hud onTab={onTab} onAvatar={() => setPicking(true)} />
+      <Hud onTab={onTab} onAvatar={() => setAcct(true)} />
     </div>
     <main className="rx-main">
       {tab === "home" && <HomeStage games={games.map(g => g.id)} game={game} onPick={pickGame} onOpen={onOpen} onTab={onTab} onFriends={g => { setFriendGame(g); onTab("friends"); }} />}
       {tab === "friends" && <FriendsTab onOpen={onOpen} onJoin={onJoin} initial={friendGame} />}
       {tab === "rewards" && <RewardsTab />}
-      {tab === "profile" && <ProfileTab profile={profile} onTab={onTab} onAvatar={() => setPicking(true)} />}
+      {tab === "profile" && <ProfileTab onTab={onTab} onAvatar={() => setPicking(true)} />}
       {tab === "leaderboard" && <Leaderboard onBack={() => onTab("home")} />}
       {tab === "settings" && <SettingsTab />}
     </main>
@@ -202,6 +205,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
       window.setTimeout(() => window.dispatchEvent(new CustomEvent("rc:coins-release")), Math.max(0, ms - 350));
     }} />}
     {picking && <AvatarPicker onClose={() => setPicking(false)} />}
+    {acct && <AccountMenu onClose={() => setAcct(false)} onAvatar={() => { setAcct(false); setPicking(true); }} onProfile={() => { setAcct(false); onTab("profile"); }} />}
     {welcome && ready && <Welcome onDone={play => {
       setWelcome(false);
       try { window.localStorage.setItem(ONBOARD_KEY, "1"); } catch { /* storage off */ }
@@ -222,9 +226,12 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
   const w = useWallet();
   const daily = R.dailyStatus(w, Date.now());
   const next = () => setStep(s => s + 1);
+  const { session, guest } = useAccount();
+  const signedIn = !!session && !guest;
+  const steps = signedIn ? 3 : 4;
   return <div className="rx-scrim rx-welcome" role="presentation">
     <div className="rx-wl-card" role="dialog" aria-modal="true" aria-labelledby="rx-wl-t">
-      <div className="rx-wl-dots" aria-hidden="true">{[0, 1, 2].map(i => <span key={i} className={i === step ? "on" : ""} />)}</div>
+      <div className="rx-wl-dots" aria-hidden="true">{Array.from({ length: steps }, (_, i) => i).map(i => <span key={i} className={i === step ? "on" : ""} />)}</div>
       {step === 0 && <>
         <img className="rx-wl-logo" src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} />
         <h2 id="rx-wl-t">Welcome to Ambaro</h2>
@@ -251,11 +258,49 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
         <p>{gift ? "Come back tomorrow for the next gift. Now let's play a quick game of Ludo against the computer." : "A gift is waiting for you every day. Collect today's one now."}</p>
         {!gift && !daily.done
           ? <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { const c = claimDaily(); setGift(c || 1); buzz(20); }}>COLLECT {fmtCoins(daily.coins)}</button>
-          : <button type="button" className="rx-btn rx-green rx-wide" onClick={() => onDone(true)}><Icon name="play" size={20} />PLAY LUDO</button>}
+          : signedIn ? <button type="button" className="rx-btn rx-green rx-wide" onClick={() => onDone(true)}><Icon name="play" size={20} />PLAY LUDO</button>
+            : <button type="button" className="rx-btn rx-saffron rx-wide" onClick={next}>NEXT</button>}
       </>}
-      <button type="button" className="rx-wl-skip" onClick={() => onDone(false)}>{step === 2 && (gift || daily.done) ? "Not now" : "Skip"}</button>
+      {step === 3 && <>
+        <img className="rx-wl-logo" src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} />
+        <h2 id="rx-wl-t">Save your progress</h2>
+        <p>Create a free account to keep your coins, levels and wins safe on any phone, and play with friends in rooms.</p>
+        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { onDone(false); openAuth("signup"); }}>CREATE ACCOUNT</button>
+        <button type="button" className="ax-ghost" onClick={() => { onDone(false); openAuth("signin"); }}>I have an account · Sign in</button>
+        <button type="button" className="ax-link" onClick={() => onDone(true)}>Play as guest</button>
+      </>}
+      {step < 3 && <button type="button" className="rx-wl-skip" onClick={() => (signedIn ? onDone(false) : setStep(3))}>{step === 2 && (gift || daily.done) ? "Not now" : "Skip"}</button>}
     </div>
   </div>;
+}
+
+/* The avatar at the top left of Home: guests get Create account and Sign in, signed-in players their account at a
+   glance with My profile and Sign out. */
+function AccountMenu({ onClose, onAvatar, onProfile }: { onClose: () => void; onAvatar: () => void; onProfile: () => void }) {
+  const { username, session, guest } = useAccount();
+  const av = useMyAvatar();
+  const w = useWallet();
+  const lv = R.levelOf(w.xp);
+  const signedIn = !!session && !guest;
+  const [out, setOut] = useState(false);
+  return <AxSheet title={signedIn ? "Your account" : "Guest"} onClose={onClose}>
+    <div className="ax-who"><Avatar id={av} size={52} name={username ?? "Guest"} />
+      <span><strong>{signedIn ? username ?? "Player" : "Playing as a guest"}</strong><small>{signedIn ? `Level ${lv.level} · ${joined(session.user.created_at)}Saved ✓` : "Your progress is only on this phone"}</small></span></div>
+    {signedIn ? <>
+      <section className="rx-card-box rx-list ax-list">
+        <button type="button" className="rx-row rx-link" onClick={onProfile}><Icon name="user" size={20} /><span className="rx-row-text"><strong>My profile</strong></span><Icon name="chevron" size={18} /></button>
+        <button type="button" className="rx-row rx-link" onClick={onAvatar}><Icon name="star" size={20} /><span className="rx-row-text"><strong>Change avatar</strong></span><Icon name="chevron" size={18} /></button>
+        <button type="button" className="rx-row rx-link" onClick={() => setOut(true)}><Icon name="lock" size={20} /><span className="rx-row-text"><strong>Sign out</strong></span><Icon name="chevron" size={18} /></button>
+      </section>
+      {out && <div className="ax-confirm"><p>Sign out? Your progress stays safe in your account.</p>
+        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { const c = supabase; if (c) void c.auth.signOut(); onClose(); }}>SIGN OUT</button>
+        <button type="button" className="ax-ghost" onClick={() => setOut(false)}>Cancel</button></div>}
+    </> : <>
+      <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { onClose(); openAuth("signup"); }}>CREATE ACCOUNT</button>
+      <button type="button" className="ax-ghost" onClick={() => { onClose(); openAuth("signin"); }}>Sign in</button>
+      <button type="button" className="ax-link" onClick={onAvatar}>Change avatar</button>
+    </>}
+  </AxSheet>;
 }
 
 function BadgesDot() {
@@ -279,8 +324,8 @@ function Hud({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => 
   const lv = R.levelOf(w.xp);
   const name = username ?? (session && !guest ? "Player" : "Guest");
   return <header className="rx-hud">
-    <button type="button" className="rx-me" onClick={onAvatar} aria-label={`${name}, level ${lv.level}. Change your avatar`}>
-      <span className="rx-avatar"><Avatar id={av} size={44} name={name} /><b>{lv.level}</b></span>
+    <button type="button" className="rx-me" onClick={onAvatar} aria-label={`${name}, level ${lv.level}. ${session && !guest ? "Your account" : "Sign in or create an account"}`}>
+      <span className="rx-avatar"><Avatar id={av} size={44} name={name} /><b>{lv.level}</b>{!(session && !guest) && <i className="ax-tag">Sign in</i>}</span>
     </button>
     <h1 className="rx-logo"><img src="/brand/ambaro-logo.webp" alt="Ambaro" width={960} height={326} /></h1>
     <div className="rx-hud-end">
@@ -651,16 +696,17 @@ function StatsCard() {
   </section>;
 }
 
-function ProfileTab({ profile, onTab, onAvatar }: { profile: ReactNode; onTab: (t: AppTab) => void; onAvatar: () => void }) {
+function ProfileTab({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => void }) {
   const w = useWallet();
   const lv = R.levelOf(w.xp);
   const av = useMyAvatar();
-  const { username } = useAccount();
+  const { username, session, guest } = useAccount();
+  const signedIn = !!session && !guest;
   return <div className="rx-page rx-profile">
     <h1 className="rx-title">Profile</h1>
     <button type="button" className="rx-me-card" onClick={onAvatar}>
       <Avatar id={av} size={64} name={username ?? "Guest"} />
-      <span><strong>{username ?? "Guest"}</strong><small>Tap to change your avatar</small></span>
+      <span><strong>{signedIn ? username ?? "Player" : "Guest"}</strong><small className="ax-meta">{signedIn ? `${joined(session.user.created_at)}Saved ✓` : "Progress saved on this phone only"}</small><small>Tap to change your avatar</small></span>
       <Icon name="chevron" size={18} />
     </button>
     <section className="rx-stats rx-stats-2" aria-label="Level and streak">
@@ -673,10 +719,10 @@ function ProfileTab({ profile, onTab, onAvatar }: { profile: ReactNode; onTab: (
       <button type="button" className="rx-row rx-link" onClick={() => onTab("settings")}><Icon name="gear" size={20} /><span className="rx-row-text"><strong>Settings</strong></span><Icon name="chevron" size={18} /></button>
       <button type="button" className="rx-row rx-link" onClick={() => onTab("leaderboard")}><Icon name="trophy" size={20} /><span className="rx-row-text"><strong>Leaderboard</strong></span><Icon name="chevron" size={18} /></button>
     </section>
-    <h2 className="rx-kicker">ACCOUNT</h2>
-    <div className="rx-sheet">{profile}</div>
+    <AccountSection />
   </div>;
 }
+const joined = (at?: string) => { if (!at) return ""; const d = new Date(at); return isNaN(+d) ? "" : `Joined ${d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} · `; };
 
 /* Achievements: a badge for each goal (src/economy/rules.ts ACHIEVEMENTS), the medal in colour once earned, and its
    coins collected with a tap. Ready ones first, then the closest to done; collected ones last. */

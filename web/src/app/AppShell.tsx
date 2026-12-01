@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
-import { pageHref } from "../lib/native";
+import { openPage, pageHref } from "../lib/native";
 import { motionReduced, setMotionReduced } from "../lib/motion";
 import { SAVE_KEYS, chessInProgress, hasSavedGame, sudokuInProgress } from "../lib/localSave";
 import { useAccount } from "../auth/account";
@@ -143,6 +143,13 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
 
   const ready = useWalletReady();
   useEffect(() => { if (!ready) return; refreshDay(); const e = collectGames(); if (e.games) setEarned(e); }, [ready]);
+  /* a game in the game layer just closed: count the games played there, as when Home opens */
+  useEffect(() => {
+    if (!ready) return;
+    const back = () => { refreshDay(); const e = collectGames(); if (e.games) setEarned(e); };
+    window.addEventListener("rc:layer-closed", back);
+    return () => window.removeEventListener("rc:layer-closed", back);
+  }, [ready]);
 
   return <div className={`rx${isCream(shown) ? " rx-light" : ""}`} style={shellVars(shown) as CSSProperties}>
     <GameArtDefs />
@@ -639,13 +646,13 @@ function FriendsTab({ onOpen, onJoin, initial }: { onOpen: (id: GameId) => void;
   const [resume] = useState(findResume);
   const live = resume && resume.code ? resume : null;
 
-  const open = (g: RoomGame) => { if (g === "sudoku") window.location.href = pageHref("/sudoku/"); else onOpen(g); };
+  const open = (g: RoomGame) => { if (g === "sudoku") openPage("/sudoku/"); else onOpen(g); };
   const join = (e: FormEvent) => {
     e.preventDefault();
     const c = code.trim().toUpperCase();
     if (!/^[A-Z]{4}$/.test(c)) { setErr("Enter the 4-letter room code."); return; }
     setErr("");
-    if (game === "ekah" || game === "sudoku") { window.location.href = pageHref(`/${game}/?room=${c}`); return; }
+    if (game === "ekah" || game === "sudoku") { openPage(`/${game}/?room=${c}`); return; }
     onJoin(game, c);
   };
 

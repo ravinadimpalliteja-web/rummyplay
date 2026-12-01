@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { isListed, type GameId } from "../domain/game";
 import "./home.css";
-import { pageHref } from "../lib/native";
+import { openPage, pageHref } from "../lib/native";
 import { SAVE_KEYS, chessInProgress, hasSavedGame, sudokuInProgress } from "../lib/localSave";
 import elephantMark from "../brand/badge-logo-small.webp";
 import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "./GameArt";
@@ -95,7 +95,7 @@ export default function Home({ onOpen, onJoin, onProfile }: HomeProps) {
     const c = code.trim().toUpperCase();
     if (!/^[A-Z]{4}$/.test(c)) { setErr("Enter the 4-letter room code."); return; }
     setErr("");
-    if (joinGame === "ekah" || joinGame === "sudoku") { window.location.href = pageHref(`/${joinGame}/?room=${c}`); return; }
+    if (joinGame === "ekah" || joinGame === "sudoku") { openPage(`/${joinGame}/?room=${c}`); return; }
     onJoin(joinGame, c);
   };
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });

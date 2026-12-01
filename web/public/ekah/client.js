@@ -1213,7 +1213,7 @@
   $('copyLink').addEventListener('click', () => { const t = inviteText(); copyText(t).then((ok) => toast(ok ? 'Invite copied' : t)); });
   $('shareWa').addEventListener('click', () => {
     const url = 'https://wa.me/?text=' + encodeURIComponent(inviteText());
-    if (isApp) { location.href = url; return; }
+    if (isApp) { (window.rcInLayer ? window.top : window).location.href = url; return; }
     const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
   });
 

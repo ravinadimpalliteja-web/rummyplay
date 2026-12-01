@@ -111,7 +111,7 @@
     pop.addEventListener('click', (e) => {
       const b = e.target.closest('button'); const i = getInfo(); if (!b || !i) return;
       if (b.dataset.a === 'copy') { try { navigator.clipboard.writeText(text(i)).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }, () => {}); } catch (x) { /* no clipboard */ } }
-      else { const url = 'https://wa.me/?text=' + encodeURIComponent(text(i)); const app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (app) location.href = url; else { const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; } }
+      else { const url = 'https://wa.me/?text=' + encodeURIComponent(text(i)); const app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); if (app) (window.rcInLayer ? window.top : window).location.href = url; else { const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; } }
     });
     document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !wrap.contains(e.target)) pop.hidden = true; });
     paint();

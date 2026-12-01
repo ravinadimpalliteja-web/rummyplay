@@ -1,4 +1,4 @@
-/* Sign in without retyping. In the Android app (from the APK that has web/native/android/AmbaroCredentials.java):
+/* Sign in without retyping. In the Android app (from the APK that has web/native-plugins/AmbaroCredentials.java):
    Android's own "Save password?" and "Continue as …" sheets, and the last username kept where Android's backup
    restores it after a reinstall. Older apps and the website: the last username in this browser only, the rest is
    skipped quietly. */

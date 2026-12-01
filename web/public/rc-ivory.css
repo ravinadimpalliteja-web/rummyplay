@@ -1,0 +1,121 @@
+/* Royal Ivory, the special theme (Settings › Look). Loaded by app-mode.js on every page when the player picks it;
+   everything here is under :root.rc-ivory, so other looks never see it.
+   The pattern everywhere, like Home today: a maroon band with the gold logo or title on top, ivory pages below, white
+   cards with a thin warm-gold edge, maroon text, and the same orange main buttons. Game art (boards, cards, pieces,
+   stickers, avatars) and the celebrations are not changed. */
+:root.rc-ivory{
+  --iv-bg:#FBF3E4; --iv-bg2:#F4E6CC; --iv-card:#FFFFFF; --iv-soft:#F6EAD3; --iv-line:rgba(176,122,30,.35);
+  --iv-ink:#3A1218; --iv-muted:rgba(74,10,20,.66); --iv-maroon:#7A1426; --iv-band:linear-gradient(180deg,#5A0612,#7A1426);
+  --iv-gold:#A8701A; --iv-gold-on-band:#FFE29A; --iv-shadow:0 3px 10px rgba(74,10,20,.08);
+}
+
+/* ---------- game lobbies (src/app/AppLobby.tsx, app-lobby.css) ---------- */
+:root.rc-ivory .al-page{--al-ivory:var(--iv-ink);--al-gold:var(--iv-gold);--al-line:var(--iv-line);
+  background:linear-gradient(180deg,var(--iv-bg) 0%,var(--iv-bg2) 100%);color:var(--iv-ink)}
+:root.rc-ivory .al-hero{background:#5A0612}
+:root.rc-ivory .al-hero-shade{background:linear-gradient(90deg,rgba(58,3,11,.55) 0%,rgba(58,3,11,.2) 52%,rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 70%,rgba(90,6,18,.85) 100%)}
+:root.rc-ivory .al-hero-title h1{color:var(--iv-gold-on-band)}
+:root.rc-ivory .al-hero-title p{color:#FFF3DC}
+:root.rc-ivory .al-round{color:var(--iv-gold-on-band);border-color:rgba(255,226,154,.55)}
+@media (max-width:599px){:root.rc-ivory .al-hero{border-radius:0 0 22px 22px;box-shadow:0 6px 16px rgba(90,6,18,.25)}}
+:root.rc-ivory .al-kicker{color:var(--iv-maroon)}
+:root.rc-ivory :is(.al-mode,.al-tile,.al-look,.al-box,.al-stats div){background:var(--iv-card);border-color:var(--iv-line);box-shadow:var(--iv-shadow);color:var(--iv-ink)}
+:root.rc-ivory :is(.al-mode.on,.al-tile.on){background:#FFF6E2;border-color:#D99A2B;box-shadow:0 0 0 2px rgba(233,196,106,.35),var(--iv-shadow)}
+:root.rc-ivory :is(.al-mode-ico,.al-tile-ico){background:var(--iv-soft);color:var(--iv-maroon)}
+:root.rc-ivory :is(.al-mode.on .al-mode-ico,.al-tile.on .al-tile-ico){background:#F28C28;color:#2A1605}
+:root.rc-ivory .al-look-th{background:var(--iv-soft)}
+:root.rc-ivory .al-look small,:root.rc-ivory .al-stats b{color:var(--iv-maroon)}
+:root.rc-ivory .al-stats small,:root.rc-ivory .al-note,:root.rc-ivory .al-or,:root.rc-ivory .al-page .rs-note{color:var(--iv-muted)}
+:root.rc-ivory :is(.al-seg,.al-pass .rs-chips){background:var(--iv-soft)}
+:root.rc-ivory :is(.al-seg button,.al-pass .rs-chips button){color:var(--iv-ink)}
+:root.rc-ivory .al-check{border-color:rgba(74,10,20,.3);color:#fff}
+:root.rc-ivory .al-join input{background:var(--iv-card);color:var(--iv-ink);border-color:var(--iv-line)}
+:root.rc-ivory .al-join input::placeholder{color:rgba(74,10,20,.4)}
+:root.rc-ivory .al-friends .rs-account{color:var(--iv-muted)}
+:root.rc-ivory .al-friends .rs-account b,:root.rc-ivory .al-friends .text-button{color:var(--iv-maroon)}
+:root.rc-ivory :is(.al-extra .rs-panel,.al-after .rs-panel,.al-after .ld-style-box){background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-ink);box-shadow:var(--iv-shadow)}
+:root.rc-ivory .al-page .rs-panel h2{color:var(--iv-maroon)}
+:root.rc-ivory .al-pass .ld-names label{background:var(--iv-card);color:var(--iv-maroon)}
+:root.rc-ivory .al-pass .ld-names input{background:var(--iv-soft);color:var(--iv-ink)}
+:root.rc-ivory .al-foot{background:linear-gradient(180deg,rgba(251,243,228,0),var(--iv-bg2) 45%)}
+:root.rc-ivory .al-msg{background:#FDECEA;border-color:#E2A39B;color:#8A1C12}
+/* the lobby's sheets (Look, How to play) */
+:root.rc-ivory .al-sheet-scrim{background:rgba(58,18,24,.45)}
+:root.rc-ivory .al-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));color:var(--iv-ink);border-color:#D9AC4C}
+:root.rc-ivory .al-sheet-head h2{color:var(--iv-maroon)}
+:root.rc-ivory .al-sheet .al-round{color:var(--iv-maroon);background:var(--iv-soft);border-color:var(--iv-line);box-shadow:none}
+
+/* ---------- every game's top bar (src/ui/GameBar.tsx): the maroon band with the game's name in gold ---------- */
+:root.rc-ivory .rc-bar{background:var(--iv-band);border-radius:0 0 18px 18px;box-shadow:0 6px 14px rgba(90,6,18,.22);
+  padding-top:6px;padding-bottom:8px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+:root.rc-ivory .rc-bar :is(.rc-bar-back,.rc-ibtn){background:rgba(0,0,0,.22);border-color:rgba(255,226,154,.5);color:var(--iv-gold-on-band);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+:root.rc-ivory .rc-bar .rc-bar-name strong{color:var(--iv-gold-on-band)}
+:root.rc-ivory .rc-bar .rc-bar-name small{color:#F3D6A8}
+:root.rc-ivory .rc-more-menu{background:#FFFDF8;border-color:var(--iv-line);color:var(--iv-ink)}
+
+/* ---------- the room chat bar under every table (public/rc-chat.js) ---------- */
+:root.rc-ivory .rcc-pill{background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-maroon);box-shadow:0 3px 0 rgba(74,10,20,.12)}
+
+/* ---------- Ludo (src/ludo) ---------- */
+:root.rc-app.rc-ivory .app-shell:has(.ld-screen),:root.rc-ivory .app-shell:has(.ld-screen){background:linear-gradient(180deg,var(--iv-bg),var(--iv-bg2)) fixed !important;color:var(--iv-ink)}
+:root.rc-ivory .ld-bar{margin:0 0 4px}
+:root.rc-app.rc-ivory .ld-bar :is(.rc-bar-back,.rc-ibtn){background:rgba(0,0,0,.22);border-color:rgba(255,226,154,.5);color:var(--iv-gold-on-band)}
+:root.rc-app.rc-ivory .ld-bar .rc-bar-name strong{color:var(--iv-gold-on-band)}
+:root.rc-app.rc-ivory .ld-seat{background:var(--iv-card);border-color:var(--iv-line);box-shadow:var(--iv-shadow)}
+:root.rc-app.rc-ivory .ld-seat.turn{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 14%,#fff),#fff 70%);border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 6px 16px -8px var(--c)}
+:root.rc-app.rc-ivory .ld-seat.off{background:transparent;border-color:var(--iv-line)}
+:root.rc-app.rc-ivory .ld-seat-txt strong{color:var(--iv-ink)}
+:root.rc-app.rc-ivory .ld-seat-txt small{color:var(--iv-muted)}
+:root.rc-ivory .ld-hint{color:var(--iv-muted)}
+:root.rc-ivory .ld-hint.ready{color:var(--iv-maroon)}
+/* Board · Tokens · Dice rows (the lobby's Look sheet and the in-game Settings sheet) */
+:root.rc-ivory :is(.ld-acc,.ld-set-row){background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-ivory .ld-acc.open{border-color:#D99A2B}
+:root.rc-ivory .ld-acc-h{color:var(--iv-ink)}
+:root.rc-ivory :is(.ld-acc-t small,.ld-acc-h em){color:var(--iv-gold)}
+:root.rc-ivory .ld-acc-note{color:var(--iv-muted)}
+:root.rc-ivory .ld-opts button{background:var(--iv-soft);border-color:transparent;color:var(--iv-ink)}
+:root.rc-ivory .ld-opts button.on{background:#FFF6E2;border-color:#D99A2B}
+:root.rc-ivory :is(.ld-opts small,.ld-opts button.locked small){color:var(--iv-muted)}
+:root.rc-ivory .ld-seg{background:var(--iv-soft)}
+:root.rc-ivory .ld-seg button{color:var(--iv-ink)}
+:root.rc-ivory .ld-screen .ld-sheet.ld-setsheet,:root.rc-ivory .ld-sheet.ld-setsheet,:root.rc-ivory .ld-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));border-color:#D9AC4C;color:var(--iv-ink)}
+:root.rc-ivory :is(.ld-set-title,.ld-style-title){color:var(--iv-maroon)}
+:root.rc-ivory .ld-set-ghost{border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-ivory .ld-buy{background:#FFF6E2;border-color:#D99A2B;color:var(--iv-ink)}
+:root.rc-ivory .ld-buy small{color:var(--iv-muted)}
+:root.rc-ivory .ld-buy-cancel{border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-ivory .ld-backdrop{background:rgba(58,18,24,.4)}
+:root.rc-app.rc-ivory .ld-screen .ld-hint{color:var(--iv-muted)}
+:root.rc-app.rc-ivory .ld-screen .ld-hint.ready{color:var(--iv-maroon)}
+:root.rc-app.rc-ivory .ld-screen .ld-msg{color:var(--iv-muted)}
+
+/* ---------- Snakes & Ladders (src/snakes): white cards on the light Champagne table, maroon text ---------- */
+:root.rc-app.rc-ivory .sl-screen{--sl-ink:var(--iv-ink);--sl-muted:var(--iv-muted);--sl-line:var(--iv-line);--sl-gold:var(--iv-gold);--sl-gold2:#D9AC4C;color:var(--iv-ink)}
+:root.rc-app.rc-ivory .sl-screen .sl-players li{background:var(--iv-card);border-color:var(--iv-line);box-shadow:var(--iv-shadow);color:var(--iv-ink)}
+:root.rc-app.rc-ivory .sl-screen .sl-players li.turn{background:linear-gradient(90deg,#FFF1CF,#fff 70%);border-color:#D99A2B;box-shadow:0 0 0 2px rgba(233,196,106,.35),var(--iv-shadow)}
+:root.rc-app.rc-ivory .sl-screen :is(.sl-name,.sl-players li.turn .sl-name){color:var(--iv-ink)}
+:root.rc-app.rc-ivory .sl-screen .sl-sq{color:var(--iv-muted)}
+:root.rc-app.rc-ivory .sl-screen .sl-last{background:var(--iv-card);border-color:var(--iv-line);box-shadow:var(--iv-shadow)}
+:root.rc-app.rc-ivory .sl-screen .sl-msg{color:var(--iv-ink)}
+:root.rc-app.rc-ivory .sl-screen .sl-act{background:none;color:var(--iv-maroon) !important}
+:root.rc-app.rc-ivory .sl-screen .sl-act svg{background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-maroon);box-shadow:0 3px 8px rgba(74,10,20,.1)}
+:root.rc-app.rc-ivory .sl-screen :is(.sl-roll-hint,.sl-small){color:var(--iv-muted)}
+:root.rc-app.rc-ivory .sl-screen .sl-roll-hint.ready{color:var(--iv-maroon)}
+/* Settings and Rules sheets */
+:root.rc-ivory .sl-backdrop{background:rgba(58,18,24,.4)}
+:root.rc-ivory .sl-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));border-color:#D9AC4C;color:var(--iv-ink)}
+:root.rc-ivory .sl-sheet>b{color:var(--iv-maroon)}
+:root.rc-ivory .sl-sheet :is(.sl-row,.sl-acc){background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-ivory .sl-sheet .sl-acc.open{border-color:#D99A2B}
+:root.rc-ivory .sl-sheet .sl-acc-h{color:var(--iv-ink)}
+:root.rc-ivory .sl-sheet :is(.sl-acc-h small,.sl-acc-h em,.sl-sub){color:var(--iv-gold)}
+:root.rc-ivory .sl-sheet :is(.sl-seg){background:var(--iv-soft)}
+:root.rc-ivory .sl-sheet .sl-seg button{color:var(--iv-ink)}
+:root.rc-ivory .sl-sheet .sl-opts button{background:var(--iv-soft);color:var(--iv-ink);border-color:transparent}
+:root.rc-ivory .sl-sheet .sl-opts button.on{background:#FFF6E2;border-color:#D99A2B}
+:root.rc-ivory .sl-sheet :is(.sl-hint,.sl-opts small){color:var(--iv-muted)}
+:root.rc-ivory .sl-sheet .ghost-button{color:var(--iv-maroon);border-color:var(--iv-line)}
+/* Snakes' Chat and Stickers buttons (the chat bar's pills, drawn as icon buttons beside your card) */
+:root.rc-ivory .sl-right>.rcc-pill{background:none;border:0;box-shadow:none;color:var(--iv-maroon) !important}
+:root.rc-ivory .sl-right>.rcc-pill>:is(svg,img){background:var(--iv-card);border-color:var(--iv-line);box-shadow:0 3px 8px rgba(74,10,20,.12);color:var(--iv-maroon)}

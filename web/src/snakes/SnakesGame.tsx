@@ -167,7 +167,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   useEffect(() => { if (modelLocked(model)) looks?.keep(`snakes-${model}`); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [theme, setTheme] = useState<ThemeId>(() => readKey(THEME_KEY, THEME_IDS, "ivory"));
   const look = useMemo<Look>(() => ({ model, theme }), [model, theme]);
-  const [tableColour, setTableColour] = useState<TableId>(() => readKey(TABLE_KEY, TABLES.map(t => t.id), "malachite"));
+  const [tableColour, setTableColour] = useState<TableId>(() => readKey(TABLE_KEY, TABLES.map(t => t.id), document.documentElement.classList.contains("rc-ivory") ? "champagne" : "malachite"));   // Royal Ivory: the light table unless one was picked
   const [dice, setDice] = useState<DiceId>(() => readKey(DICE_KEY, DICE.map(d => d.id), "ivory"));
   const [panel, setPanel] = useState<"none" | "settings" | "rules">("none");
   const [openSet, setOpenSet] = useState<"board" | "table" | "dice" | null>(null);   // which settings line is open

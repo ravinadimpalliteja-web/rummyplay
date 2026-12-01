@@ -35,6 +35,24 @@
   try { big = window.localStorage.getItem('rc-text') === 'large'; } catch (e) { /* storage off */ }
   if (big) document.documentElement.classList.add('rc-big-text');
 })();
+/* Royal Ivory, the special theme (Settings › Look, id "bg-cream"): every page gets html.rc-ivory and /rc-ivory.css,
+   which turn the app, lobbies, rooms and every game's frame ivory with a maroon top band. The app's theme.ts sends
+   "rc:theme" when the player changes it; game pages in the layer follow at once through "storage" too. */
+(function () {
+  var apply = function () {
+    var on = false;
+    try { on = window.localStorage.getItem('rc-app-bg') === 'bg-cream'; } catch (e) { /* storage off */ }
+    var root = document.documentElement;
+    root.classList.toggle('rc-ivory', on);
+    if (on && !document.getElementById('rc-ivory-css')) {
+      var l = document.createElement('link'); l.id = 'rc-ivory-css'; l.rel = 'stylesheet'; l.href = '/rc-ivory.css';
+      (document.head || root).appendChild(l);
+    }
+  };
+  apply();
+  window.addEventListener('rc:theme', apply);
+  window.addEventListener('storage', function (e) { if (!e.key || e.key === 'rc-app-bg') apply(); });
+})();
 window.rcReport = function (game, result, info) {
   try {
     var k = 'rc-game-events', list = JSON.parse(window.localStorage.getItem(k) || '[]');

@@ -842,3 +842,8 @@ html.rc-app .ld-screen .ld-status.ready{color:#FFE08A}
 .ld-setsheet .ld-bought{margin:0}
 .ld-setsheet .ld-buy,.al-sheet .ld-buy{margin:0}
 .ld-setsheet .gold-button{background:linear-gradient(180deg,#ffe29a,#e9c46a);color:#2a1605;border:0}
+
+/* the lobby's Look sheet shows only the item tapped: its choices, without the row to open and close it */
+.ld-set-only .ld-acc{border:0;background:none;box-shadow:none}
+.ld-set-only .ld-acc-h{display:none}
+.ld-set-only .ld-acc-in{padding:0}

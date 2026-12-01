@@ -10,7 +10,7 @@ export interface Bg { id: string; name: string; dark: string; mid: string; light
 export const BGS: Bg[] = [
   { id: "bg-emerald", name: "Royal Emerald", dark: "#072A20", mid: "#0B3B2D", light: "#1B6B50", bar: "#0E3F31" },
   { id: "bg-ruby", name: "Royal Maroon", dark: "#2C0207", mid: "#4A0510", light: "#7A1426", bar: "#3A040C" },
-  { id: "bg-cream", name: "Festive Cream", dark: "#3E030B", mid: "#5A0612", light: "#8A1E30", bar: "#4A0510", cream: true },
+  { id: "bg-cream", name: "Royal Ivory", dark: "#3E030B", mid: "#5A0612", light: "#8A1E30", bar: "#4A0510", cream: true },
   { id: "bg-indigo", name: "Midnight Indigo", dark: "#0B1030", mid: "#18205A", light: "#2C3A8C", bar: "#121A48" },
   { id: "bg-purple", name: "Royal Purple", dark: "#1C0A2E", mid: "#33124F", light: "#5A2A86", bar: "#2A0F42" },
   { id: "bg-peacock", name: "Peacock Teal", dark: "#04222A", mid: "#0A3F4C", light: "#157A8C", bar: "#08323D" },
@@ -24,6 +24,7 @@ export function setBg(id: string) {
   current = id;
   try { window.localStorage.setItem(KEY, id); } catch { /* storage off */ }
   paintRoot(id);
+  try { window.dispatchEvent(new Event("rc:theme")); } catch { /* old browser */ }   // app-mode.js: Royal Ivory everywhere
   subs.forEach(f => f());
 }
 export const isCream = (id: string) => !!BGS.find(b => b.id === id)?.cream;

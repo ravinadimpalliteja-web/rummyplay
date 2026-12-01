@@ -112,11 +112,11 @@
     btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg><span class="rcc-badge" hidden></span>';
     let sbtn = null;
     if (o.dock) {                                   // wide Chat and Stickers buttons at the bottom of the table
-      btn.className = 'rcc-pill';
+      btn.className = 'rcc-pill rcc-chat';
       btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>Chat<span class="rcc-badge" hidden></span>';
       btn.setAttribute('aria-label', o.local ? 'Chat' : 'Room chat');
       sbtn = document.createElement('button');
-      sbtn.type = 'button'; sbtn.className = 'rcc-pill'; sbtn.setAttribute('aria-label', 'Stickers');
+      sbtn.type = 'button'; sbtn.className = 'rcc-pill rcc-stk'; sbtn.setAttribute('aria-label', 'Stickers');
       sbtn.innerHTML = '<img src="' + src('thumbsup') + '" alt="" width="26" height="26" style="display:block">Stickers';
       o.dock.appendChild(btn); o.dock.appendChild(sbtn);
       sbtn.addEventListener('click', () => showStickers());

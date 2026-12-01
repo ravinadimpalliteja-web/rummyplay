@@ -492,3 +492,25 @@
 .sl-buy-yes{background:linear-gradient(180deg,#FFB766,#F28C28);color:#2A1605;box-shadow:0 3px 0 #B85D0B}
 .sl-buy-no{background:rgba(0,0,0,.3);color:#FFF8EA;border:1.5px solid rgba(233,196,106,.4) !important}
 .sl-coinamt{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+
+/* Round 35: Chat and Stickers either side of your card (from the shared chat widget), in the places the Rules and
+   Chat buttons had */
+.sl-right>.rcc-chat{grid-area:rules}.sl-right>.rcc-stk{grid-area:chat}
+.sl-right>.rcc-pill{flex:none;flex-direction:column;width:60px;height:auto;min-height:56px;gap:3px;padding:6px 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--sl-gold) !important;font-size:12px}
+.sl-right>.rcc-pill:active{transform:none}
+.sl-right>.rcc-pill>svg,.sl-right>.rcc-pill>img{width:40px !important;height:40px !important;padding:8px;border:1.5px solid var(--sl-gold2);border-radius:12px;background:linear-gradient(180deg,#0f4a34,#06281b);box-shadow:0 4px 10px rgba(0,0,0,.4);box-sizing:border-box;object-fit:contain}
+.sl-right>.rcc-pill>img{padding:5px}
+.sl-right>.rcc-pill:active>svg,.sl-right>.rcc-pill:active>img{transform:translateY(2px)}
+.sl-right>.rcc-pill .rcc-badge{top:0;right:2px}
+@media (orientation:landscape) and (min-height:521px){.sl-right>.rcc-pill{width:100%}}
+@media (min-width:700px) and (min-height:700px){.sl-right>.rcc-pill{width:100px;font-size:15px}.sl-right>.rcc-pill>svg,.sl-right>.rcc-pill>img{width:60px !important;height:60px !important;padding:14px}}
+.sl-head .rs-chip-wrap,.sl-head .rc-chip{align-self:flex-start}
+/* the other players' cards: the name on its own line across the card (long names fit), avatar, square and die below */
+@media (orientation:portrait){
+  .sl-left .sl-players:not(.opp-3) li{grid-template-rows:auto auto;row-gap:2px}
+  .sl-left .sl-players:not(.opp-3) li>.sl-info{display:contents}
+  .sl-left .sl-players:not(.opp-3) .sl-name{grid-column:1/-1;grid-row:1;padding-left:2px}
+  .sl-left .sl-players:not(.opp-3) li>.sl-avatar{grid-column:1;grid-row:2}
+  .sl-left .sl-players:not(.opp-3) .sl-sq{grid-column:2;grid-row:2}
+  .sl-left .sl-players:not(.opp-3) .sl-pdie{grid-column:3;grid-row:2}
+}

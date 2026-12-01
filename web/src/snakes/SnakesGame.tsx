@@ -14,9 +14,9 @@ import { unlockLook, useWallet } from "../economy/wallet";
 import { Coin } from "../ui/Coin";
 import { SHOP } from "../economy/rules";
 import "../app/app-lobby.css";
-import { GameBar, IconButton, TurnTimer } from "../ui/GameBar";
+import { GameBar, IconButton, MoreMenu, TurnTimer } from "../ui/GameBar";
 import { isNativeApp } from "../lib/native";
-import { ClubBar, PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
+import { ClubBar, PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { Avatar, useMyAvatar } from "../app/avatar";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
@@ -128,7 +128,6 @@ function describe(l: LastRoll, t: Table): string {
   }
 }
 
-const ChatIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>;
 const InfoIcon = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>;
 const GearIcon = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.4 2.8-.7.7 2.8 2.4 1.6-1.2 2.6 1.2 2.6-2.4 1.6-.7 2.8-2.8-.7L12 21.2l-1.6-2.4-2.8.7-.7-2.8-2.4-1.6L5.7 12 4.5 9.4l2.4-1.6.7-2.8 2.8.7z"/></svg>;
 const Crown = () => <svg className="sl-crown" viewBox="0 0 64 34" aria-hidden="true"><defs><linearGradient id="slcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff2b8"/><stop offset=".5" stopColor="#e2b44e"/><stop offset="1" stopColor="#8f6216"/></linearGradient></defs><path d="M6 28 3 8l14 10L32 2l15 16L61 8l-3 20z" fill="url(#slcg)" stroke="#5a3a08" strokeWidth="1.4" strokeLinejoin="round"/><rect x="6" y="27" width="52" height="5" rx="2" fill="url(#slcg)" stroke="#5a3a08" strokeWidth="1.2"/><circle cx="32" cy="2.8" r="2.6" fill="#ffe9a8"/><circle cx="3" cy="8" r="2.2" fill="#ffe9a8"/><circle cx="61" cy="8" r="2.2" fill="#ffe9a8"/><circle cx="32" cy="20" r="3" fill="#d23b45"/><circle cx="19" cy="22" r="2.2" fill="#2f9e6a"/><circle cx="45" cy="22" r="2.2" fill="#2f9e6a"/></svg>;
@@ -170,7 +169,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const look = useMemo<Look>(() => ({ model, theme }), [model, theme]);
   const [tableColour, setTableColour] = useState<TableId>(() => readKey(TABLE_KEY, TABLES.map(t => t.id), "malachite"));
   const [dice, setDice] = useState<DiceId>(() => readKey(DICE_KEY, DICE.map(d => d.id), "ivory"));
-  const [panel, setPanel] = useState<"none" | "settings" | "rules" | "chat">("none");
+  const [panel, setPanel] = useState<"none" | "settings" | "rules">("none");
   const [openSet, setOpenSet] = useState<"board" | "table" | "dice" | null>(null);   // which settings line is open
   const [view3d, setView3d] = useState<"3d" | "flat">(() => readKey(VIEW_KEY, ["3d", "flat"], "flat")   /* the flat 2D board is the default: smoothest on every phone */);
   const [geo, setGeo] = useState<View | null>(null);
@@ -183,7 +182,6 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const [bubbles, setBubbles] = useState<Record<number, { text: string; id: number; sticker?: string }>>({});
   const [banner, setBanner] = useState<{ text: string; big: boolean } | null>(null);
   const [msg, setMsg] = useState(""), [, setTick] = useState(0);
-  const [chatGap, setChatGap] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   /** Each player's own die, next to their name (as in Ludo): yours is the roll button on your turn. */
@@ -203,9 +201,6 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const spotOf = (n: number) => (glMode.current ? spot3D(n) : spot(n));
   const bubbleId = useRef(0);
   const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
-  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you,
-    // room chat: text and stickers appear at the sender's player card (text 4 s, stickers 3 s)
-    m => { if (typeof m.seat !== "number") return false; showBubble(m.seat, m.text ?? "", m.sticker, m.sticker ? 3000 : 4000); return true; });
   const myAv = useMyAvatar();
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const disp = useRef<Record<number, Disp | null>>({}), dirty = useRef(true);
@@ -229,6 +224,20 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   }, [view]);
   const table = useMemo<Table | null>(() => (online && view ? fromView(view) : local ? fromLocal(local, localNames, localPieces) : null), [online, view, local, localNames, localPieces]);
   const tableRef = useRef<Table | null>(table); tableRef.current = table;
+  /* Chat (one box: phrases against the computer, emojis with 🐍 and 🪜 first, typing) and Stickers, either side of
+     your card. In a room they go to the room; against the computer they show on your card and a computer may answer.
+     Text and stickers appear at the sender's player card (text 4 s, stickers 3 s). */
+  const inRoom = !!view && view.phase !== "lobby";
+  const chatRef = useRef<{ receive: (m: { t?: unknown; [k: string]: unknown }) => void } | null>(null);
+  const chat = useRoomChat(o => {
+    if (inRoom) { clientRef.current?.send(o); return; }
+    const t = tableRef.current; if (!t) return;
+    chatRef.current?.receive({ ...(o as object), t: "say", seat: t.you, name: "You" });
+    if (Math.random() < .55) botSay(1100 + Math.random() * 900, [["e", 5], ["p", 7], ["p", 1], ["e", 0], ["p", 6], ["e", 6], ["e", 10], ["e", 11]]);
+  }, inRoom ? view?.you : tableRef.current?.you ?? 0,
+    m => { if (typeof m.seat !== "number") return false; showBubble(m.seat, m.text ?? "", m.sticker, m.sticker ? 3000 : 4000); return true; },
+    { local: !inRoom, emojis: ["🐍", "🪜"], phrases: inRoom ? undefined : CHAT_PHRASES });
+  chatRef.current = chat;
   /** The tokens as the 3D board draws them (where each one is shown right now). */
   const pieces3D = (t: Table) => {
     const turn = rollingRef.current ?? (t.phase === "playing" ? t.turn : -1);
@@ -253,16 +262,6 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     const bots = t.order.filter(s => s !== t.you); if (!bots.length) return;
     const who = bots[Math.floor(Math.random() * bots.length)], [k, i] = options[Math.floor(Math.random() * options.length)];
     window.setTimeout(() => { showBubble(who, chatText(k, i)); sfx.pop(); }, delay * pace);
-  };
-  const sendChat = (k: "p" | "e", i: number) => {
-    if (chatGap) return;
-    setPanel("none"); setChatGap(true); window.setTimeout(() => setChatGap(false), 1300);
-    if (online) send({ t: "chat", k, i });
-    else {
-      const t = tableRef.current; if (!t) return;
-      showBubble(t.you, chatText(k, i));
-      if (Math.random() < .55) botSay(1100 + Math.random() * 900, [["e", 5], ["p", 7], ["p", 1], ["e", 0], ["p", 6], ["e", 6]]);
-    }
   };
 
   /* ---------- room connection (same server as Spades; its own saved room on this device) ---------- */
@@ -894,7 +893,6 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const chooseTheme = (t: ThemeId) => { setTheme(t); keep(THEME_KEY, t); };
   const chooseTable = (t: TableId) => { setTableColour(t); keep(TABLE_KEY, t); };
   const chooseDice = (d: DiceId) => { setDice(d); keep(DICE_KEY, d); };
-  const togglePanel = (p: "settings" | "rules" | "chat") => setPanel(x => (x === p ? "none" : p));
   const chooseView = (v: "3d" | "flat") => { setView3d(v); keep(VIEW_KEY, v); if (v === "3d") setGlState(s => (s === "off" ? "idle" : s)); };
   useEffect(() => {
     if (panel === "none") return;
@@ -988,11 +986,14 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const mine = table.order.includes(table.you), others = mine ? table.order.filter(s => s !== table.you) : table.order;
   const where = online && view ? `Room ${view.code}` : "You vs Comp";
   return <section className={`sl-screen table-${tableColour} ${view3d === "flat" ? "flat" : ""}`}>
-    <GameBar game="Snakes & Ladders" where={online && view ? `Room ${view.code}` : "Vs Computer"} onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} dark className="sl-head">
-      {online && view && <span className="rs-chat-host" ref={chat.host} />}
-      {online && view && <RoomEye code={view.code} pass={view.passcode} game="Snakes & Ladders" />}
+    <GameBar game="Snakes & Ladders" chip={online && view ? <RoomChip code={view.code} pass={view.passcode} game="Snakes & Ladders" /> : <span className="rc-chip plain">VS COMPUTER</span>}
+      onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} dark className="sl-head">
       <IconButton label={sound ? "Turn sound off" : "Turn sound on"} pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></IconButton>
-      <IconButton label="Settings" expanded={panel === "settings"} onClick={() => togglePanel("settings")}><GearIcon /></IconButton>
+      <MoreMenu items={[
+        { label: "Board, dice & speed", icon: <GearIcon />, onClick: () => setPanel("settings") },
+        { label: "How to play", icon: <InfoIcon />, onClick: () => setPanel("rules") },
+        online ? { label: "Leave room", onClick: leaveRoom, danger: true } : { label: "Back to the lobby", onClick: () => setSub("lobby") },
+      ]} />
     </GameBar>
 
     <aside className="sl-left" aria-label="Players">
@@ -1027,7 +1028,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       </div>}
     </div>
 
-    <aside className="sl-right" aria-label="Your dice and actions">
+    <aside className="sl-right" aria-label="Your dice and actions" key={inRoom ? "room" : "cpu"} ref={chat.dock}>
       {mine && <ul className="sl-players sl-me">{playerCard(table.you)}</ul>}
       {myTurn && secsLeft !== null && <span className="timer-chip"><TurnTimer secs={secsLeft} onDark /></span>}
       <div className="sl-last">
@@ -1035,8 +1036,6 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         {table.last && <div className="sl-last-roll"><span className={`sl-mini d-${dice}`}><span className="sl-face"><Face v={dieValue} /></span></span><strong>{animating ? "…" : dieValue}</strong></div>}
         <p className="sl-msg" aria-live="polite">{(rolling ?? table.last?.seat) != null && <i className="sl-dot" style={{ background: COLORS[(rolling ?? table.last?.seat) as number] }} />}{msg}{table.streak > 0 && playing && !animating ? ` · Sixes this turn: ${table.streak} of 3` : ""}</p>
       </div>
-      <button className="sl-act sl-rules-btn" onClick={() => togglePanel("rules")} aria-expanded={panel === "rules"}><InfoIcon /><span>Rules</span></button>
-      <button className="sl-act sl-chat-btn" onClick={() => togglePanel("chat")} aria-expanded={panel === "chat"} aria-label="Chat"><ChatIcon /><span>Chat</span></button>
       <span className="sl-sr" aria-live="polite">{animating ? "" : `Die shows ${dieValue}`}</span>
     </aside>
 
@@ -1088,10 +1087,6 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       <b>House rules</b>
       <ul><li>Roll a <b>6</b> to enter the board on square 1.</li><li>A <b>6</b> gives you another roll.</li><li><b>Three 6s in a row</b> cancel that whole turn — your token goes back to where the turn began.</li><li>Ladders lift you up; snakes swallow you and bring you down to their tail.</li><li>Land <b>exactly</b> on 100. A roll that goes past 100 doesn't move.</li><li>The game goes on after someone finishes: <b>1st, 2nd, 3rd</b>, until one player is left.</li>{online && <li>You have 15 seconds to roll, then the game rolls for you.</li>}</ul>
       <button className="gold-button" onClick={() => setPanel("none")}>Close</button>
-    </div>}
-    {panel === "chat" && <div className="sl-sheet sl-chat" role="dialog" aria-label="Quick chat">
-      <div className="sl-chat-phrases">{CHAT_PHRASES.map((p, i) => <button key={p} disabled={chatGap} onClick={() => sendChat("p", i)}>{p}</button>)}</div>
-      <div className="sl-chat-emojis">{CHAT_EMOJIS.map((e, i) => <button key={e} disabled={chatGap} onClick={() => sendChat("e", i)} aria-label={`Send ${e}`}>{e}</button>)}</div>
     </div>}
   </section>;
 }

@@ -255,28 +255,62 @@ export function RoomEye({ code, pass, game }: { code: string; pass: string; game
   </div>;
 }
 
+/** The room chip under the game's name in the top bar ("ROOM K7QM ▾"): tap it for the room code and passcode, with
+    Copy and WhatsApp. Gold on dark, so it reads on every game's theme. Replaces the old eye button. */
+export function RoomChip({ code, pass, game }: { code: string; pass: string; game: string }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("pointerdown", off);
+    return () => window.removeEventListener("pointerdown", off);
+  }, [open]);
+  const invite = `Join my ${game} room on Ambaro. Room code ${code}, passcode ${pass}.`;
+  return <span className="rs-chip-wrap" ref={box}>
+    <button type="button" className="rc-chip rs-chip" aria-expanded={open} aria-label={`Room ${code}. ${open ? "Hide" : "Show"} the code and passcode`} onClick={() => setOpen(v => !v)}>ROOM {code} <span aria-hidden="true">▾</span></button>
+    {open && <div className="rs-eye-pop rs-chip-pop" role="dialog" aria-label="Room details">
+      <div><small>Room code</small><b>{code}</b></div>
+      <div><small>Passcode</small><b>{pass}</b></div>
+      <div className="rs-eye-btns">
+        <button type="button" onClick={() => { void copyText(invite).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }); }}>{copied ? "Copied" : "Copy"}</button>
+        <button type="button" onClick={() => shareOnWhatsApp(invite)}>WhatsApp</button>
+      </div>
+    </div>}
+  </span>;
+}
+
 /* ---------- room chat (text + Ambaro elephant stickers), the shared widget in /rc-chat.js ---------- */
 type ChatApi = { receive: (m: unknown) => void; setVisible: (v: boolean) => void; destroy: () => void };
 export type ChatMsg = { seat: number; name?: string; av?: string; text?: string; sticker?: string };
-declare global { interface Window { rcChat?: { mount: (o: { parent: HTMLElement; send: (m: object) => void; mySeat: () => number; show?: (m: ChatMsg) => boolean }) => ChatApi } } }
+type MountOpts = { parent?: HTMLElement; dock?: HTMLElement; local?: boolean; emojis?: string[]; phrases?: string[]; send: (m: object) => void; mySeat: () => number; show?: (m: ChatMsg) => boolean };
+declare global { interface Window { rcChat?: { mount: (o: MountOpts) => ChatApi } } }
+export type ChatOpts = { local?: boolean; emojis?: string[]; phrases?: string[] };
 
-/** Room chat for a React game. Put <span ref={chat.host} /> in the game bar; pass every server message to chat.receive. */
-export function useRoomChat(send: (m: object) => void, mySeat: number | undefined, show?: (m: ChatMsg) => boolean) {
+/** Chat for a React game. Put <div ref={chat.dock} /> at the bottom of the table (wide Chat + Stickers buttons), or
+    <span ref={chat.host} /> in the game bar (a chat icon); pass every server message to chat.receive. With
+    opts.local the chat works without a room (against the computer): send gets each message to show it. Give the dock
+    element a React key that changes with the options, so it mounts again with the new ones. */
+export function useRoomChat(send: (m: object) => void, mySeat: number | undefined, show?: (m: ChatMsg) => boolean, opts?: ChatOpts) {
   const api = useRef<ChatApi | null>(null);
-  const sendRef = useRef(send), seatRef = useRef(mySeat ?? -1), showRef = useRef(show);
-  sendRef.current = send; seatRef.current = mySeat ?? -1; showRef.current = show;
+  const sendRef = useRef(send), seatRef = useRef(mySeat ?? -1), showRef = useRef(show), optsRef = useRef(opts);
+  sendRef.current = send; seatRef.current = mySeat ?? -1; showRef.current = show; optsRef.current = opts;
   const pending = useRef<unknown[]>([]);
-  const host = useCallback((el: HTMLSpanElement | null) => {
+  const mount = (el: HTMLElement | null, where: "parent" | "dock") => {
     if (!el) { api.current?.destroy(); api.current = null; return; }
     if (!window.rcChat || api.current) return;
-    api.current = window.rcChat.mount({ parent: el, send: m => sendRef.current(m), mySeat: () => seatRef.current, show: m => !!showRef.current?.(m) });
+    const o = optsRef.current ?? {};
+    api.current = window.rcChat.mount({ [where]: el, local: o.local, emojis: o.emojis, phrases: o.phrases, send: m => sendRef.current(m), mySeat: () => seatRef.current, show: m => !!showRef.current?.(m) });
     for (const m of pending.current) api.current.receive(m);
     pending.current = [];
-  }, []);
-  const receive = useCallback((m: { t?: unknown }) => {
+  };
+  const host = useCallback((el: HTMLSpanElement | null) => mount(el, "parent"), []);
+  const dock = useCallback((el: HTMLDivElement | null) => mount(el, "dock"), []);
+  const receive = useCallback((m: { t?: unknown; [k: string]: unknown }) => {
     if (m.t !== "say" && m.t !== "sayLog" && m.t !== "err") return;
     if (api.current) api.current.receive(m);
     else if (m.t !== "err") pending.current = [...pending.current.filter(x => (x as { t?: unknown }).t !== "sayLog" || m.t !== "sayLog"), m].slice(-40);
   }, []);
-  return { host, receive };
+  return { host, dock, receive };
 }

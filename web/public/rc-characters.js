@@ -14,7 +14,8 @@
    ladder (they climb a ladder), snake (a snake gets them), youSnake (a snake gets you), hitYou (EKAH: they send you
    cards), hitBy (EKAH: you send them cards), ekah (EKAH: they call EKAH!), check (Chess: they give check),
    capture (Chess: they take a big piece), lostPiece (Chess: you take a big piece of theirs).
-   Only the pictures, names, lines and stickers live here: how each game's computer plays is unchanged. */
+   Only the pictures, names, lines and stickers live here: how each game's computer plays is unchanged.
+   Stickers are the names in /stickers (rc-chat.js lists all 30). */
 (function () {
   'use strict';
   if (window.rcCharacters) return;
@@ -62,6 +63,17 @@
         theirHome: [L('One more home.')], youHome: [L('Well done.')], ladder: [L('Hmm. Fortunate.')], snake: [L('Unexpected.')], youSnake: [L('Hmm.')],
         hitYou: [L('Strategy.')], hitBy: [S('think')], ekah: [L('Ekah.')], check: [L('Check.')], capture: [L('A fair trade.')], lostPiece: [S('think')] } },
   ];
+  /* the game stickers (lucky six, winner, king, good game, oops, revenge…) at the right moments, each character in
+     their own way */
+  var MORE = {
+    meera: { theirSix: 'lucky6', theyWin: 'shy', cutBy: 'oops', youWin: 'gg', nearHome: 'goodluck' },
+    tara: { theirSix: 'lucky6', theyWin: 'namaste', cutYou: 'please', youWin: 'gg' },
+    kabir: { theirSix: 'lucky6', theyWin: 'king', cutBy: 'revenge', cutYou: 'plotting', youWin: 'eyeroll', youSix: 'eyeroll' },
+    veer: { theirSix: 'lucky6', theyWin: 'winner', cutBy: 'revenge', youWin: 'gg', nearHome: 'goodluck' },
+    kapi: { theirSix: 'lucky6', theyWin: 'dance', cutBy: 'oops', cutYou: 'plotting', youSix: 'mindblown', snake: 'oops' },
+    uluka: { theyWin: 'king', youWin: 'gg', lostPiece: 'mindblown', cutBy: 'plotting' },
+  };
+  CAST.forEach(function (c) { var m = MORE[c.key] || {}; Object.keys(m).forEach(function (ev) { (c.says[ev] = c.says[ev] || []).push(S(m[ev])); }); });
   var KEY = 'rc-chatter';
   var mode = function () { var m = null; try { m = localStorage.getItem(KEY); } catch (e) { /* storage off */ } return m === 'quiet' || m === 'off' ? m : 'lively'; };
   var byName = function (n) { for (var i = 0; i < CAST.length; i++) if (CAST[i].name === n) return CAST[i]; return null; };

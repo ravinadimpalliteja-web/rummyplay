@@ -19,14 +19,17 @@
      chat.destroy()
 
    The server checks every message (length, stickers, a word filter and a rate limit, server/hub.js roomSay).
-   Stickers: /stickers/<name>.webp (the user's Ambaro elephant sheet, cut into 15). */
+   Stickers: /stickers/<name>.webp (the user's two Ambaro elephant sheets, 30 stickers, most-used order). */
 (function () {
   'use strict';
   if (window.rcChat) return;
   const STICKERS = [
-    ['laugh', 'Laughing'], ['love', 'Love'], ['thumbsup', 'Thumbs up'], ['clap', 'Clapping'], ['cool', 'Cool'],
-    ['shock', 'Shocked'], ['think', 'Thinking'], ['angry', 'Angry'], ['cry', 'Crying'], ['party', 'Party'],
-    ['wink', 'Wink'], ['sleep', 'Sleepy'], ['hug', 'Big hug'], ['namaste', 'Namaste'], ['hi', 'Hi!'],
+    ['laugh', 'Laughing'], ['love', 'Love'], ['thumbsup', 'Thumbs up'], ['clap', 'Clapping'], ['lucky6', 'Lucky six!'],
+    ['winner', 'Winner'], ['gg', 'Good game'], ['oops', 'Oops'], ['shock', 'Shocked'], ['angry', 'Angry'],
+    ['cool', 'Cool'], ['wink', 'Wink'], ['party', 'Party'], ['king', 'King of the table'], ['hurry', 'Hurry up!'],
+    ['think', 'Thinking'], ['cry', 'Crying'], ['please', 'Please'], ['plotting', 'Plotting'], ['revenge', 'Revenge is coming'],
+    ['goodluck', 'Good luck'], ['shy', 'Shy'], ['eyeroll', 'Eye roll'], ['mindblown', 'Mind blown'], ['dance', 'Dance'],
+    ['kiss', 'Kiss'], ['hug', 'Big hug'], ['sleep', 'Sleepy'], ['namaste', 'Namaste'], ['hi', 'Hi!'],
   ];
   const LABEL = Object.fromEntries(STICKERS);
   const BASE_EMOJIS = ['😂', '😮', '👏', '🎉', '🙏', '🔥', '😢', '👍', '😎', '❤️'];
@@ -84,8 +87,8 @@
       '.rcc-pill{flex:1;position:relative;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;border:1.5px solid rgba(233,196,106,.55);background:rgba(0,0,0,.3);color:#FFE29A;font:800 15px "Baloo 2",system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent}',
       '.rcc-pill:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}.rcc-pill[hidden]{display:none}.rcc-pill svg{flex:none}',
       '.rcc-pill .rcc-badge{top:-6px;right:-4px}',
-      '.rcc-stk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 14px 16px;overflow-y:auto;overscroll-behavior:contain}',
-      '.rcc-stk-grid button{aspect-ratio:1;border-radius:18px;border:1.5px solid transparent;background:rgba(0,0,0,.22);padding:6px;cursor:pointer}',
+      '.rcc-stk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 12px 16px;overflow-y:auto;overscroll-behavior:contain}',
+      '.rcc-stk-grid button{aspect-ratio:1;border-radius:14px;border:1.5px solid transparent;background:rgba(0,0,0,.22);padding:3px;cursor:pointer}',
       '.rcc-stk-grid button:active{border-color:#E9C46A;background:rgba(233,196,106,.16);transform:scale(.96)}',
       '.rcc-stk-grid img{width:100%;height:100%;object-fit:contain;display:block}',
       '.rcc-chips{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:none;flex:none}.rcc-chips::-webkit-scrollbar{display:none}',
@@ -101,6 +104,10 @@
   const USE_KEY = 'rc-stk-use';
   const useCounts = () => { try { return JSON.parse(localStorage.getItem(USE_KEY) || '{}') || {}; } catch (e) { return {}; } };
   const countUse = (k) => { try { const u = useCounts(); u[k] = (u[k] || 0) + 1; localStorage.setItem(USE_KEY, JSON.stringify(u)); } catch (e) { /* storage off */ } };
+  /* the five stickers this player sent last come first in the Stickers panel */
+  const RECENT_KEY = 'rc-stk-recent';
+  const recent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.filter((k) => LABEL[k]).slice(0, 5) : []; } catch (e) { return []; } };
+  const noteRecent = (k) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([k, ...recent().filter((x) => x !== k)].slice(0, 5))); } catch (e) { /* storage off */ } };
   const favourites = () => { const u = useCounts(); return STICKERS.map((x) => x[0]).sort((a, b) => (u[b] || 0) - (u[a] || 0)).slice(0, 5); };
 
   function mount(o) {
@@ -234,12 +241,12 @@
       });
       document.addEventListener('keydown', onKey);
     }
-    /* the Stickers panel: big stickers, three per row; one tap sends it and closes the panel */
+    /* the Stickers panel: all 30 stickers, five per row, the five sent last first; one tap sends it and closes the panel */
     function showStickers() {
       close();
       open = true;
       scrim = document.createElement('div'); scrim.className = 'rcc-scrim'; scrim.setAttribute('role', 'presentation');
-      const u = useCounts(), order = STICKERS.slice().sort((a, b) => (u[b[0]] || 0) - (u[a[0]] || 0));
+      const r = recent(), order = [...r.map((k) => [k, LABEL[k]]), ...STICKERS.filter(([k]) => !r.includes(k))];
       scrim.innerHTML = '<div class="rcc-sheet" role="dialog" aria-modal="true" aria-labelledby="rcc-st">' +
         '<div class="rcc-head"><b id="rcc-st">Stickers</b><button type="button" aria-label="Close stickers">×</button></div>' +
         '<p class="rcc-err" role="alert"></p>' +
@@ -251,7 +258,7 @@
       scrim.querySelector('.rcc-stk-grid').addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (Date.now() - lastSticker < 2000) { err.textContent = 'One sticker every 2 seconds.'; return; }
-        lastSticker = Date.now(); countUse(b.dataset.k);
+        lastSticker = Date.now(); countUse(b.dataset.k); noteRecent(b.dataset.k);
         try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* none */ }
         o.send({ t: 'say', sticker: b.dataset.k, av: av() });
         close();

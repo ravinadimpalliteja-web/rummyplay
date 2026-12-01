@@ -14,56 +14,65 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <title>Word Puzzle · Ambaro</title>
-<meta name="theme-color" content="#0B3B2D">
+<meta name="theme-color" content="#0e0b22">
 <meta name="description" content="A new word every day: guess it in 6 tries, learn its meaning, and compare with your family.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Ambaro Word Puzzle — the emerald room of the other games, gold tiles, saffron only on what you tap. */
+/* Today's Word in the Starry Night style: a night sky with a moon, a palace skyline and shooting stars; tiles glow
+   emerald (right spot) or marigold (in the word); stars show tries left and the streak. */
 :root{
-  --bg1:#0B3B2D; --bg2:#06261C;
-  --gold:#e3b54a; --gold2:#f6d77e; --goldDeep:#a67a1c;
-  --saffron:#ff9933; --saffronDeep:#e0761a;
-  --hit:#13a36e; --hitDeep:#0a6d48; --miss:#2f3d39; --missDeep:#1d2826;
-  --ink:#fdf6e3; --muted:#e6c9a3;
+  --bg1:#1b1438; --bg2:#0e0b22; --plum:#3a1f5e;
+  --gold:#ffc46b; --gold2:#ffd88a; --goldDeep:#c9852a;
+  --saffron:#ff9f3a; --saffronDeep:#e07a18;
+  --hit:#10a06a; --hitDeep:#0a6d48; --miss:#2a2444; --missDeep:#1f1a36;
+  --ink:#efe6ff; --muted:#a99cc9; --rim:rgba(255,196,107,.28); --glass:rgba(255,255,255,.05);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{font-family:Poppins,system-ui,sans-serif;color:var(--ink);
-  background:radial-gradient(120% 80% at 50% 0%,#1B6B50 0%,var(--bg1) 45%,var(--bg2) 100%);
+  background:radial-gradient(90% 55% at 50% 100%,var(--plum) 0%,var(--bg1) 45%,var(--bg2) 100%);
   display:flex;justify-content:center;overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;
-  background-image:radial-gradient(circle at 25% 25%,var(--gold) 1.5px,transparent 2px),radial-gradient(circle at 75% 75%,var(--gold) 1.5px,transparent 2px);background-size:28px 28px}
+/* the night sky: twinkling stars, shooting stars, a moon and a palace skyline (behind everything) */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:radial-gradient(1px 1px at 20% 12%,#fff9,transparent),radial-gradient(1px 1px at 70% 8%,#fff7,transparent),radial-gradient(1.5px 1.5px at 85% 22%,#ffd88aaa,transparent),radial-gradient(1px 1px at 40% 30%,#fff6,transparent),radial-gradient(1px 1px at 10% 40%,#fff5,transparent),radial-gradient(1px 1px at 58% 18%,#fff8,transparent),radial-gradient(1px 1px at 92% 44%,#fff5,transparent),radial-gradient(1px 1px at 30% 55%,#fff4,transparent),radial-gradient(1px 1px at 76% 60%,#fff4,transparent);
+  animation:twinkle 3s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.55}}
+.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.shoot{position:absolute;width:80px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff6d8);transform:rotate(-24deg);opacity:0;animation:shoot 9s linear infinite}
+@keyframes shoot{0%,86%{opacity:0;translate:0 0}89%{opacity:1}100%{opacity:0;translate:-200px 90px}}
+.moon{position:absolute;right:16px;top:-5px;width:22px;height:22px;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff6d8,#ffd88a 70%);box-shadow:0 0 30px 8px rgba(255,216,138,.22)}
+.skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:80px;opacity:.6}
 button{font-family:inherit}
-.app{width:100%;max-width:520px;height:100%;display:flex;flex-direction:column;position:relative}
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 4px}
-/* Back button and brand: the same as EKAH, Sudoku and Chess (36px, gold arrow, Royal Club badge, game name below). */
-.club-lead{display:flex;align-items:center;gap:10px;min-width:0}
-.club-back{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(243,217,138,.35);border-radius:10px;background:rgba(255,255,255,.06);color:var(--gold);text-decoration:none;font-size:18px;line-height:1}
+.app{width:100%;max-width:520px;height:100%;display:flex;flex-direction:column;position:relative;z-index:1}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.ttl{flex:1;min-width:0;line-height:1.15}
+.ttl strong{display:block;font:700 16px Cinzel,serif;letter-spacing:.1em;color:var(--gold2);white-space:nowrap}
+.ttl small{display:flex;align-items:center;gap:3px;font:500 10.5px Poppins;color:var(--muted);white-space:nowrap;overflow:hidden}
+.ttl small b{color:var(--gold2);font-weight:700}
+.menu{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(169,156,201,.18);background:var(--glass);color:var(--ink);font:600 14px Poppins;cursor:pointer;text-align:left}
+.mi .ic{width:26px;text-align:center;font-size:18px}
+.mi .sw{margin-left:auto;width:40px;height:22px;border-radius:99px;background:#3b3358;position:relative;transition:.2s}
+.mi .sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cfc4ef;transition:.2s}
+.mi[aria-checked="true"] .sw{background:var(--hit)}
+.mi[aria-checked="true"] .sw::after{left:21px;background:#fff}
+/* back button: the same as EKAH, Sudoku and Chess (36px, gold arrow) */
+.club-back{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,196,107,.35);border-radius:10px;background:rgba(255,255,255,.06);color:var(--gold);text-decoration:none;font-size:18px;line-height:1}
 .club-back:hover{border-color:var(--gold)}
 .club-back:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.brand{display:flex;align-items:center;gap:8px;min-width:0}
-.brand-mark{width:46px;height:34px;display:grid;place-items:center;flex:none}
-.brand-mark img{width:46px;height:auto;display:block}
-.brand-text{line-height:1.1;min-width:0}
-.brand-text strong{display:block;font:700 14px/1.1 Cinzel,serif;letter-spacing:.14em;color:var(--gold2);white-space:nowrap}
-.brand-text small{display:block;font-size:9px;font-weight:700;letter-spacing:.26em;color:var(--muted);white-space:nowrap;margin-top:2px}
-.tools-top{display:flex;gap:6px;flex:none}
-.iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid rgba(227,181,74,.35);flex:none;
+.iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,196,107,.35);flex:none;
   background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.15));color:var(--gold2);display:grid;place-items:center;cursor:pointer;font-size:16px;font-weight:700}
 .iconbtn:active{transform:scale(.94)}
 .sheet .iconbtn.x{position:absolute;right:12px;top:12px}
-.strip{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 12px 2px}
-.tabs{display:flex;background:rgba(0,0,0,.25);border:1px solid rgba(227,181,74,.25);border-radius:999px;padding:3px}
-.tab{border:0;background:none;color:var(--muted);font:600 12px Poppins;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
-.tab.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3b2a05}
+.strip{display:flex;align-items:center;gap:6px;padding:6px 12px 2px}
+.tabs{flex:1;display:flex;background:var(--glass);border:1px solid rgba(255,196,107,.25);border-radius:999px;padding:3px}
+.tab{flex:1;border:0;background:none;color:var(--muted);font:600 12px Poppins;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tab.on{background:linear-gradient(180deg,#ffcf7a,var(--saffron));color:#3a1a00;box-shadow:0 0 14px rgba(255,159,58,.45)}
 .chips{display:flex;gap:5px}
-/* narrow phones: the streak and coin chips go to their own line instead of running off the screen */
-.strip{flex-wrap:wrap;row-gap:6px}
-.strip .chips{margin-left:auto}
-.chip{display:flex;align-items:center;gap:4px;font:600 12px Poppins;padding:5px 9px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid rgba(227,181,74,.3)}
+.chip{flex:none;display:flex;align-items:center;gap:4px;font:600 12px Poppins;padding:5px 9px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,196,107,.3)}
 .chip b{color:var(--gold2)}
 .chip.bump{animation:pop .35s}
 /* the Ambaro coin: gold with the lotus */
@@ -71,29 +80,38 @@ button{font-family:inherit}
   display:grid;place-items:center;font:800 11px Cinzel;color:#5a3d06;box-shadow:0 2px 0 #6b4c0e}
 .coin.s{width:16px;height:16px;font-size:8px;box-shadow:none}
 /* clue bar */
-.cluebar{margin:6px 12px 0;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid rgba(227,181,74,.22);display:flex;align-items:center;gap:8px}
+.cluebar{margin:6px 12px 0;padding:7px 8px 7px 10px;border-radius:14px;background:var(--glass);border:1px solid rgba(255,196,107,.22);display:flex;align-items:center;gap:8px}
 .theme{flex:1;min-width:0}
-.theme span{display:block;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
-.theme b{font-size:14px;color:var(--gold2)}
-.hint{border:1px solid rgba(227,181,74,.45);background:rgba(227,181,74,.1);color:var(--gold2);border-radius:10px;padding:6px 8px;cursor:pointer;font:600 11px Poppins;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.theme span{display:block;font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+.theme b{display:block;font-size:13px;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{border:1px solid rgba(255,196,107,.4);background:rgba(255,196,107,.08);color:var(--gold);border-radius:10px;padding:6px 7px;cursor:pointer;font:600 11px Poppins;display:flex;align-items:center;gap:4px;white-space:nowrap}
 .hint:disabled{opacity:.4;cursor:default}
 .hint .coin{width:14px;height:14px;font-size:7px;box-shadow:none}
 .meaning{margin:6px 12px 0;padding:8px 12px;border-radius:12px;background:rgba(255,153,51,.12);border:1px dashed rgba(255,153,51,.6);font-size:12.5px;display:none;animation:up .25s}
 .meaning.show{display:block}
 .meaning b{color:var(--saffron)}
-.puzzleno{text-align:center;font-size:10.5px;color:var(--muted);letter-spacing:1px;margin:6px 0 0}
+/* tries left: six stars, one fades with each guess */
+.tries-row{position:relative;margin:8px 0 0}
+.tries{display:flex;justify-content:center;gap:9px}
+.star{width:14px;height:14px;background:radial-gradient(circle at 50% 45%,#fff6d8,var(--gold2) 55%,#ffb43a);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 4px #ffd88a);animation:starPulse 1.6s ease-in-out infinite alternate}
+.star.out{background:#3b3358;filter:none;animation:none}
+.star.go{animation:starOut .5s ease forwards}
+@keyframes starPulse{to{transform:scale(.86);opacity:.85}}
+@keyframes starOut{50%{transform:scale(1.5)}100%{transform:scale(1);background:#3b3358;filter:none}}
 /* board */
-.boardwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 12px;min-height:0}
+.boardwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 12px;min-height:0;position:relative}
 .board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;height:100%;max-height:380px}
 .row{display:grid;gap:6px}
 .tile{position:relative;perspective:600px}
 .tile .in{position:absolute;inset:0;border-radius:11px;display:grid;place-items:center;font:700 clamp(20px,6.5vw,32px) Cinzel,serif;text-transform:uppercase;
-  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.18));border:2px solid rgba(227,181,74,.22)}
+  background:rgba(255,255,255,.04);border:1.5px solid rgba(169,156,201,.25)}
 .tile.ghost .in{color:rgba(111,227,180,.45)}
-.tile.filled .in{border-color:var(--gold);color:var(--ink);animation:pop .12s}
-.tile.hit .in{background:linear-gradient(180deg,#22c487,var(--hit) 55%,var(--hitDeep));border-color:#6fe3b4;box-shadow:0 4px 0 #06402b;color:var(--ink)}
-.tile.near .in{background:linear-gradient(180deg,var(--gold2),var(--gold) 55%,var(--goldDeep));border-color:#fff0bd;color:#3b2a05;box-shadow:0 4px 0 #6b4c0e}
-.tile.miss .in{background:linear-gradient(180deg,#3d4d48,var(--miss) 60%,var(--missDeep));border-color:#4a5c56;color:#c9d6d1;box-shadow:0 4px 0 #121a18}
+.tile.filled .in{border-color:var(--gold);background:rgba(255,196,107,.08);color:#fff2d6;box-shadow:0 0 12px rgba(255,196,107,.35);animation:pop .12s}
+.tile.hit .in{background:radial-gradient(circle at 50% 35%,#5ef2b5,var(--hit) 70%);border-color:#8ff7cf;box-shadow:0 0 16px rgba(46,220,150,.55);color:#04281a}
+.tile.near .in{background:radial-gradient(circle at 50% 35%,#ffe08a,var(--saffron) 75%);border-color:#ffe7ae;color:#3a1a00;box-shadow:0 0 16px rgba(255,170,60,.6)}
+.tile.miss .in{background:var(--miss);border-color:#352d55;color:#7d73a0;box-shadow:none}
+.spark{position:absolute;left:50%;top:20%;width:4px;height:4px;border-radius:50%;background:#e9fff4;box-shadow:0 0 6px #5ef2b5;pointer-events:none;z-index:2;animation:spark 1.1s ease-out forwards}
+@keyframes spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),-46px)}}
 .tile.flip .in{animation:flip .5s ease forwards}
 .tile.win .in{animation:bounce .5s ease}
 .row.shake{animation:shake .4s}
@@ -105,49 +123,63 @@ button{font-family:inherit}
 /* keyboard */
 .kb{padding:4px 5px 10px;display:flex;flex-direction:column;gap:6px;user-select:none}
 .kr{display:flex;gap:5px;justify-content:center}
-.key{flex:1;max-width:44px;height:52px;border-radius:10px;border:0;cursor:pointer;font:600 15px Poppins;color:var(--ink);text-transform:uppercase;
-  background:linear-gradient(180deg,#8a4a18,#5e2e0a);box-shadow:0 3px 0 #2e1303,inset 0 1px 0 rgba(255,255,255,.12)}
-.key:active{transform:translateY(2px);box-shadow:0 1px 0 #2e1303}
+.kb{background:rgba(10,8,26,.55);border-top:1px solid rgba(169,156,201,.15);padding-top:7px}
+.key{flex:1;max-width:44px;height:52px;border-radius:10px;border:1px solid rgba(169,156,201,.18);cursor:pointer;font:600 15px Poppins;color:#e6defc;text-transform:uppercase;
+  background:rgba(255,255,255,.07)}
+.key:active{transform:translateY(2px);background:rgba(255,255,255,.14)}
 .key.wide{max-width:70px;flex:1.5;font-size:12px}
-.key.enter{background:linear-gradient(180deg,#ffb15c,var(--saffron) 55%,var(--saffronDeep));color:#3a1d00;box-shadow:0 3px 0 #8a4508}
-.key.hit{background:linear-gradient(180deg,#22c487,var(--hitDeep));box-shadow:0 3px 0 #06402b}
-.key.near{background:linear-gradient(180deg,var(--gold2),var(--goldDeep));color:#3b2a05;box-shadow:0 3px 0 #6b4c0e}
-.key.miss{background:#3d2a1e;color:#a08672;box-shadow:0 3px 0 #121a18}
+.key.enter{background:linear-gradient(180deg,#ffcf7a,var(--saffron));color:#3a1a00;border:0;box-shadow:0 0 12px rgba(255,159,58,.4)}
+.key.hit{background:var(--hit);color:#04281a;border-color:transparent}
+.key.near{background:var(--saffron);color:#3a1a00;border-color:transparent}
+.key.miss{background:rgba(255,255,255,.02);color:#4c4470;border-color:transparent}
 .toast{position:absolute;top:150px;left:50%;transform:translateX(-50%) translateY(-10px);opacity:0;pointer-events:none;
-  background:var(--ink);color:#1b2a24;font:600 14px Poppins;padding:10px 16px;border-radius:12px;transition:.2s;z-index:60;white-space:nowrap}
+  background:#fff7e6;color:#2a1a3e;font:600 14px Poppins;padding:10px 16px;border-radius:12px;transition:.2s;z-index:60;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* sheets */
-.scrim{position:fixed;inset:0;background:rgba(24,8,0,.74);display:none;align-items:flex-end;justify-content:center;z-index:40}
+.scrim{position:fixed;inset:0;background:rgba(8,5,22,.74);display:none;align-items:flex-end;justify-content:center;z-index:40}
 .scrim.show{display:flex}
 @media(min-width:600px){.scrim{align-items:center}}
-.sheet{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#6e3510,#3c1a05);
-  border:1px solid rgba(227,181,74,.45);border-radius:22px 22px 0 0;padding:20px 18px 24px;position:relative;animation:up .25s ease}
+.sheet{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#2a1c52,#140f2e);
+  border:1px solid rgba(255,196,107,.45);box-shadow:0 -10px 30px rgba(255,159,58,.2);border-radius:22px 22px 0 0;padding:20px 18px 24px;position:relative;animation:up .25s ease}
 @media(min-width:600px){.sheet{border-radius:22px}}
 .sheet h2{font-family:Cinzel,serif;color:var(--gold2);text-align:center;margin:4px 0 6px;letter-spacing:2px;font-size:22px}
 .sheet .x{position:absolute;right:12px;top:12px}
 .sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 12px}
 .sec{font:600 11.5px Poppins;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 /* word card */
-.wcard{border-radius:18px;padding:14px 16px;background:linear-gradient(160deg,#fdf6e3,#f3e3b8);color:#2a2414;position:relative;overflow:hidden;box-shadow:0 6px 0 #a67a1c}
-.wcard::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(19,163,110,.12)}
-.wcard .tag{display:inline-block;font:600 10px Poppins;letter-spacing:1px;text-transform:uppercase;background:#0a6d48;color:#fdf6e3;padding:3px 8px;border-radius:999px}
-.wcard h3{font:800 28px Cinzel,serif;letter-spacing:4px;margin:8px 0 2px;color:#0a6d48;display:flex;align-items:center;gap:10px}
-.say{border:0;background:#0a6d48;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px}
+.wcard{border-radius:18px;padding:14px 16px;background:radial-gradient(120% 90% at 100% 0%,rgba(255,159,58,.22),transparent 60%),#1d1640;color:var(--ink);position:relative;overflow:hidden;border:1px solid rgba(255,196,107,.35)}
+.wcard::after{content:none}
+.wcard .tag{display:inline-block;font:600 10px Poppins;letter-spacing:1px;text-transform:uppercase;background:var(--hit);color:#04281a;padding:3px 8px;border-radius:999px}
+.wcard h3{font:800 28px Cinzel,serif;letter-spacing:4px;margin:8px 0 2px;color:var(--gold2);display:flex;align-items:center;gap:10px}
+.say{border:0;background:var(--saffron);color:#3a1a00;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px}
 .wcard p{margin:6px 0 0;font-size:13.5px;line-height:1.5}
-.wcard .ex{font-style:italic;color:#5b4d2a}
-.wcard .new{position:absolute;right:12px;top:12px;font:700 10px Poppins;color:#a67a1c;letter-spacing:1px}
-.result{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto 0;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px dashed rgba(227,181,74,.5);font-size:13px}
+.wcard .ex{font-style:italic;color:#cfc4ef}
+.mini{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:10px}
+.mini div{display:flex;gap:3px}
+.mini i{width:12px;height:12px;border-radius:3px;background:#3b3358}
+.mini i.hit{background:var(--hit)}.mini i.near{background:var(--saffron)}
+/* streak stars: seven a row, a chest of coins on day 7 */
+.week{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--glass);border:1px solid rgba(169,156,201,.18)}
+.week .hd{display:flex;justify-content:space-between;gap:8px;font:600 12px Poppins;color:var(--gold2)}
+.week .hd span{color:var(--muted);font-weight:500;text-align:right}
+.days{display:grid;grid-template-columns:repeat(7,1fr);margin-top:10px;text-align:center;font:500 9.5px Poppins;color:var(--muted)}
+.days div{display:grid;justify-items:center;gap:5px}
+.days .star{animation:none}
+.days .chest{font-size:15px;line-height:16px;filter:grayscale(.7) brightness(.8)}
+.days .chest.open{filter:none;animation:bounce .6s ease 2}
+.wcard .new{position:absolute;right:12px;top:12px;font:700 10px Poppins;color:var(--gold);letter-spacing:1px}
+.result{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px auto 0;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px dashed rgba(255,196,107,.5);font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .stat{background:rgba(0,0,0,.22);border-radius:12px;padding:9px 4px;text-align:center}
 .stat b{display:block;font:700 21px Cinzel;color:var(--gold2)}
 .stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px}
 .bar i{font-style:normal;width:10px;color:var(--muted)}
-.bar div{height:19px;min-width:22px;border-radius:6px;background:#2f3d39;text-align:right;padding:0 7px;font-weight:600;line-height:19px}
+.bar div{height:19px;min-width:22px;border-radius:6px;background:#3b3358;text-align:right;padding:0 7px;font-weight:600;line-height:19px}
 .bar div.me{background:linear-gradient(90deg,var(--hitDeep),var(--hit))}
 .lb{display:flex;flex-direction:column;gap:5px}
 .lbrow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:rgba(0,0,0,.2);font-size:13px}
-.lbrow.me{background:rgba(255,153,51,.16);border:1px solid rgba(255,153,51,.5)}
+.lbrow.me{background:rgba(255,159,58,.16);border:1px solid rgba(255,159,58,.5)}
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px Poppins;color:#fff;flex:none}
 .lbrow .nm{flex:1}
 .lbrow .dots{letter-spacing:-1px;font-size:10px}
@@ -158,70 +190,76 @@ button{font-family:inherit}
 .next span{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
 .next b{display:block;font:700 19px Cinzel;color:var(--gold2);letter-spacing:1px}
 .btn{flex:1;border:0;border-radius:14px;cursor:pointer;font:700 14px Poppins;padding:12px;
-  background:linear-gradient(180deg,#ffb15c,var(--saffron) 55%,var(--saffronDeep));color:#3a1d00;box-shadow:0 4px 0 #8a4508}
-.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a4508}
-.btn.ghost{background:rgba(0,0,0,.25);color:var(--gold2);box-shadow:none;border:1px solid rgba(227,181,74,.4)}
+  background:linear-gradient(180deg,#ffcf7a,var(--saffron));color:#3a1a00;box-shadow:0 0 14px rgba(255,159,58,.4)}
+.btn:active{transform:translateY(2px)}
+.btn.ghost{background:var(--glass);color:var(--gold2);box-shadow:none;border:1px solid rgba(255,196,107,.4)}
 .btnrow{display:flex;gap:10px;margin-top:10px}
 .btn.more{display:block;width:100%;margin-top:12px;min-height:52px;font-size:17px;font-weight:800}
 /* word book */
-.level{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(227,181,74,.35)}
-.badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:linear-gradient(180deg,var(--gold2),var(--goldDeep));flex:none;box-shadow:0 3px 0 #6b4c0e}
+.level{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,196,107,.35)}
+.badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 50% 35%,#ffe08a,var(--saffron) 80%);flex:none;box-shadow:0 0 14px rgba(255,170,60,.45)}
 .level b{font:700 16px Cinzel;color:var(--gold2)}
 .prog{height:8px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
 .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--saffron),var(--gold2));border-radius:99px}
 .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-top:12px}
-.filters button{flex:none;border:1px solid rgba(227,181,74,.35);background:rgba(0,0,0,.2);color:var(--muted);border-radius:999px;padding:5px 11px;font:600 11px Poppins;cursor:pointer}
-.filters button.on{background:var(--gold);color:#3b2a05;border-color:var(--gold)}
+.filters button{flex:none;border:1px solid rgba(255,196,107,.35);background:rgba(0,0,0,.2);color:var(--muted);border-radius:999px;padding:5px 11px;font:600 11px Poppins;cursor:pointer}
+.filters button.on{background:var(--saffron);color:#3a1a00;border-color:var(--saffron)}
 .wlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .witem{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);cursor:pointer}
 .witem b{font:700 15px Cinzel;letter-spacing:2px;color:var(--gold2)}
 .witem small{float:right;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-top:3px}
-.witem p{margin:3px 0 0;font-size:12.5px;color:#dfeae5}
+.witem p{margin:3px 0 0;font-size:12.5px;color:#e6defc}
 .witem .ex{display:none;font-style:italic;color:var(--muted)}
 .witem.open .ex{display:block}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:20px}
-.howto p{font-size:13px;line-height:1.55;margin:0 0 10px;color:#e6efe9}
+.howto p{font-size:13px;line-height:1.55;margin:0 0 10px;color:#e6defc}
 .ex2{display:flex;gap:5px;margin:6px 0 4px}
-.ex2 .t{width:34px;height:36px;border-radius:8px;display:grid;place-items:center;font:700 17px Cinzel;border:2px solid rgba(227,181,74,.25);background:rgba(0,0,0,.15)}
-.ex2 .t.hit{background:linear-gradient(180deg,#22c487,var(--hitDeep));border-color:#6fe3b4}
-.ex2 .t.near{background:linear-gradient(180deg,var(--gold2),var(--goldDeep));color:#3b2a05;border-color:#fff0bd}
-.ex2 .t.miss{background:#2f3d39;border-color:#4a5c56;color:#c9d6d1}
+.ex2 .t{width:34px;height:36px;border-radius:8px;display:grid;place-items:center;font:700 17px Cinzel;border:1.5px solid rgba(169,156,201,.25);background:rgba(255,255,255,.04)}
+.ex2 .t.hit{background:radial-gradient(circle at 50% 35%,#5ef2b5,var(--hit) 70%);border-color:#8ff7cf;color:#04281a;box-shadow:0 0 10px rgba(46,220,150,.5)}
+.ex2 .t.near{background:radial-gradient(circle at 50% 35%,#ffe08a,var(--saffron) 75%);color:#3a1a00;border-color:#ffe7ae;box-shadow:0 0 10px rgba(255,170,60,.5)}
+.ex2 .t.miss{background:var(--miss);border-color:#352d55;color:#7d73a0}
 .link{font-size:11px;color:var(--muted);background:none;border:0;text-decoration:underline;cursor:pointer;display:block;margin:14px auto 0}
-.confetti{position:fixed;top:-10px;width:8px;height:12px;z-index:55;pointer-events:none;animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+/* win: a rangoli turns behind the board and fireworks go off */
+.rangoli{position:absolute;left:50%;top:50%;width:min(86vw,380px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;
+  background:repeating-conic-gradient(from 0deg,var(--saffron) 0 10deg,transparent 10deg 20deg,var(--hit) 20deg 30deg,transparent 30deg 40deg,#d06aa8 40deg 50deg,transparent 50deg 60deg);
+  -webkit-mask:radial-gradient(circle,transparent 34%,#000 35% 48%,transparent 49% 58%,#000 59% 70%,transparent 71%);mask:radial-gradient(circle,transparent 34%,#000 35% 48%,transparent 49% 58%,#000 59% 70%,transparent 71%);
+  animation:rangoli 3.2s ease forwards}
+@keyframes rangoli{0%{opacity:0;transform:scale(.4) rotate(0)}25%{opacity:.4}75%{opacity:.4}100%{opacity:0;transform:scale(1.05) rotate(120deg)}}
+.fw{position:fixed;width:5px;height:5px;border-radius:50%;z-index:55;pointer-events:none;opacity:0;animation:burst 1.4s ease-out forwards}
+@keyframes burst{0%{opacity:0;transform:translate(0,0) scale(.2)}12%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 14px)) scale(1)}}
+/* Uluka the owl gives a short tip after each guess */
+.owl{position:absolute;left:8px;bottom:6px;z-index:5;display:flex;align-items:flex-end;gap:4px;pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity .25s,transform .25s}
+.owl.show{opacity:1;transform:none}
+.owl .oav{width:46px;height:46px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5));animation:bob 2.4s ease-in-out infinite}
+.owl .oav svg{width:100%;height:100%;display:block}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-3deg)}}
+.owl .bub{max-width:230px;background:#fff7e6;color:#2a1a3e;font:600 12px/1.35 Poppins;padding:7px 10px;border-radius:12px 12px 12px 3px;margin-bottom:26px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){body::before,.shoot,.star,.owl .oav,.rangoli,.fw,.spark{animation:none!important}.shoot,.rangoli,.fw,.spark{display:none}}
 .lenpick{display:none;gap:4px}
 .lenpick.show{display:flex}
-.lenpick button{border:1px solid rgba(227,181,74,.35);background:rgba(0,0,0,.2);color:var(--muted);border-radius:8px;padding:4px 8px;font:600 11px Poppins;cursor:pointer}
-.lenpick button.on{background:var(--gold);color:#3b2a05}
-@media(max-width:380px){.top{gap:4px;padding:8px 8px 4px}.brand-mark{display:none}.tools-top{gap:4px}}
-@media(max-height:700px){.key{height:44px}.cluebar{padding:6px 8px}}
+.lenpick button{border:1px solid rgba(255,196,107,.35);background:rgba(0,0,0,.2);color:var(--muted);border-radius:8px;padding:4px 8px;font:600 11px Poppins;cursor:pointer}
+.lenpick button.on{background:var(--saffron);color:#3a1a00}
+@media(max-width:360px){.top{gap:6px;padding:8px 8px 4px}.hint .hl{display:none}}
+@media(max-height:700px){.key{height:44px}.cluebar{padding:6px 8px}.tries-row{margin-top:5px}}
 
 a.iconbtn{text-decoration:none}
 [hidden]{display:none!important}
 .addf{display:flex;gap:8px;margin-bottom:8px}
-.addf input{flex:1;min-width:0;border-radius:12px;border:1px solid rgba(227,181,74,.45);background:rgba(0,0,0,.25);color:var(--ink);font:500 14px Poppins;padding:10px 12px}
+.addf input{flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,196,107,.45);background:rgba(0,0,0,.25);color:var(--ink);font:500 14px Poppins;padding:10px 12px}
 .addf .btn{flex:none;padding:10px 16px}
 .btn.small{flex:none;padding:6px 12px;font-size:12px;box-shadow:0 2px 0 #8a4508}
 .empty a,.demo-note a{color:var(--gold2)}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><i class="shoot" style="left:78%;top:9%"></i><i class="shoot" style="left:60%;top:20%;animation-delay:3s"></i><i class="shoot" style="left:95%;top:34%;animation-delay:6s"></i>
+  <svg class="skyline" viewBox="0 0 300 70" preserveAspectRatio="none"><path fill="#0a0820" d="M0 70V52h14v-8h6v8h10V40l8-10 8 10v12h12V46h20V30c0-8 8-14 14-18 6 4 14 10 14 18v16h8V36h4v-6h4v6h4v24h16V44l10-8 10 8v8h12V28c0-6 6-11 10-14 4 3 10 8 10 14v24h14V48h8v-6h6v6h10v22z"/></svg></div>
 <div class="app">
   <header class="top">
-    <span class="club-lead">
-      <a class="club-back" id="backBtn" href="../" aria-label="Back to Word Puzzle">←</a>
-      <span class="brand">
-        <span class="brand-mark"><img src="../../brand/badge-logo-small.webp" alt="" width="320" height="269"></span>
-        <span class="brand-text"><strong>AMBARO</strong><small>TODAY'S WORD</small></span>
-      </span>
-    </span>
-    <span class="tools-top">
-      <button class="iconbtn" id="bookBtn" aria-label="Word Book" title="Word Book">📖</button>
-      <button class="iconbtn" id="lbBtn" aria-label="Family Board" title="Family Board"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5.5H4.2c0 3 1.2 4.6 3.4 5M17 5.5h2.8c0 3-1.2 4.6-3.4 5" fill="none" stroke="#F5D06A" stroke-width="2.3" stroke-linecap="round"/><path d="M7 3.5h10v5.2a5 5 0 0 1-10 0z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.6 13.6h2.8l.5 3.4h-3.8z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5"/><path d="M7.5 17h9a1 1 0 0 1 1 1v1.6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V18a1 1 0 0 1 1-1z" fill="#A81E36" stroke="#F5D06A" stroke-width="1.5"/></svg></button>
-      <button class="iconbtn" id="statsBtn" aria-label="Stats and help" title="Stats">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="9" width="4" height="12" rx="1"/></svg>
-      </button>
-    </span>
+    <a class="club-back" id="backBtn" href="../" aria-label="Back to Word Puzzle">←</a>
+    <div class="ttl"><strong>Today's Word</strong><small><span id="puzzleNo"></span><span id="streakWrap">&nbsp;· <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg><b id="streakChip">0</b></span></small></div>
+    <div class="chip" id="coinChipBox" title="Your coins"><span class="coin s" aria-hidden="true"></span><b id="coinChip">0</b></div>
+    <button class="iconbtn" id="menuBtn" aria-label="More: Word Book, Family Board, Stats, How to play">⋯</button>
   </header>
   <div class="strip">
     <div class="tabs">
@@ -229,23 +267,33 @@ a.iconbtn{text-decoration:none}
       <button class="tab on" data-mode="classic">Classic · 5</button>
       <button class="tab" data-mode="practice">Unlimited ∞</button>
     </div>
-    <div class="chips">
-      <div class="chip" title="Daily streak"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-.18em"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg><b id="streakChip">0</b></div>
-      <div class="chip" id="coinChipBox" title="Your coins"><span class="coin s" aria-hidden="true"></span><b id="coinChip">0</b></div>
-    </div>
   </div>
   <div class="cluebar">
     <div class="theme"><span id="themeLbl">Theme</span><b id="themeTxt">—</b></div>
     <div class="lenpick" id="lenPick"><button data-len="4">4</button><button data-len="5" class="on">5</button></div>
-    <button class="hint" id="hintMeaning" title="Show the meaning">💡 Meaning <span class="coin" aria-hidden="true"></span>15</button>
-    <button class="hint" id="hintLetter" title="Reveal one letter">🔤 Letter <span class="coin" aria-hidden="true"></span>25</button>
+    <button class="hint" id="hintMeaning" title="Show the meaning" aria-label="Meaning, 15 coins">💡 <span class="hl">Meaning</span> <span class="coin" aria-hidden="true"></span>15</button>
+    <button class="hint" id="hintLetter" title="Reveal one letter" aria-label="Letter, 25 coins">🔤 <span class="hl">Letter</span> <span class="coin" aria-hidden="true"></span>25</button>
   </div>
   <div class="meaning" id="meaningBox"></div>
-  <div class="puzzleno" id="puzzleNo"></div>
-  <div class="boardwrap" id="game"><div class="board" id="board"></div></div>
+  <div class="tries-row"><div class="tries" id="tries" role="img" aria-label="Tries left"></div><div class="moon" aria-hidden="true"></div></div>
+  <div class="boardwrap" id="game"><div class="board" id="board"></div>
+    <div class="owl" id="owl" aria-live="polite"><span class="oav" id="owlAv"></span><div class="bub" id="owlBub"></div></div></div>
   <div class="kb" id="kb"></div>
   <div class="toast" id="toast"></div>
 </div>
+
+<!-- more menu -->
+<div class="scrim" id="menuModal"><div class="sheet">
+  <button class="iconbtn x" data-close aria-label="Close">✕</button>
+  <h2>More</h2>
+  <div class="menu">
+    <button class="mi" id="bookBtn" data-close><span class="ic">📖</span>Word Book</button>
+    <button class="mi" id="lbBtn" data-close><span class="ic">🏆</span>Family Board</button>
+    <button class="mi" id="statsBtn" data-close><span class="ic">📊</span>Your Stats</button>
+    <button class="mi" id="helpBtn2" data-close><span class="ic">❓</span>How to play</button>
+    <button class="mi" id="owlToggle" role="switch" aria-checked="true"><span class="ic">🦉</span>Tips from Uluka<span class="sw" aria-hidden="true"></span></button>
+  </div>
+</div></div>
 
 <!-- end of round -->
 <div class="scrim" id="endModal"><div class="sheet">
@@ -255,6 +303,7 @@ a.iconbtn{text-decoration:none}
   <div class="sec" style="margin-top:4px">Today's word card</div>
   <div class="wcard" id="wordCard"></div>
   <div class="result" id="reward"></div>
+  <div class="week" id="week" hidden></div>
   <div id="endLbWrap"><div class="sec">Family & friends today</div><div class="lb" id="endLb"></div></div>
   <div class="foot">
     <div class="next" id="nextBox"><span>Next word in</span><b class="cd">--:--:--</b></div>
@@ -303,20 +352,22 @@ a.iconbtn{text-decoration:none}
   <p class="sub">Guess the hidden word in 6 tries</p>
   <p>Type any real word and press <b>Enter</b>. The tiles change colour to show how close you are.</p>
   <div class="ex2"><div class="t hit">C</div><div class="t">R</div><div class="t">O</div><div class="t">W</div><div class="t">N</div></div>
-  <p><b style="color:#6fe3b4">Emerald</b>: the letter is in the word and in the right spot.</p>
+  <p><b style="color:#5ef2b5">Emerald</b>: the letter is in the word and in the right spot.</p>
   <div class="ex2"><div class="t">P</div><div class="t near">E</div><div class="t">A</div><div class="t">R</div><div class="t">L</div></div>
-  <p><b style="color:var(--gold2)">Gold</b>: the letter is in the word, but in a different spot.</p>
+  <p><b style="color:var(--saffron)">Marigold</b>: the letter is in the word, but in a different spot.</p>
   <div class="ex2"><div class="t">T</div><div class="t">I</div><div class="t">G</div><div class="t miss">E</div><div class="t">R</div></div>
-  <p><b style="color:#c9d6d1">Slate</b>: the letter is not in the word.</p>
+  <p><b style="color:#a99cc9">Grey</b>: the letter is not in the word.</p>
+  <p>The six ⭐ stars under the theme are your tries; one fades with each guess. Uluka the owl 🦉 gives a short tip after each guess (turn him off in ⋯).</p>
   <div class="sec">Modes</div>
   <p><b>Easy · 4</b>: a new 4-letter word every day. Great for kids and beginners.<br><b>Classic · 5</b>: the main daily 5-letter word.<br><b>Unlimited ∞</b>: as many words as you like, any time of day, in 4 or 5 letters. Each solve earns coins; your daily streak is not affected.</p>
   <div class="sec">Clues & learning</div>
   <p>The <b>Theme</b> (Food, Animals, Sports…) is a free clue. Stuck? Spend coins on 💡 <b>Meaning</b> or 🔤 <b>Letter</b>.</p>
   <p>After every round you get a <b>Word Card</b> with the meaning and an example sentence, saved to your 📖 <b>Word Book</b>.</p>
   <div class="sec">Rewards</div>
-  <p>Solve the daily word for coins and XP, and come back every day to grow your <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-.18em"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg> streak. Sign in to keep your streak on every phone and to see your family's scores on the Family Board.</p>
+  <p>Solve the daily word for coins and XP, and come back every day to grow your <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-.18em"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg> streak. Every 7th day in a row opens the streak chest: <b>+100 coins</b>. Sign in to keep your streak on every phone and to see your family's scores on the Family Board.</p>
 </div></div>
 
+<script src="/rc-avatars.js"></script>
 <script src="../../ekah/config.js" onerror="void 0"></script>
 <script src="words-data.js"></script>
 <script>
@@ -387,7 +438,7 @@ a.iconbtn{text-decoration:none}
     const x = readSession(), uid = x && x.user && !x.user.is_anonymous ? x.user.id : null;
     let coins = 250;   // a new wallet (rules.ts WELCOME_COINS)
     try { const w = JSON.parse(raw.get('rc-wallet:' + (uid || 'guest')) || 'null'); if (w && typeof w.coins === 'number') coins = w.coins; } catch { /* none yet */ }
-    try { const ev = JSON.parse(raw.get('rc-game-events') || '[]'); if (Array.isArray(ev)) ev.forEach((e) => { if (e && e.r === 'spend') coins -= Number(e.c) || 0; }); } catch { /* none */ }
+    try { const ev = JSON.parse(raw.get('rc-game-events') || '[]'); if (Array.isArray(ev)) ev.forEach((e) => { if (e && e.r === 'spend') coins -= Number(e.c) || 0; else if (e && e.r === 'earn' && e.g === 'words') coins += Number(e.c) || 0; }); } catch { /* none */ }
     return Math.max(0, coins);
   }
   function spend(n) {
@@ -402,6 +453,10 @@ a.iconbtn{text-decoration:none}
     return true;
   }
   const report = (r) => { if (window.rcReport) window.rcReport('words', r); };
+  function earn(n) {   // an in-game prize (the streak chest), paid by the app's wallet like a hint is taken
+    try { const k = 'rc-game-events', list = JSON.parse(raw.get(k) || '[]'), l = Array.isArray(list) ? list : []; l.push({ g: 'words', r: 'earn', c: n, at: Date.now() }); raw.set(k, JSON.stringify(l.slice(-50))); } catch { /* storage off */ }
+    updChips(true);
+  }
 
   /* ---------- sound and voice ---------- */
   let ac;
@@ -412,6 +467,41 @@ a.iconbtn{text-decoration:none}
   const canSpeak = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
   function speak(w) { try { const u = new SpeechSynthesisUtterance(w); u.lang = 'en-IN'; u.rate = 0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { toast('Sound not available here'); } }
   const buzz = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch { /* none */ } };
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* a soft chime: a sine note with a quieter octave above it */
+  function chime(f, v = 0.05) { beep(f, 0.35, 'sine', v); setTimeout(() => beep(f * 2, 0.25, 'sine', v * 0.35), 30); }
+
+  /* ---------- Uluka the owl: a short tip after each guess (⋯ › Tips from Uluka; off with Settings › Computer chatter: Off) ---------- */
+  const owlOn = () => store.get('owl', true) !== false && raw.get('rc-chatter') !== 'off';
+  let owlTimer = 0;
+  function owlSay(msg, ms = 4200) {
+    const o = $('owl');
+    if (!msg || !owlOn()) { o.classList.remove('show'); return; }
+    if (!$('owlAv').firstChild && window.rcAvatars) $('owlAv').innerHTML = window.rcAvatars.svg('a5', 46);
+    $('owlBub').textContent = msg; o.classList.add('show');
+    clearTimeout(owlTimer); owlTimer = setTimeout(() => o.classList.remove('show'), ms);
+  }
+  const listOf = (a) => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  function guessTip(g, sc, triesUsed) {
+    const up = (i) => g[i].toUpperCase();
+    const hit = [...new Set(sc.map((x, i) => x === 'hit' ? up(i) : '').filter(Boolean))];
+    const near = [...new Set(sc.map((x, i) => x === 'near' ? up(i) : '').filter(Boolean))].filter((c) => !hit.includes(c));
+    if (triesUsed === 5) return 'Last try! Take your time. 🦉';
+    if (hit.length >= len - 1) return 'So close! Just one letter to go.';
+    if (!hit.length && !near.length) return 'No letters this time, but now you can rule out ' + len + '. That helps!';
+    if (hit.length && near.length) return listOf(hit) + (hit.length > 1 ? ' are' : ' is') + ' right! ' + listOf(near) + (near.length > 1 ? ' are' : ' is') + ' in the word, just in another spot.';
+    if (hit.length) return listOf(hit) + (hit.length > 1 ? ' are' : ' is') + ' in the right spot. Keep going!';
+    return listOf(near) + (near.length > 1 ? ' are' : ' is') + ' in the word. Try ' + (near.length > 1 ? 'them' : 'it') + ' in another spot.';
+  }
+
+  /* tries left as stars */
+  let shownTries = -1;
+  function paintTries() {
+    const used = rows.length, el = $('tries');
+    el.innerHTML = [0, 1, 2, 3, 4, 5].map((i) => '<i class="star' + (i < used ? (i === used - 1 && shownTries === used - 1 ? ' go' : ' out') : '') + '"></i>').join('');
+    el.setAttribute('aria-label', (6 - used) + ' tries left');
+    shownTries = used;
+  }
 
   /* ---------- round state ---------- */
   // rows: [{g, sc}] — sc is the colour list (from the server, or worked out here)
@@ -454,6 +544,7 @@ a.iconbtn{text-decoration:none}
   }
   const rowEl = (i) => board.children[i];
   function paintRow() {
+    paintTries();
     if (rows.length >= 6) return;
     const row = rowEl(rows.length);
     [...row.children].forEach((t, i) => {
@@ -493,7 +584,7 @@ a.iconbtn{text-decoration:none}
     }
     rows.push({ g, sc }); cur = '';
     if (!server) saveRound();
-    reveal(rows.length - 1, true, () => { busy = false; if (fin) { over = true; solved = ok; if (!server) saveRound(); finish(true); } else paintRow(); updHintBtns(); });
+    reveal(rows.length - 1, true, () => { busy = false; if (fin) { over = true; solved = ok; if (!server) saveRound(); finish(true); } else { paintRow(); owlSay(guessTip(g, sc, rows.length)); } updHintBtns(); });
   }
   const RANK = { miss: 0, near: 1, hit: 2 };
   function setKey(ch, st) {
@@ -505,10 +596,15 @@ a.iconbtn{text-decoration:none}
     const { g, sc } = rows[ri], row = rowEl(ri);
     [...row.children].forEach((t, i) => {
       t.classList.remove('ghost'); t.firstChild.textContent = g[i]; t.classList.add('filled');
-      const apply = () => { t.classList.add(sc[i]); setKey(g[i], sc[i]); };
-      if (anim) setTimeout(() => { t.classList.add('flip'); setTimeout(apply, 250); beep(sc[i] === 'hit' ? 880 : sc[i] === 'near' ? 700 : 300, 0.08); }, i * 240); else apply();
+      const apply = () => { t.classList.add(sc[i]); setKey(g[i], sc[i]); if (anim && sc[i] === 'hit') sparks(t); };
+      if (anim) setTimeout(() => { t.classList.add('flip'); setTimeout(apply, 250); if (sc[i] === 'miss') beep(330, 0.12, 'sine', 0.03); else chime(sc[i] === 'hit' ? 988 : 784); }, i * 240); else apply();
     });
     if (done) setTimeout(done, anim ? len * 240 + 300 : 0);
+  }
+
+  function sparks(t) {
+    if (calm()) return;
+    for (let k = 0; k < 3; k++) { const sp = document.createElement('i'); sp.className = 'spark'; sp.style.setProperty('--dx', (k - 1) * 12 + 'px'); sp.style.animationDelay = k * 0.12 + 's'; t.appendChild(sp); setTimeout(() => sp.remove(), 1500); }
   }
 
   /* ---------- hints ---------- */
@@ -562,13 +658,25 @@ a.iconbtn{text-decoration:none}
       if (daily) store.set('done:' + mode + ':' + istDay(), { isNew, solved });
     } else if (daily) isNew = !!(store.get('done:' + mode + ':' + istDay(), {}).isNew);
     updChips(false); updHintBtns();
-    if (solved && fresh) { confetti(); [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.18, 'sine', 0.07), i * 150)); buzz([30, 40, 30]); }
-    setTimeout(() => showEnd(isNew, fresh), fresh ? (solved ? 1100 : 600) : 0);
+    if (solved && fresh) { fireworks(); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => chime(f, 0.06), i * 150)); buzz([30, 40, 30]); }
+    if (fresh) owlSay(solved ? (rows.length <= 2 ? 'Hoo-hoo! Genius!' : rows.length === 3 ? 'Hoo-hoo! Three tries!' : rows.length === 6 ? 'Phew! Just in time! 🦉' : 'Well played! 🦉') : 'A tough one! Now you know a new word. 🦉', 2600);
+    setTimeout(() => showEnd(isNew, fresh), fresh ? (solved ? 2300 : 1400) : 0);
   }
   function wordCardHTML(e, isNew) {
     return (isNew ? '<span class="new">+ NEW WORD</span>' : '') + '<span class="tag">' + (CAT_ICON[e.cat] || '') + ' ' + esc(e.cat) + '</span>'
       + '<h3>' + esc(e.w.toUpperCase()) + (canSpeak ? ' <button class="say" data-say="' + esc(e.w) + '" aria-label="Hear it">🔊</button>' : '') + '</h3>'
-      + '<p>' + esc(e.mean) + '.</p><p class="ex">“' + esc(e.ex) + '”</p>';
+      + '<p>' + esc(e.mean) + '.</p><p class="ex">“' + esc(e.ex) + '”</p>'
+      + (rows.length ? '<div class="mini" aria-label="Your guesses">' + rows.map((r) => '<div>' + r.sc.map((x) => '<i class="' + esc(x) + '"></i>').join('') + '</div>').join('') + '</div>' : '');
+  }
+  /* streak stars: where today sits in the current run of seven, with the chest on day 7 (+100 coins, once a day) */
+  function paintWeek(fresh) {
+    const el = $('week'), daily = mode !== 'practice';
+    el.hidden = !daily; if (!daily) return;
+    const n = liveStreak(), pos = n > 0 ? ((n - 1) % 7) + 1 : 0, key = 'chest:' + mode + ':' + istDay();
+    let paid = !!store.get(key, false);
+    if (fresh && solved && pos === 7 && !paid) { earn(100); store.set(key, true); paid = true; setTimeout(() => toast('Streak chest opened: +100 coins!'), 400); chime(1175, 0.07); }
+    el.innerHTML = '<div class="hd">Streak ' + n + ' day' + (n === 1 ? '' : 's') + '<span>' + (pos === 7 ? 'Chest opened! +100 coins' : (7 - pos) + ' more day' + (7 - pos === 1 ? '' : 's') + ' for the chest') + '</span></div><div class="days">'
+      + [1, 2, 3, 4, 5, 6, 7].map((d) => '<div>' + (d === 7 ? '<span class="chest' + (pos === 7 ? ' open' : '') + '">🎁</span>' : '<i class="star' + (d <= pos ? '' : ' out') + '"></i>') + '<span>Day ' + d + '</span></div>').join('') + '</div>';
   }
   document.addEventListener('click', (e) => { const s = e.target.closest('[data-say]'); if (s) { e.stopPropagation(); speak(s.dataset.say); } });
 
@@ -588,6 +696,7 @@ a.iconbtn{text-decoration:none}
     const pay = daily ? (solved ? [50, 60] : [10, 20]) : (solved ? [25, 50] : [10, 20]);
     $('reward').innerHTML = (fresh ? '<span class="coin" aria-hidden="true"></span><div><b style="color:var(--gold2)">+' + pay[0] + ' coins · +' + pay[1] + ' XP</b><br><span style="color:var(--muted)">' : '<div><span style="color:var(--muted)">')
       + (daily ? (solved ? '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-.18em"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg> ' + liveStreak() + '-day ' + (mode === 'easy' ? 'Easy' : 'Classic') + ' streak' : 'Streak reset. Come back tomorrow!') : "Unlimited words don't change your daily streak") + '</span></div>';
+    paintWeek(fresh);
     $('endLbWrap').hidden = !daily;
     if (daily) loadBoard($('endLb'));
     $('nextBox').hidden = !daily;
@@ -693,10 +802,20 @@ a.iconbtn{text-decoration:none}
     try { navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt) ? done() : toast("Couldn't copy here")); } catch { if (fallbackCopy(txt)) done(); else toast("Couldn't copy here"); }
   }
   function fallbackCopy(t) { try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch { return false; } }
-  function confetti() {
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const cols = ['#f6d77e', '#e3b54a', '#22c487', '#ff9933', '#fdf6e3'];
-    for (let i = 0; i < 60; i++) { const c = document.createElement('div'); c.className = 'confetti'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % 5]; c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * 0.4 + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 3800); }
+  function fireworks() {
+    if (calm()) return;
+    const wrap = $('game'), r = wrap.getBoundingClientRect(), cols = ['#ffd88a', '#5ef2b5', '#ff9f3a', '#f08ac8', '#ffffff'];
+    const ran = document.createElement('div'); ran.className = 'rangoli'; wrap.appendChild(ran); setTimeout(() => ran.remove(), 3400);
+    [[0.2, 0.2, 0], [0.8, 0.15, 350], [0.5, 0.05, 700], [0.25, 0.55, 1050], [0.78, 0.5, 1400]].forEach(([fx, fy, d], k) => setTimeout(() => {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      for (let a = 0; a < 14; a++) {
+        const p = document.createElement('i'), ang = a / 14 * Math.PI * 2, rad = 38 + Math.random() * 14, c = cols[(a + k) % cols.length];
+        p.className = 'fw'; p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.background = c; p.style.boxShadow = '0 0 6px ' + c;
+        p.style.setProperty('--dx', (Math.cos(ang) * rad).toFixed(1) + 'px'); p.style.setProperty('--dy', (Math.sin(ang) * rad).toFixed(1) + 'px');
+        document.body.appendChild(p); setTimeout(() => p.remove(), 1500);
+      }
+      beep(160 + Math.random() * 60, 0.15, 'triangle', 0.025);
+    }, d));
   }
 
   /* ---------- sheets ---------- */
@@ -705,6 +824,9 @@ a.iconbtn{text-decoration:none}
   document.querySelectorAll('.scrim').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) s.classList.remove('show'); }));
   $('helpBtn').onclick = () => { close('statsModal'); open('helpModal'); };
   $('statsBtn').onclick = () => { fillStats(); open('statsModal'); };
+  $('menuBtn').onclick = () => { $('owlToggle').setAttribute('aria-checked', String(store.get('owl', true) !== false)); open('menuModal'); };
+  $('helpBtn2').onclick = () => open('helpModal');
+  $('owlToggle').onclick = () => { const on = store.get('owl', true) === false; store.set('owl', on); $('owlToggle').setAttribute('aria-checked', String(on)); if (on) owlSay('Hoo! I\'m back. I\'ll help after each guess.'); else owlSay(''); };
   $('bookBtn').onclick = () => { renderBook(); open('bookModal'); };
   $('lbBtn').onclick = () => {
     const key = mode === 'easy' ? 'easy' : 'classic';
@@ -742,16 +864,17 @@ a.iconbtn{text-decoration:none}
 
   /* ---------- modes ---------- */
   function resetBoard() {
-    rows = []; cur = ''; over = false; busy = false; solved = false; hints = { meaning: null, letters: [] };
+    rows = []; cur = ''; over = false; busy = false; solved = false; hints = { meaning: null, letters: [] }; shownTries = -1;
+    $('owl').classList.remove('show');
     kb.querySelectorAll('.key').forEach((k) => k.classList.remove('hit', 'near', 'miss'));
     buildBoard();
   }
   function header() {
     $('themeTxt').textContent = (CAT_ICON[theme] || '') + ' ' + theme;
     $('themeLbl').textContent = festival ? festival[1] + ' ' + festival[0] + ' special' : 'Theme';
-    const date = new Date(istDay() * DAY).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
-    $('puzzleNo').textContent = mode === 'practice' ? 'UNLIMITED · ' + len + ' letters · play as many as you like'
-      : (mode === 'easy' ? 'EASY' : 'CLASSIC') + ' #' + puzzleNo + ' · ' + date + (festival ? ' · ' + festival[1] + ' ' + festival[0].toUpperCase() : '');
+    const date = new Date(istDay() * DAY).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+    $('puzzleNo').textContent = mode === 'practice' ? 'Unlimited · ' + len + ' letters'
+      : (mode === 'easy' ? 'Easy' : 'Classic') + ' #' + puzzleNo + ' · ' + date + (festival ? ' · ' + festival[1] : '');
   }
   function startLocalDaily() {
     server = false; srvStats = null;

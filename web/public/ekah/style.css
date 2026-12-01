@@ -502,3 +502,19 @@ button.card { cursor: default; }
 #resultOverlay .sheet h2 { font-size: 30px; }
 @keyframes resUp { from { transform: translateY(110%); } }
 @media (prefers-reduced-motion: reduce) { #resultOverlay .sheet { animation: none; } }
+
+/* How to play: small pictures of what each action card does at the table */
+.gcard.has-dia { flex-wrap: wrap; }
+.gdia { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.22); font-size: 12px; font-weight: 700; }
+.gdia small { flex: 1 0 100%; opacity: .75; font-weight: 600; }
+.gdia em { font-style: normal; color: #E9C46A; font-size: 16px; line-height: 1; }
+.gp { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 3px; border-radius: 999px; background: rgba(255,255,255,.08); white-space: nowrap; }
+.gp i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #E9C46A; color: #2A1605; font-style: normal; font-size: 11px; font-weight: 900; }
+.gp.hit { background: rgba(229,57,53,.28); box-shadow: inset 0 0 0 1.5px #e5735f; }
+.gp.skip { opacity: .55; text-decoration: line-through; }
+.gp.go { box-shadow: inset 0 0 0 1.5px #6fd08c; }
+.gwheel { font-size: 22px; color: #E9C46A; line-height: 1; animation: gspin 4s linear infinite; }
+@keyframes gspin { to { transform: rotate(-360deg); } }
+.gsw { display: inline-flex; gap: 4px; }
+.gsw b { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+@media (prefers-reduced-motion: reduce) { .gwheel { animation: none; } }

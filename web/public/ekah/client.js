@@ -35,7 +35,7 @@
     return t;
   }
   (function initTable() {
-    applyTable(store.get('ekahTable'));
+    applyTable(store.get('ekahTable') || 'emerald');   // Emerald matches the app; Royal Purple and Kesari stay in Look
     const box = document.getElementById('tableThemes');
     if (box) box.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-table]'); if (!b) return;

@@ -650,29 +650,29 @@ main>.hero .hero-ornament{font-size:90px;top:50%;right:34%;opacity:.12}
 .theme-ivory:not(:has(.sl-screen, .ld-screen)) .sl-bots{color:var(--iv-gold-text)}
 .theme-ivory:not(:has(.sl-screen, .ld-screen)) .sl-bots button{background:var(--iv-card);border:1.5px solid #D8C9A6;color:var(--iv-ink)}
 .theme-ivory:not(:has(.sl-screen, .ld-screen)) .sl-bots button.on{background:var(--iv-emerald);border-color:var(--iv-emerald);color:#FBF7EE}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .sl-mode button:focus-visible,.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp button:focus-visible{outline-color:var(--iv-emerald)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp{color:var(--iv-ink)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-player{background:var(--iv-card);border:1.5px solid transparent;box-shadow:var(--iv-shadow)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-player.on{border-color:var(--iv-emerald);box-shadow:0 0 0 1px var(--iv-emerald),var(--iv-shadow)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-player-img{background:radial-gradient(circle at 50% 35%,#1d6b51,#0F4D3A)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-player-text small{color:var(--iv-muted)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-choosing{background:var(--iv-gold);color:var(--iv-ink)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-preview{border:0;background:radial-gradient(ellipse at 30% 50%,#17775a 0%,#0F4D3A 60%,#0A3528 100%);box-shadow:var(--iv-shadow)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs{background:var(--iv-soft);border-color:transparent}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs button{color:var(--iv-muted)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs button small{color:var(--iv-muted)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs button.on{background:var(--iv-card);color:var(--iv-emerald);box-shadow:0 1px 2px rgba(60,40,10,.1),0 3px 8px rgba(60,40,10,.08)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs button.on small{color:var(--iv-gold-text)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-token{background:var(--iv-card);border:1.5px solid transparent;color:var(--iv-ink);box-shadow:var(--iv-shadow)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-token.on{background:var(--iv-card);border-color:var(--iv-emerald);box-shadow:0 0 0 1px var(--iv-emerald),var(--iv-shadow)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-token em{background:var(--iv-soft);border-color:#D8C9A6;color:var(--iv-muted)}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-check{background:var(--iv-emerald);color:#FBF7EE}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-note{color:var(--iv-muted)}
+.theme-ivory:not(:has(.sl-screen, .ld-screen)) .sl-mode button:focus-visible,html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp button:focus-visible{outline-color:var(--iv-emerald)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp{color:var(--iv-ink)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-player{background:var(--iv-card);border:1.5px solid transparent;box-shadow:var(--iv-shadow)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-player.on{border-color:var(--iv-emerald);box-shadow:0 0 0 1px var(--iv-emerald),var(--iv-shadow)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-player-img{background:radial-gradient(circle at 50% 35%,#1d6b51,#0F4D3A)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-player-text small{color:var(--iv-muted)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-choosing{background:var(--iv-gold);color:var(--iv-ink)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-preview{border:0;background:radial-gradient(ellipse at 30% 50%,#17775a 0%,#0F4D3A 60%,#0A3528 100%);box-shadow:var(--iv-shadow)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs{background:var(--iv-soft);border-color:transparent}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs button{color:var(--iv-muted)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs button small{color:var(--iv-muted)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs button.on{background:var(--iv-card);color:var(--iv-emerald);box-shadow:0 1px 2px rgba(60,40,10,.1),0 3px 8px rgba(60,40,10,.08)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-tabs button.on small{color:var(--iv-gold-text)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-token{background:var(--iv-card);border:1.5px solid transparent;color:var(--iv-ink);box-shadow:var(--iv-shadow)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-token.on{background:var(--iv-card);border-color:var(--iv-emerald);box-shadow:0 0 0 1px var(--iv-emerald),var(--iv-shadow)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-token em{background:var(--iv-soft);border-color:#D8C9A6;color:var(--iv-muted)}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-check{background:var(--iv-emerald);color:#FBF7EE}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-note{color:var(--iv-muted)}
 .theme-ivory:not(:has(.sl-screen, .ld-screen)) .sl-warn{background:#FFF4D6;border-color:#E3C680;color:#5A4410}
 /* Cinzel is wider than Playfair: let the hero headline wrap instead of clipping */
 .theme-ivory:not(:has(.sl-screen, .ld-screen)) main>.hero h1{white-space:normal;text-wrap:balance}
 @media (max-width:760px){.theme-ivory:not(:has(.sl-screen, .ld-screen)) main>.hero h1{font-size:21px;line-height:1.2}}
-.theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-preview figcaption b{font-family:'Cinzel',serif}
+html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-preview figcaption b{font-family:'Cinzel',serif}
 
 /* Player authentication */
 .account-user{position:relative;display:flex;align-items:center}

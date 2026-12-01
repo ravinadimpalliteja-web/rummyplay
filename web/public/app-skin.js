@@ -209,7 +209,7 @@
       if (race) {
         var sh = sheet('Race with friends');
         sh.body.appendChild(race);
-        var r = row('⚡', 'Race with friends', function () { race.hidden = false; sh.open(); });
+        var r = row('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z"/></svg>', 'Race with friends', function () { race.hidden = false; sh.open(); });
         r.set('Same puzzle for everyone · fastest wins');
         var lv = document.getElementById('levels');
         lv.parentNode.insertBefore(r.el, lv.nextSibling);

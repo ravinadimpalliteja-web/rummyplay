@@ -127,7 +127,7 @@ export async function claimUsername(name: string): Promise<string> {
   return "";
 }
 
-export type AuthReason = "signin" | "rooms" | "username";
+export type AuthReason = "signin" | "signup" | "rooms" | "username";
 /** Open the sign-in dialog (the header listens for this). */
 export function openAuth(reason: AuthReason = "signin") {
   window.dispatchEvent(new CustomEvent<AuthReason>("rc:auth", { detail: reason }));

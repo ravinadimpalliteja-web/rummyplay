@@ -12,6 +12,7 @@ type Avail = "idle" | "checking" | "free" | "taken" | "bad";
 
 const INTRO: Record<AuthReason, string> = {
   signin: "Sign in with your username to play with friends. No email needed.",
+  signup: "Choose a username and password. No email needed.",
   rooms: "Sign in with your Ambaro username to create or join rooms.",
   username: "Pick the username other players will see."
 };
@@ -73,7 +74,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
 
   useEffect(() => { startAccount(); }, []);
 
-  const show = (why: AuthReason) => { setReason(why); setError(""); setTab("signin"); setMenu(false); setOpen(true); };
+  const show = (why: AuthReason) => { setReason(why === "signup" ? "signin" : why); setError(""); setTab(why === "signup" ? "signup" : "signin"); setMenu(false); setOpen(true); };
 
   // Opened from elsewhere (room buttons, EKAH's "sign in" link, sign-in errors coming back from Google).
   useEffect(() => {

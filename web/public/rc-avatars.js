@@ -1,4 +1,6 @@
-/* Ambaro avatars: six people and six animals, original drawings (shared by the app and the game pages).
+/* Ambaro avatars: six people and six animals in the cute cartoon style (big eyes, rosy cheeks), shared by the app and
+   the game pages. The six computer characters use them too: Veer (p1), Kabir (p2), Meera (p3), Tara (p5),
+   Kapi the monkey (a4) and Uluka the owl (a5).
    window.rcAvatars.list           -> [{id, name, kind}]
    window.rcAvatars.svg(id, size)  -> SVG markup for that avatar (a round badge)
    window.rcAvatars.mine()         -> this player's avatar id (picked at random the first time)
@@ -6,114 +8,126 @@
    Avatar ids are short and stable ("p0".."p5" people, "a0".."a5" animals), so rooms can pass them between players. */
 (function () {
   'use strict';
-
-var PEOPLE=[
- {n:"Raja",g:"Male",bg:"#7a1f2b",skin:"#d9a574",shirt:"#e9b73c",hair:"short",extra:["mus"]},
- {n:"Veer",g:"Male",bg:"#1f6b4a",skin:"#c68a5a",shirt:"#f2f2f2",hair:"turban",extra:["beard"]},
- {n:"Kabir",g:"Male",bg:"#2a4f8f",skin:"#e2b48a",shirt:"#e0561b",hair:"curly",extra:["glasses"]},
- {n:"Meera",g:"Female",bg:"#8b2f6b",skin:"#d9a574",shirt:"#2fb36a",hair:"long",extra:["bindi","ear"]},
- {n:"Ananya",g:"Female",bg:"#b8862b",skin:"#c68a5a",shirt:"#7a1f2b",hair:"bun",extra:["bindi","flower","ear"]},
- {n:"Tara",g:"Female",bg:"#1f7a8c",skin:"#e8bf98",shirt:"#f5c542",hair:"bob",extra:["hoop"]}
-];
-function person(a,s,uid){
-  const H="#2a1a12",back={long:'<path d="M26 50Q24 18 50 18Q76 18 74 50L77 86Q50 94 23 86Z" fill="'+H+'"/>',bob:'<path d="M27 50Q26 20 50 20Q74 20 73 50L73 68Q50 72 27 68Z" fill="'+H+'"/>',bun:'<circle cx="50" cy="19" r="10" fill="'+H+'"/>'}[a.hair]||"";
-  const front={
-    short:'<path d="M29 46Q28 21 50 21Q72 21 71 46Q67 31 50 31Q34 31 29 46Z" fill="'+H+'"/>',
-    turban:'<path d="M27 42Q28 14 50 14Q73 14 73 42Q61 30 50 34Q39 30 27 42Z" fill="#f28c28"/><path d="M33 30Q50 18 68 30" stroke="#c9601a" stroke-width="2.5" fill="none"/><circle cx="50" cy="27" r="3.2" fill="#e9b73c" stroke="#7a1f2b" stroke-width="1"/>',
-    curly:[[32,36],[38,28],[46,24],[54,24],[62,28],[68,36],[50,30],[41,33],[59,33]].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="'+H+'"/>').join(""),
-    long:'<path d="M30 44Q33 23 52 23Q67 25 70 44Q61 31 48 33Q38 35 30 44Z" fill="'+H+'"/>',
-    bun:'<path d="M29 46Q29 24 50 24Q71 24 71 46Q66 33 50 33Q34 33 29 46Z" fill="'+H+'"/>',
-    bob:'<path d="M29 44Q29 23 50 23Q71 23 71 44L71 40Q50 30 29 40Z" fill="'+H+'"/><path d="M30 40Q50 31 70 40L70 36Q50 26 30 36Z" fill="'+H+'"/>'
-  }[a.hair];
-  const ex={
-    mus:'<path d="M42 57Q50 53 58 57Q54 59.5 50 58Q46 59.5 42 57Z" fill="'+H+'"/>',
-    beard:'<path d="M30 50Q31 74 50 76Q69 74 70 50Q65 63 50 63Q35 63 30 50Z" fill="'+H+'"/><path d="M42 57Q50 54 58 57" stroke="'+H+'" stroke-width="3" fill="none" stroke-linecap="round"/>',
-    glasses:'<g fill="none" stroke="#1a1a1a" stroke-width="1.8"><circle cx="42" cy="48" r="6"/><circle cx="58" cy="48" r="6"/><path d="M48 48h4"/></g>',
-    bindi:'<circle cx="50" cy="39" r="1.8" fill="#d62828"/>',
-    ear:'<circle cx="30" cy="58" r="2.6" fill="#f5c542"/><circle cx="70" cy="58" r="2.6" fill="#f5c542"/>',
-    hoop:'<circle cx="30" cy="59" r="3.5" fill="none" stroke="#f5c542" stroke-width="1.6"/><circle cx="70" cy="59" r="3.5" fill="none" stroke="#f5c542" stroke-width="1.6"/>',
-    flower:'<g fill="#ffb703"><circle cx="61" cy="17" r="2.6"/><circle cx="64" cy="20" r="2.6"/><circle cx="60" cy="21" r="2.6"/></g><circle cx="61.6" cy="19.4" r="1.4" fill="#fb5607"/>'
+  var uid = 0;
+  var id = function (p) { return p + (++uid); };
+  /* people: skin, hair, clothes, and what makes each one recognisable */
+  var CH = {
+    raja:   { skin: '#C98B5E', skinD: '#A86E45', hair: '#2B1A12', attire: '#B8862B', attire2: '#7a1f2b', style: 'short', moustache: true },
+    veer:   { skin: '#A9714A', skinD: '#87563A', hair: '#1E140E', attire: '#F3EEE2', attire2: '#C0392B', style: 'turban', moustache: true },
+    kabir:  { skin: '#B97C52', skinD: '#94603A', hair: '#1E140E', attire: '#1F7A57', attire2: '#E9C46A', style: 'quiff', beard: true },
+    meera:  { skin: '#C98B5E', skinD: '#A86E45', hair: '#2B1A12', attire: '#E8641E', attire2: '#F7B23B', woman: true, bindi: true, style: 'braid' },
+    ananya: { skin: '#B97C52', skinD: '#94603A', hair: '#24160F', attire: '#7a1f2b', attire2: '#E9C46A', woman: true, bindi: true, style: 'bun', flower: true },
+    tara:   { skin: '#B98058', skinD: '#966041', hair: '#D9D4CC', attire: '#F3EEE2', attire2: '#B3202B', woman: true, bindi: true, style: 'bun', glasses: true, old: true },
   };
-  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 100 100" role="img" aria-label="'+a.n+'"><defs><clipPath id="c'+a.n+s+'"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#c'+a.n+s+')">'+
-   '<rect width="100" height="100" fill="'+a.bg+'"/><circle cx="50" cy="40" r="34" fill="#fff" opacity=".08"/>'+back+
-   '<path d="M14 100Q18 74 50 72Q82 74 86 100Z" fill="'+a.shirt+'"/><path d="M42 72L50 82L58 72" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2"/>'+
-   '<rect x="43" y="62" width="14" height="12" rx="4" fill="'+a.skin+'" style="filter:brightness(.9)"/>'+
-   '<circle cx="30" cy="50" r="4.5" fill="'+a.skin+'"/><circle cx="70" cy="50" r="4.5" fill="'+a.skin+'"/>'+
-   '<ellipse cx="50" cy="48" rx="20" ry="22" fill="'+a.skin+'"/>'+front+
-   '<path d="M38 42.5Q42 40.5 46 42.5M54 42.5Q58 40.5 62 42.5" stroke="#2a1a12" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
-   '<circle cx="42" cy="48" r="2.6" fill="#1a1a1a"/><circle cx="58" cy="48" r="2.6" fill="#1a1a1a"/><circle cx="42.8" cy="47.2" r=".8" fill="#fff"/><circle cx="58.8" cy="47.2" r=".8" fill="#fff"/>'+
-   '<circle cx="37" cy="55" r="3.2" fill="#ff7a7a" opacity=".3"/><circle cx="63" cy="55" r="3.2" fill="#ff7a7a" opacity=".3"/>'+
-   '<path d="M44 60Q50 65 56 60" stroke="#7a2e1e" stroke-width="1.8" fill="none" stroke-linecap="round"/>'+
-   a.extra.map(e=>ex[e]).join("")+'</g></svg>';
-}
-
-var ANIMALS=[
- {n:"Gaja",g:"Elephant",bg:"#7a1f2b",d:()=>`
-  <ellipse cx="24" cy="50" rx="17" ry="22" fill="#b9b2a8"/><ellipse cx="76" cy="50" rx="17" ry="22" fill="#b9b2a8"/>
-  <ellipse cx="26" cy="51" rx="10" ry="14" fill="#e8a7b0"/><ellipse cx="74" cy="51" rx="10" ry="14" fill="#e8a7b0"/>
-  <ellipse cx="50" cy="48" rx="22" ry="23" fill="#d8d1c7"/>
-  <path d="M43 58Q40 80 50 88Q58 91 61 84Q53 82 56 60Z" fill="#d8d1c7"/><path d="M47 66h8M46 72h8M48 78h7" stroke="#b9b2a8" stroke-width="1.4" stroke-linecap="round"/>
-  <path d="M39 60Q35 66 38 70" stroke="#fffaf0" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M61 60Q65 66 62 70" stroke="#fffaf0" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-  <path d="M33 33Q50 18 67 33L62 39Q50 30 38 39Z" fill="#e9b73c" stroke="#a8741f" stroke-width="1"/><circle cx="50" cy="29" r="3.4" fill="#1fa35a" stroke="#fff6c8" stroke-width=".8"/>
-  <circle cx="41" cy="47" r="2.8" fill="#1a1a1a"/><circle cx="59" cy="47" r="2.8" fill="#1a1a1a"/><circle cx="41.8" cy="46.2" r=".9" fill="#fff"/><circle cx="59.8" cy="46.2" r=".9" fill="#fff"/>
-  <circle cx="35" cy="55" r="3.4" fill="#ff8a8a" opacity=".35"/><circle cx="65" cy="55" r="3.4" fill="#ff8a8a" opacity=".35"/>`},
- {n:"Sher",g:"Tiger",bg:"#1f6b4a",d:()=>`
-  <circle cx="28" cy="28" r="10" fill="#f28c28"/><circle cx="72" cy="28" r="10" fill="#f28c28"/><circle cx="28" cy="29" r="5" fill="#fff1dc"/><circle cx="72" cy="29" r="5" fill="#fff1dc"/>
-  <ellipse cx="50" cy="52" rx="28" ry="26" fill="#f28c28"/>
-  <path d="M50 28v9M43 29l2 7M57 29l-2 7" stroke="#2a1a12" stroke-width="3" stroke-linecap="round"/>
-  <path d="M22 48l9 3M22 56l9 0M78 48l-9 3M78 56l-9 0" stroke="#2a1a12" stroke-width="3" stroke-linecap="round"/>
-  <ellipse cx="50" cy="64" rx="16" ry="12" fill="#fff4e0"/><ellipse cx="36" cy="58" rx="6" ry="5" fill="#fff4e0"/><ellipse cx="64" cy="58" rx="6" ry="5" fill="#fff4e0"/>
-  <circle cx="40" cy="47" r="3.6" fill="#f7d34a"/><circle cx="60" cy="47" r="3.6" fill="#f7d34a"/><ellipse cx="40" cy="47" rx="1.3" ry="3" fill="#1a1a1a"/><ellipse cx="60" cy="47" rx="1.3" ry="3" fill="#1a1a1a"/>
-  <path d="M45 58h10l-5 5z" fill="#c2455a"/><path d="M50 63v3M44 68Q50 72 56 68" stroke="#2a1a12" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <circle cx="42" cy="66" r=".9" fill="#2a1a12"/><circle cx="58" cy="66" r=".9" fill="#2a1a12"/>`},
- {n:"Mayur",g:"Peacock",bg:"#b8862b",d:()=>{let f="";for(let i=0;i<9;i++){const a=(-160+i*17.5)*Math.PI/180,x=50+38*Math.cos(a),y=62+38*Math.sin(a);f+=`<ellipse cx="${x}" cy="${y}" rx="8" ry="11" transform="rotate(${-70+i*17.5} ${x} ${y})" fill="#1f8a4c"/><circle cx="${x}" cy="${y}" r="4.6" fill="#1aa3a3"/><circle cx="${x}" cy="${y}" r="2.4" fill="#1e3fbf"/>`;}return f+`
-  <path d="M38 100Q36 72 50 66Q64 72 62 100Z" fill="#1e5fbf"/>
-  <ellipse cx="50" cy="50" rx="15" ry="17" fill="#1e5fbf"/>
-  <path d="M50 33l-6-11M50 33v-13M50 33l6-11" stroke="#1e3fbf" stroke-width="1.5"/><circle cx="44" cy="21" r="2.6" fill="#1aa3a3"/><circle cx="50" cy="19" r="2.6" fill="#1aa3a3"/><circle cx="56" cy="21" r="2.6" fill="#1aa3a3"/>
-  <path d="M38 46Q43 43 47 47Q43 50 38 46Z" fill="#fff"/><path d="M62 46Q57 43 53 47Q57 50 62 46Z" fill="#fff"/>
-  <circle cx="44" cy="47" r="2.2" fill="#1a1a1a"/><circle cx="56" cy="47" r="2.2" fill="#1a1a1a"/>
-  <path d="M46 54h8l-4 7z" fill="#f2b33c"/>`}},
- {n:"Ashwa",g:"Horse",bg:"#8b2f6b",d:()=>`
-  <path d="M33 30l4-14 8 12zM67 30l-4-14-8 12z" fill="#8a5126"/>
-  <ellipse cx="50" cy="52" rx="19" ry="27" fill="#a0632f"/>
-  <path d="M33 34Q40 18 56 22Q48 26 52 34Q44 28 40 40Z" fill="#3a2214"/><path d="M62 26Q70 30 70 44" stroke="#3a2214" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <path d="M50 34Q47 52 50 64Q53 52 50 34Z" fill="#fff3e2"/>
-  <ellipse cx="50" cy="70" rx="15" ry="11" fill="#c98a52"/>
-  <ellipse cx="44" cy="70" rx="2" ry="3" fill="#3a2214"/><ellipse cx="56" cy="70" rx="2" ry="3" fill="#3a2214"/>
-  <path d="M45 76Q50 79 55 76" stroke="#3a2214" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <circle cx="40" cy="47" r="2.8" fill="#1a1a1a"/><circle cx="60" cy="47" r="2.8" fill="#1a1a1a"/><circle cx="40.8" cy="46.2" r=".9" fill="#fff"/><circle cx="60.8" cy="46.2" r=".9" fill="#fff"/>
-  <path d="M20 96Q26 82 36 76M80 96Q74 82 64 76" stroke="#e9b73c" stroke-width="4" fill="none"/>`},
- {n:"Kapi",g:"Monkey",bg:"#1f7a8c",d:()=>`
-  <circle cx="25" cy="50" r="10" fill="#7a4a2a"/><circle cx="75" cy="50" r="10" fill="#7a4a2a"/><circle cx="25" cy="50" r="5.5" fill="#e8c39a"/><circle cx="75" cy="50" r="5.5" fill="#e8c39a"/>
-  <circle cx="50" cy="48" r="25" fill="#7a4a2a"/><path d="M42 24Q50 18 58 24Q52 22 50 28Q48 22 42 24Z" fill="#5a3218"/>
-  <circle cx="42" cy="45" r="10" fill="#e8c39a"/><circle cx="58" cy="45" r="10" fill="#e8c39a"/><ellipse cx="50" cy="59" rx="17" ry="12" fill="#e8c39a"/>
-  <circle cx="42" cy="45" r="3" fill="#1a1a1a"/><circle cx="58" cy="45" r="3" fill="#1a1a1a"/><circle cx="42.9" cy="44.1" r="1" fill="#fff"/><circle cx="58.9" cy="44.1" r="1" fill="#fff"/>
-  <circle cx="47" cy="55" r="1.3" fill="#5a3218"/><circle cx="53" cy="55" r="1.3" fill="#5a3218"/>
-  <path d="M41 60Q50 68 59 60" stroke="#5a3218" stroke-width="2" fill="none" stroke-linecap="round"/>`},
- {n:"Uluka",g:"Owl",bg:"#3d2391",d:()=>`
-  <path d="M27 30l6 14 8-8zM73 30l-6 14-8-8z" fill="#6e4428"/>
-  <ellipse cx="50" cy="58" rx="27" ry="30" fill="#8a5a3a"/>
-  <ellipse cx="50" cy="76" rx="16" ry="14" fill="#e6c79a"/><path d="M42 72q3 3 6 0M52 72q3 3 6 0M47 80q3 3 6 0" stroke="#b08458" stroke-width="1.4" fill="none"/>
-  <circle cx="39" cy="50" r="12" fill="#f3e2c0"/><circle cx="61" cy="50" r="12" fill="#f3e2c0"/>
-  <circle cx="39" cy="50" r="7.5" fill="#f7c235"/><circle cx="61" cy="50" r="7.5" fill="#f7c235"/>
-  <circle cx="39" cy="50" r="4.4" fill="#1a1a1a"/><circle cx="61" cy="50" r="4.4" fill="#1a1a1a"/><circle cx="40.4" cy="48.6" r="1.4" fill="#fff"/><circle cx="62.4" cy="48.6" r="1.4" fill="#fff"/>
-  <path d="M46 58h8l-4 7z" fill="#f28c28"/>`}
-];
-
-  var seq = 0;
-  function animal(a, s, uid) {
-    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 100 100" role="img" aria-label="' + a.g + '"><defs><clipPath id="' + uid + '"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#' + uid + ')"><rect width="100" height="100" fill="' + a.bg + '"/><circle cx="50" cy="40" r="34" fill="#fff" opacity=".08"/>' + a.d() + '</g></svg>';
+  var MASCOT = { gaja: 'elephant', sher: 'tiger', mayur: 'peacock', ashwa: 'horse', kapi: 'monkey', uluka: 'owl' };
+  var ACCENT = { raja: '#B8862B', veer: '#c0392b', kabir: '#1F9A5C', meera: '#E9A92C', ananya: '#b03a5b', tara: '#d06aa8',
+    gaja: '#7a8a9a', sher: '#e8841e', mayur: '#1f9a5c', ashwa: '#c0392b', kapi: '#2F63C4', uluka: '#8a4fd0' };
+  var ANIMAL = {
+    peacock: function () {
+      var s = '';
+      for (var i = -3; i <= 3; i++) { var a = i * 17; s += '<g transform="rotate(' + a + ' 60 96)"><path d="M60 96 L60 30" stroke="#2f8f6a" stroke-width="2"/><ellipse cx="60" cy="30" rx="7" ry="9" fill="#1f9a5c"/><ellipse cx="60" cy="31" rx="4" ry="5" fill="#E9C46A"/><ellipse cx="60" cy="32" rx="2.3" ry="3" fill="#1d3fa8"/></g>'; }
+      s += '<path d="M44 120 Q46 92 60 88 Q74 92 76 120Z" fill="#1f5fc4"/>';
+      s += '<path d="M60 92 Q50 84 52 66 Q54 50 60 48 Q68 50 68 64 Q68 80 60 92Z" fill="#2563c9"/>';
+      s += '<path d="M54 60 Q56 52 62 54" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="61" cy="57" r="2.4" fill="#111"/><circle cx="61.7" cy="56.3" r=".8" fill="#fff"/>';
+      s += '<path d="M67 60 L76 62 L67 65Z" fill="#E9C46A"/>';
+      s += '<path d="M58 48 L54 34 M60 48 L60 33 M62 48 L66 34" stroke="#1f5fc4" stroke-width="1.4"/><circle cx="54" cy="33" r="2.4" fill="#1f9a5c"/><circle cx="60" cy="32" r="2.4" fill="#1f9a5c"/><circle cx="66" cy="33" r="2.4" fill="#1f9a5c"/>';
+      return s;
+    },
+    elephant: function () {
+      var s = '<ellipse cx="30" cy="62" rx="20" ry="26" fill="#9aa3ad"/><ellipse cx="90" cy="62" rx="20" ry="26" fill="#9aa3ad"/><ellipse cx="31" cy="62" rx="13" ry="18" fill="#d9a3a8"/><ellipse cx="89" cy="62" rx="13" ry="18" fill="#d9a3a8"/>';
+      s += '<path d="M40 120 Q42 96 60 94 Q78 96 80 120Z" fill="#B3202B"/><path d="M42 110 h36" stroke="#E9C46A" stroke-width="2.4"/>';
+      s += '<ellipse cx="60" cy="56" rx="24" ry="26" fill="#b4bcc5"/>';
+      s += '<path d="M54 70 Q52 90 58 104 Q62 108 64 102 Q60 90 66 70Z" fill="#a7b0ba"/>';
+      s += '<path d="M48 76 Q44 84 46 90" stroke="#fffaf0" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M72 76 Q76 84 74 90" stroke="#fffaf0" stroke-width="4" fill="none" stroke-linecap="round"/>';
+      s += '<circle cx="51" cy="56" r="3" fill="#2b2118"/><circle cx="69" cy="56" r="3" fill="#2b2118"/><circle cx="52" cy="55" r="1" fill="#fff"/><circle cx="70" cy="55" r="1" fill="#fff"/>';
+      s += '<path d="M44 40 Q60 26 76 40 L72 46 Q60 38 48 46Z" fill="#B3202B" stroke="#E9C46A" stroke-width="1.6"/><path d="M60 34 L56 46 L60 52 L64 46Z" fill="#E9C46A"/><circle cx="60" cy="45" r="2" fill="#1f9a5c"/>';
+      s += '<circle cx="52" cy="50" r="1" fill="#E9C46A"/><circle cx="68" cy="50" r="1" fill="#E9C46A"/>';
+      return s;
+    },
+    tiger: function () {
+      var s = '<path d="M38 120 Q40 96 60 94 Q80 96 82 120Z" fill="#1F7A57"/><path d="M48 96 L60 106 L72 96" fill="none" stroke="#E9C46A" stroke-width="2.2"/>';
+      s += '<circle cx="38" cy="34" r="9" fill="#e8841e"/><circle cx="82" cy="34" r="9" fill="#e8841e"/><circle cx="38" cy="34" r="4.5" fill="#fff0dc"/><circle cx="82" cy="34" r="4.5" fill="#fff0dc"/>';
+      s += '<ellipse cx="60" cy="60" rx="28" ry="27" fill="#ee8a22"/>';
+      s += '<path d="M60 34 L56 44 L60 42 L64 44Z M42 48 L50 52 L42 56Z M78 48 L70 52 L78 56Z M36 64 L46 64 L36 70Z M84 64 L74 64 L84 70Z" fill="#2b1a10"/>';
+      s += '<ellipse cx="60" cy="72" rx="16" ry="12" fill="#fff4e4"/>';
+      s += '<path d="M47 56 Q51 51 55 56 Q51 59 47 56Z M65 56 Q69 51 73 56 Q69 59 65 56Z" fill="#f6d34c"/><circle cx="51" cy="56" r="1.6" fill="#111"/><circle cx="69" cy="56" r="1.6" fill="#111"/>';
+      s += '<path d="M56 66 L64 66 L60 70Z" fill="#c2505a"/><path d="M60 70 Q56 76 52 74 M60 70 Q64 76 68 74" fill="none" stroke="#2b1a10" stroke-width="1.4" stroke-linecap="round"/>';
+      s += '<path d="M44 72 L32 70 M44 75 L32 76 M76 72 L88 70 M76 75 L88 76" stroke="#fff" stroke-width=".8"/>';
+      return s;
+    },
+    horse: function () {
+      var s = '<path d="M40 120 Q42 98 58 94 L80 98 Q86 108 84 120Z" fill="#C0392B"/><path d="M44 108 L82 106" stroke="#E9C46A" stroke-width="2.4"/>';
+      s += '<path d="M44 100 Q40 70 48 46 Q54 30 70 30 Q84 32 88 52 Q94 72 90 84 Q86 92 78 90 Q70 80 66 62 Q62 80 62 100Z" fill="#f4efe4" stroke="#c9b88f" stroke-width="1"/>';
+      s += '<path d="M48 46 Q44 56 42 72 Q40 86 44 100 Q38 86 38 70 Q38 52 48 40Z" fill="#5a4636"/><path d="M50 36 Q56 22 70 28 Q60 30 54 40Z" fill="#5a4636"/>';
+      s += '<path d="M62 30 L58 16 L67 27Z M74 31 L76 16 L80 31Z" fill="#f4efe4" stroke="#c9b88f" stroke-width="1"/>';
+      s += '<circle cx="74" cy="50" r="3" fill="#2b2118"/><circle cx="75" cy="49" r="1" fill="#fff"/>';
+      s += '<ellipse cx="84" cy="82" rx="8" ry="7" fill="#e3d8c4"/><circle cx="86" cy="80" r="1.4" fill="#5a4636"/>';
+      s += '<path d="M66 38 L86 60 M80 40 L70 62" stroke="#E9C46A" stroke-width="2"/><circle cx="72" cy="48" r="2" fill="#C0392B"/>';
+      s += '<path d="M66 28 Q62 12 70 6 Q70 16 70 28Z" fill="#C0392B" stroke="#E9C46A" stroke-width=".8"/>';
+      return s;
+    },
+    monkey: function () {
+      var s = '<path d="M40 120 Q42 96 60 94 Q78 96 80 120Z" fill="#2F63C4"/><path d="M50 98 Q60 108 70 98" fill="none" stroke="#E9C46A" stroke-width="2.2"/>';
+      s += '<circle cx="34" cy="56" r="11" fill="#8a5a36"/><circle cx="86" cy="56" r="11" fill="#8a5a36"/><circle cx="34" cy="56" r="6" fill="#e9b98d"/><circle cx="86" cy="56" r="6" fill="#e9b98d"/>';
+      s += '<circle cx="60" cy="56" r="27" fill="#8a5a36"/>';
+      s += '<path d="M42 58 Q42 42 52 44 Q60 46 60 52 Q60 46 68 44 Q78 42 78 58 Q80 74 60 80 Q40 74 42 58Z" fill="#e9b98d"/>';
+      s += '<circle cx="52" cy="54" r="3.2" fill="#2b1a10"/><circle cx="68" cy="54" r="3.2" fill="#2b1a10"/><circle cx="53" cy="53" r="1.1" fill="#fff"/><circle cx="69" cy="53" r="1.1" fill="#fff"/>';
+      s += '<ellipse cx="57" cy="64" rx="1.4" ry="1" fill="#5a3a22"/><ellipse cx="63" cy="64" rx="1.4" ry="1" fill="#5a3a22"/>';
+      s += '<path d="M50 69 Q60 79 70 69 Q60 74 50 69Z" fill="#a8423b"/><path d="M56 71 Q60 75 64 71" fill="#fff"/>';
+      s += '<path d="M48 32 Q52 22 58 30" fill="none" stroke="#5a3a22" stroke-width="2.4" stroke-linecap="round"/>';
+      s += '<path d="M40 38 Q60 24 80 38 L76 34 Q60 22 44 34Z" fill="#F28C28"/>';
+      return s;
+    },
+    owl: function () {
+      var s = '<path d="M30 120 Q30 84 60 82 Q90 84 90 120Z" fill="#6b4fa0"/><path d="M44 120 Q46 96 60 94 Q74 96 76 120Z" fill="#d8c6ea"/>';
+      s += '<path d="M48 100 l4 4 l4 -4 M64 100 l4 4 l4 -4 M56 110 l4 4 l4 -4" fill="none" stroke="#8a6fbe" stroke-width="1.4"/>';
+      s += '<path d="M30 70 Q28 40 40 26 L46 38 Q60 30 74 38 L80 26 Q92 40 90 70 Q88 92 60 94 Q32 92 30 70Z" fill="#8a4fd0"/>';
+      s += '<circle cx="47" cy="58" r="14" fill="#f3ead9"/><circle cx="73" cy="58" r="14" fill="#f3ead9"/>';
+      s += '<circle cx="47" cy="58" r="8" fill="#E9C46A"/><circle cx="73" cy="58" r="8" fill="#E9C46A"/><circle cx="47" cy="58" r="4.4" fill="#111"/><circle cx="73" cy="58" r="4.4" fill="#111"/><circle cx="48.6" cy="56.4" r="1.4" fill="#fff"/><circle cx="74.6" cy="56.4" r="1.4" fill="#fff"/>';
+      s += '<path d="M56 70 L64 70 L60 78Z" fill="#E9A92C"/>';
+      s += '<circle cx="47" cy="58" r="15" fill="none" stroke="#7a5214" stroke-width="1.8"/><circle cx="73" cy="58" r="15" fill="none" stroke="#7a5214" stroke-width="1.8"/><path d="M62 58 h-4" stroke="#7a5214" stroke-width="1.8"/>';
+      return s;
+    },
+  };
+  function cartoon(k) {
+    var c = CH[k];
+    var g = id('cg'), a = ACCENT[k];
+    if (!c) return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="' + g + '" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="' + a + '" stop-opacity=".45"/></radialGradient><clipPath id="' + g + 'c"><circle cx="60" cy="60" r="56"/></clipPath></defs><circle cx="60" cy="60" r="58" fill="url(#' + g + ')"/><g clip-path="url(#' + g + 'c)"><g transform="translate(60 64) scale(1.05) translate(-60 -60)">' + ANIMAL[MASCOT[k]]() + '</g></g><circle cx="60" cy="60" r="56" fill="none" stroke="' + a + '" stroke-width="4"/></svg>';
+    var s = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="' + g + '" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="' + a + '" stop-opacity=".35"/></radialGradient></defs>';
+    s += '<defs><clipPath id="' + g + 'c"><circle cx="60" cy="60" r="56"/></clipPath></defs><circle cx="60" cy="60" r="58" fill="url(#' + g + ')"/><g clip-path="url(#' + g + 'c)">';
+    if (c.style === 'braid') s += '<path d="M28 60 Q26 20 60 18 Q94 20 92 60 L94 96 Q60 106 26 96Z" fill="' + c.hair + '"/>';
+    s += '<path d="M30 120 Q32 96 60 94 Q88 96 90 120Z" fill="' + c.attire + '"/><path d="M44 96 Q60 104 76 96" fill="none" stroke="' + c.attire2 + '" stroke-width="3"/>';
+    s += '<ellipse cx="60" cy="58" rx="31" ry="30" fill="' + c.skin + '"/>';
+    s += '<circle cx="31" cy="60" r="6" fill="' + c.skinD + '"/><circle cx="89" cy="60" r="6" fill="' + c.skinD + '"/>';
+    if (c.woman) s += '<circle cx="31" cy="70" r="3" fill="#E9C46A"/><circle cx="89" cy="70" r="3" fill="#E9C46A"/>';
+    [[48], [72]].forEach(function (e) { var x = e[0]; s += '<ellipse cx="' + x + '" cy="58" rx="6.5" ry="7.5" fill="#fff"/><circle cx="' + x + '" cy="59" r="4.6" fill="#3a2414"/><circle cx="' + (x + 1.6) + '" cy="57" r="1.7" fill="#fff"/><circle cx="' + (x - 1.4) + '" cy="61" r=".8" fill="#fff"/>'; });
+    s += '<path d="M40 47 Q48 42 55 46 M65 46 Q72 42 80 47" fill="none" stroke="' + (c.old ? '#9b928a' : c.hair) + '" stroke-width="2.6" stroke-linecap="round"/>';
+    s += '<ellipse cx="41" cy="70" rx="5" ry="3" fill="#f08a8a" opacity=".55"/><ellipse cx="79" cy="70" rx="5" ry="3" fill="#f08a8a" opacity=".55"/>';
+    s += c.moustache ? '<path d="M48 73 Q54 68 60 72 Q66 68 72 73 Q66 75 60 74 Q54 75 48 73Z" fill="' + c.hair + '"/><path d="M52 77 Q60 83 68 77" fill="none" stroke="#7a2e2a" stroke-width="2.2" stroke-linecap="round"/>'
+      : '<path d="M50 74 Q60 84 70 74 Q60 78 50 74Z" fill="#a8423b"/><path d="M54 75.5 Q60 79 66 75.5" fill="#fff"/>';
+    if (c.beard) s += '<path d="M32 64 Q36 90 60 91 Q84 90 88 64 Q82 80 60 81 Q38 80 32 64Z" fill="' + c.hair + '" opacity=".8"/>';
+    if (c.bindi) s += '<circle cx="60" cy="46" r="2.2" fill="#B3202B"/>';
+    if (c.style === 'braid') s += '<path d="M30 54 Q32 26 60 25 Q88 26 90 54 Q82 34 60 35 Q42 34 30 54Z" fill="' + c.hair + '"/>';
+    if (c.style === 'bun') s += '<circle cx="60" cy="24" r="11" fill="' + c.hair + '"/><path d="M30 56 Q30 28 60 28 Q90 28 90 56 Q84 36 60 36 Q38 36 30 56Z" fill="' + c.hair + '"/>';
+    if (c.style === 'short') s += '<path d="M30 54 Q28 24 60 22 Q92 24 90 54 Q86 36 60 34 Q34 36 30 54Z" fill="' + c.hair + '"/><path d="M40 30 Q60 22 80 30" fill="none" stroke="#4a3426" stroke-width="1.4"/>';
+    if (c.flower) s += '<g fill="#ffb703"><circle cx="76" cy="20" r="4"/><circle cx="81" cy="24" r="4"/><circle cx="75" cy="26" r="4"/></g><circle cx="77.5" cy="23.3" r="2" fill="#fb5607"/>';
+    if (c.style === 'quiff') s += '<path d="M30 54 Q28 26 50 22 Q64 14 80 24 Q94 34 90 54 Q86 38 74 36 Q60 30 48 36 Q36 40 30 54Z" fill="' + c.hair + '"/>';
+    if (c.style === 'turban') s += '<path d="M28 54 Q26 20 60 16 Q94 20 92 54 Q88 42 60 40 Q32 42 28 54Z" fill="' + c.attire2 + '"/><path d="M30 46 Q50 30 90 40 M32 36 Q56 22 86 28" fill="none" stroke="#8e2219" stroke-width="2.4"/><circle cx="60" cy="33" r="4.4" fill="#E9C46A" stroke="#7a5214"/><path d="M60 29 Q65 12 72 8 Q68 20 63 29Z" fill="#fff3c0" stroke="#E9C46A"/>';
+    if (c.glasses) s += '<circle cx="48" cy="58" r="9.5" fill="none" stroke="#7a5214" stroke-width="2.2"/><circle cx="72" cy="58" r="9.5" fill="none" stroke="#7a5214" stroke-width="2.2"/><path d="M57.5 58 h5" stroke="#7a5214" stroke-width="2.2"/>';
+    return s + '</g><circle cx="60" cy="60" r="56" fill="none" stroke="' + a + '" stroke-width="4"/></svg>';
   }
-  var LIST = PEOPLE.map(function (a, i) { return { id: 'p' + i, name: a.n, kind: a.g === 'Male' ? 'male' : 'female' }; })
-    .concat(ANIMALS.map(function (a, i) { return { id: 'a' + i, name: a.n, kind: 'animal', animal: a.g }; }));
+
+  var PEOPLE = [['raja', 'Raja', 'Male'], ['veer', 'Veer', 'Male'], ['kabir', 'Kabir', 'Male'], ['meera', 'Meera', 'Female'], ['ananya', 'Ananya', 'Female'], ['tara', 'Tara', 'Female']];
+  var ANIMALS = [['gaja', 'Gaja', 'Elephant'], ['sher', 'Sher', 'Tiger'], ['mayur', 'Mayur', 'Peacock'], ['ashwa', 'Ashwa', 'Horse'], ['kapi', 'Kapi', 'Monkey'], ['uluka', 'Uluka', 'Owl']];
+  var LIST = PEOPLE.map(function (a, i) { return { id: 'p' + i, name: a[1], kind: a[2] === 'Male' ? 'male' : 'female' }; })
+    .concat(ANIMALS.map(function (a, i) { return { id: 'a' + i, name: a[1], kind: 'animal', animal: a[2] }; }));
   var KEY = 'rc-avatar';
-  function valid(id) { return typeof id === 'string' && /^[pa][0-5]$/.test(id); }
-  function svg(id, size) {
+  function valid(v) { return typeof v === 'string' && /^[pa][0-5]$/.test(v); }
+  function svg(v, size) {
     size = size || 48;
-    if (!valid(id)) id = 'a0';
-    var uid = 'rcav' + (++seq);
-    var i = +id[1];
-    return id[0] === 'p' ? person(PEOPLE[i], size, uid) : animal(ANIMALS[i], size, uid);
+    if (!valid(v)) v = 'a0';
+    var row = (v[0] === 'p' ? PEOPLE : ANIMALS)[+v[1]];
+    return cartoon(row[0]).replace('<svg ', '<svg width="' + size + '" height="' + size + '" role="img" aria-label="' + row[1] + '" ');
   }
   function mine() {
     var v = null;
@@ -123,10 +137,10 @@ var ANIMALS=[
     try { window.localStorage.setItem(KEY, v); } catch (e) { /* storage off */ }
     return v;
   }
-  function setMine(id) {
-    if (!valid(id)) return;
-    try { window.localStorage.setItem(KEY, id); } catch (e) { /* storage off */ }
-    try { window.dispatchEvent(new CustomEvent('rc-avatar', { detail: id })); } catch (e) { /* old browser */ }
+  function setMine(v) {
+    if (!valid(v)) return;
+    try { window.localStorage.setItem(KEY, v); } catch (e) { /* storage off */ }
+    try { window.dispatchEvent(new CustomEvent('rc-avatar', { detail: v })); } catch (e) { /* old browser */ }
   }
   window.rcAvatars = { list: LIST, svg: svg, mine: mine, setMine: setMine, valid: valid };
 })();

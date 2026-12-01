@@ -1,3 +1,13 @@
+/* Games inside the app: in the Android app, EKAH, Chess, Sudoku and Word Puzzle open in the game layer (a full-screen
+   frame that slides in over Home, see rcLayer below) instead of replacing Home. A page inside the layer uses the app's
+   own Capacitor bridge, so sound, vibration, the back button and the system bars work as on a page of its own. */
+(function () {
+  if (window.parent === window) return;
+  try {
+    var P = window.parent;
+    if (P.rcLayer && P.Capacitor) { window.Capacitor = P.Capacitor; window.rcInLayer = true; }
+  } catch (e) { /* not our frame */ }
+})();
 /* Royal Club inside the Android app (Capacitor): make the pages feel like an app, not a website.
    Loaded by every page; does nothing in a normal browser.
    - html.rc-app class for app-only styles (no website footer or top-bar links, no text selection or long-press
@@ -114,12 +124,26 @@ window.rcPractice = function (game, result, info) {
   if (!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return;
   var root = document.documentElement;
   root.classList.add('rc-app');
+  var inLayer = !!window.rcInLayer;
+  if (inLayer) root.classList.add('rc-in-layer');
+  /* listeners on the app's plugins, removed when a page in the layer goes away (its frame closes or moves on) */
+  var handles = [];
+  var listen = function (plugin, ev, fn) {
+    try { var h = plugin.addListener(ev, fn); handles.push(h); return h; } catch (e) { return null; }
+  };
+  window.rcLayerCleanup = function () {
+    handles.splice(0).forEach(function (h) { Promise.resolve(h).then(function (x) { if (x && x.remove) x.remove(); }).catch(function () {}); });
+  };
+  window.addEventListener('pagehide', window.rcLayerCleanup);
 
   var css = [
     'html.rc-app{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}',
     'html.rc-app body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
     'html.rc-app input,html.rc-app textarea,html.rc-app select,html.rc-app [contenteditable]{-webkit-user-select:text;user-select:text}',
     'html.rc-app img{-webkit-user-drag:none}',
+    /* buttons press down a touch when tapped; no scrollbars (fixed bars, only the middle scrolls) */
+    'html.rc-app :is(button,[role="button"],a.btn,.btn):not(:disabled):active{filter:brightness(.9);scale:.97;transition:scale .06s,filter .06s}',
+    'html.rc-app ::-webkit-scrollbar{display:none}html.rc-app *{scrollbar-width:none}',
     /* website-only parts of the main site */
     'html.rc-app .app-shell>footer{display:none!important}',
     'html.rc-app .topbar nav{display:none!important}',
@@ -146,8 +170,29 @@ window.rcPractice = function (game, result, info) {
     try { Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true }); } catch (e) { /* read-only: keep the WebView's own */ }
   }
 
+  /* A light tick under your finger when you press a button (Settings › Vibration turns it off with the rest). */
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button,[role="button"],a.btn,.btn') : null;
+    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
+    try { navigator.vibrate(8); } catch (x) { /* none */ }
+  }, { passive: true, capture: true });
+
+  /* From the home screen, the other games' pages are fetched ahead while the phone is idle, so opening EKAH, Chess,
+     Sudoku or Word Puzzle shows at once instead of loading. */
+  if (location.pathname === '/') {
+    window.addEventListener('load', function () {
+      var go = function () {
+        ['/ekah/', '/ekah/client.js', '/ekah/engine.js', '/ekah/style.css', '/chess/', '/sudoku/', '/words/', '/app-skin.css', '/app-skin.js'].forEach(function (u) {
+          var l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.appendChild(l);
+        });
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 2500);
+    });
+  }
+
   /* Background music (rc-music.js): off unless switched on in Settings › Music. */
-  var music = document.createElement('script'); music.src = '/rc-music.js'; music.async = true; document.head.appendChild(music);
+  if (inLayer) { try { if (window.parent.rcMusic) window.rcMusic = window.parent.rcMusic; } catch (e) { /* none */ } }
+  else { var music = document.createElement('script'); music.src = '/rc-music.js'; music.async = true; document.head.appendChild(music); }
 
   /* App skin (app-skin.css + app-skin.js): the app lobby look for EKAH, Chess, Sudoku and Word Puzzle. */
   if (/^\/(ekah|chess|sudoku|words)\/(index\.html)?$/.test(location.pathname)) {
@@ -163,11 +208,28 @@ window.rcPractice = function (game, result, info) {
   /* Smooth page changes: a short fade before moving to another page of the app (home <-> EKAH, Chess, Sudoku, Word
      Puzzle), instead of a sudden blank flash. window.rcNavigate(url) does the same for script-driven moves. */
   var fadeCss = document.createElement('style');
-  fadeCss.textContent = 'html.rc-app body{transition:opacity .14s ease}html.rc-app.rc-leaving body{opacity:0}' +
-    '@media (prefers-reduced-motion:reduce){html.rc-app body{transition:none}}';
+  /* pages slide in from the right and slide out to the left, like screens in a phone app */
+  fadeCss.textContent = 'html.rc-app body{transition:opacity .14s ease,transform .14s ease;animation:rc-page-in .24s cubic-bezier(.2,.8,.2,1)}' +
+    'html.rc-app.rc-leaving body{opacity:0;transform:translateX(-18px)}' +
+    'html.rc-app.rc-back body{animation-name:rc-page-back}' +
+    '@keyframes rc-page-in{from{opacity:0;transform:translateX(22px)}}@keyframes rc-page-back{from{opacity:0;transform:translateX(-22px)}}' +
+    'html.rc-in-layer body{animation:none}' +
+    '@media (prefers-reduced-motion:reduce){html.rc-app body{transition:none;animation:none}}';
+  try { if (sessionStorage.getItem('rc-nav-back') === '1') { root.classList.add('rc-back'); sessionStorage.removeItem('rc-nav-back'); } } catch (e) { /* storage off */ }
   (document.head || root).appendChild(fadeCss);
+  var GAME_PAGE = /^\/(ekah|chess|sudoku|words)\//, isHome = function (p) { return p === '/' || p === '/index.html'; };
   window.rcNavigate = function (url) {
+    var u = null;
+    try { u = new URL(url, location.href); } catch (e) { /* old WebView */ }
+    if (u && u.origin === location.origin) {
+      if (inLayer) {                                   // inside the layer: Home closes the layer; other pages open in it
+        if (isHome(u.pathname)) { window.parent.rcLayer.close(u.search); return; }
+        location.href = u.href; return;
+      }
+      if (isHome(location.pathname) && GAME_PAGE.test(u.pathname)) { openLayer(u.href); return; }
+    }
     if (root.classList.contains('rc-leaving')) return;
+    try { if (new URL(url, location.href).pathname === '/') sessionStorage.setItem('rc-nav-back', '1'); } catch (e) { /* old WebView */ }
     root.classList.add('rc-leaving');
     setTimeout(function () { window.location.href = url; }, 120);
     setTimeout(function () { root.classList.remove('rc-leaving'); }, 1500);   // if the move was cancelled
@@ -183,7 +245,10 @@ window.rcPractice = function (game, result, info) {
   window.addEventListener('pageshow', function () { root.classList.remove('rc-leaving'); });
 
   var A = C.Plugins && C.Plugins.App;
-  var goBack = function () { if (window.history.length > 1) window.history.back(); else window.location.href = '/'; };
+  var goBack = function () {
+    if (inLayer) { window.parent.rcLayer.close(''); return; }
+    if (window.history.length > 1) window.history.back(); else window.location.href = '/';
+  };
 
   /* Full screen during games: while a game board is on screen the status bar (time, network, battery) and the
      navigation bar are hidden; a swipe from the edge shows them for a moment. Menus and lobbies keep it, on the dark bar behind it
@@ -194,6 +259,7 @@ window.rcPractice = function (game, result, info) {
   var inGame = function () { var el = document.querySelector(GAME_SEL); return !!el && el.getClientRects().length > 0; };
   var full = null, queued = false;
   var syncBars = function (force) {
+    if (root.classList.contains('rc-layer-open')) return;   // the page in the game layer looks after the bars
     var want = inGame();
     if (!SB || (!force && want === full)) return;
     full = want;
@@ -201,17 +267,79 @@ window.rcPractice = function (game, result, info) {
     ['StatusBar', 'NavigationBar'].forEach(function (bar) {
       try { var p = want ? SB.hide({ bar: bar }) : SB.show({ bar: bar }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
     });
+    if (!want) barStyle();
+  };
+  /* The status bar's icons follow the screen under them: light icons on the dark screens, dark icons on ivory ones. */
+  var lastStyle = '';
+  var barStyle = function () {
+    if (!SB || !SB.setStyle || root.classList.contains('rc-layer-open')) return;
+    var el = document.elementFromPoint(Math.round(window.innerWidth / 2), 4), rgb = null;
+    while (el && !rgb) {
+      var c = getComputedStyle(el).backgroundColor, m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+      if (m && (m[4] === undefined || +m[4] > .5)) rgb = m;
+      el = el.parentElement;
+    }
+    var lum = rgb ? (0.299 * rgb[1] + 0.587 * rgb[2] + 0.114 * rgb[3]) / 255 : 0;
+    var style = lum > 0.6 ? 'LIGHT' : 'DARK';
+    if (style === lastStyle) return;
+    lastStyle = style;
+    try { var p = SB.setStyle({ style: style }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
   };
   var queueSync = function () {
     if (queued) return;
     queued = true;
-    window.requestAnimationFrame(function () { queued = false; syncBars(false); });
+    window.requestAnimationFrame(function () { queued = false; syncBars(false); if (!full) barStyle(); });
   };
   document.addEventListener('DOMContentLoaded', function () {
     syncBars(true);
     new MutationObserver(queueSync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   });
-  if (A) A.addListener('resume', function () { syncBars(true); });   // Android can bring the bar back after the app was away
+  if (A) listen(A, 'resume', function () { syncBars(true); });   // Android can bring the bar back after the app was away
+
+  /* The game layer (Home only): a full-screen frame that slides in from the right over Home and slides away on Back.
+     Home stays open underneath, exactly as it was; when the layer closes, Home counts the games just played. */
+  var layer = null;
+  var layerCss = document.createElement('style');
+  layerCss.textContent = '.rc-layer{position:fixed;inset:0;z-index:2147480000;background:#06140F;' +
+    'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);' +
+    'transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:-14px 0 34px rgba(0,0,0,.5)}' +
+    '.rc-layer.in{transform:none}.rc-layer iframe{display:block;width:100%;height:100%;border:0;background:transparent}' +
+    '.rc-layer-shade{position:fixed;inset:0;z-index:2147479999;background:#000;opacity:0;transition:opacity .28s;pointer-events:none}' +
+    '.rc-layer-shade.in{opacity:.45}' +
+    '@media (prefers-reduced-motion:reduce){.rc-layer,.rc-layer-shade{transition:none}}';
+  (document.head || root).appendChild(layerCss);
+  function openLayer(href) {
+    if (layer) { layer.frame.src = href; return; }
+    var shade = document.createElement('div'); shade.className = 'rc-layer-shade';
+    var wrap = document.createElement('div'); wrap.className = 'rc-layer';
+    var f = document.createElement('iframe'); f.title = 'Game'; f.setAttribute('allow', 'autoplay; clipboard-write; web-share; fullscreen');
+    f.src = href;
+    wrap.appendChild(f); document.body.appendChild(shade); document.body.appendChild(wrap);
+    root.classList.add('rc-layer-open');
+    layer = { wrap: wrap, shade: shade, frame: f };
+    f.addEventListener('load', function () {
+      try {                                            // the strips behind the system bars take the game page's colour
+        var d = f.contentDocument, c = d && getComputedStyle(d.body).backgroundColor;
+        if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) wrap.style.backgroundColor = c;
+        f.contentWindow.focus();
+      } catch (e) { /* not ready */ }
+    });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { wrap.classList.add('in'); shade.classList.add('in'); }); });
+  }
+  function closeLayer(next) {
+    if (!layer) return;
+    var l = layer; layer = null;
+    try { if (l.frame.contentWindow && l.frame.contentWindow.rcLayerCleanup) l.frame.contentWindow.rcLayerCleanup(); } catch (e) { /* gone */ }
+    if (next) { window.location.href = '/index.html' + next; return; }   // Home with a request (for example ?buy=)
+    l.wrap.classList.remove('in'); l.shade.classList.remove('in');
+    setTimeout(function () {
+      l.wrap.remove(); l.shade.remove();
+      root.classList.remove('rc-layer-open');
+      full = null; syncBars(true); lastStyle = ''; barStyle();
+      window.dispatchEvent(new CustomEvent('rc:layer-closed'));
+    }, 290);
+  }
+  if (!inLayer && isHome(location.pathname)) window.rcLayer = { open: openLayer, close: closeLayer, isOpen: function () { return !!layer; } };
 
   /* rcConfirm({title, text, stay, leave}) → Promise<boolean>: the same ivory "Leave this game?" dialog as the main
      app (big gold STAY, smaller red leave button) for EKAH, Chess and Sudoku. true = leave. */
@@ -260,9 +388,9 @@ window.rcPractice = function (game, result, info) {
      - The main app (Home, Ludo, Snakes, Spades) handles the back button in React (src/lib/native.ts). */
   document.addEventListener('DOMContentLoaded', function () {
     if (!A || !document.body) return;
-    if (document.body.getAttribute('data-app-back') === 'page') { A.addListener('backButton', goBack); return; }
-    if (!document.getElementById('game')) return;
-    A.addListener('backButton', function () {
+    if (document.body.getAttribute('data-app-back') === 'page') { listen(A, 'backButton', goBack); return; }
+    if (!document.getElementById('game')) { if (inLayer) listen(A, 'backButton', function () { if (openDialog) openDialog(false); else goBack(); }); return; }
+    listen(A, 'backButton', function () {
       if (openDialog) { openDialog(false); return; }
       var sheets = window.rcAppBackSheets || [];                    // an open lobby sheet closes first (app-skin.js)
       for (var i = 0; i < sheets.length; i++) if (sheets[i]()) return;

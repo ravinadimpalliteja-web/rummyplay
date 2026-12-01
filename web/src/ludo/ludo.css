@@ -741,3 +741,43 @@ html.rc-app .ld-screen .ld-board-wrap{filter:drop-shadow(0 18px 30px rgba(0,0,0,
 .ld-speed span{flex:1}
 .ld-speed button{min-width:76px;min-height:34px;border-radius:17px;border:1.5px solid rgba(217,180,90,.6);background:transparent;color:inherit;font:700 13px inherit;font-family:inherit;cursor:pointer}
 .ld-speed button.on{background:linear-gradient(180deg,#ffe29a,#e9c46a);color:#2a1605;border-color:transparent}
+
+/* ===================================================================================================================
+   Tidy table (round 35): name on its own line on each player card, the board edge to edge with bigger tokens, one
+   status line, and a bottom row (Chat + Stickers; Rules + Style in Pass & Play).
+   =================================================================================================================== */
+/* player card: the name runs across the whole card; avatar, label and token count below it; the die on the right */
+.ld-seat{grid-template-rows:auto auto auto;row-gap:0;column-gap:8px}
+.ld-seat>.ld-seat-av,.ld-seat>.ld-seat-chip{grid-column:1;grid-row:2/span 2}
+.ld-seat>.ld-seat-txt{display:contents}
+.ld-seat .ld-seat-txt strong{grid-column:1/-1;grid-row:1;margin-bottom:3px}
+.ld-seat .ld-seat-txt small{grid-column:2;grid-row:2;align-self:end}
+.ld-seat .ld-seat-home{grid-column:2;grid-row:3;align-self:start}
+.ld-seat>.ld-sdie{grid-column:3;grid-row:2/span 2}
+.ld-seat-timer{top:-12px;right:-4px}
+
+/* one status line */
+.ld-status{margin:0;min-height:1.35em;font-size:14px;font-weight:700;line-height:1.35;color:#f1e3bd;text-align:center}
+.ld-status.ready{color:#FFE08A;font-weight:800}
+html.rc-app .ld-screen .ld-status{color:rgba(255,248,234,.85)}
+html.rc-app .ld-screen .ld-status.ready{color:#FFE08A}
+.ld-grow{flex:1 1 0;min-height:0}
+.ld-bottom{width:100%;max-width:760px;margin:0 auto}
+
+/* tokens: about 22% bigger on their squares, crisper outline; on your turn the ones you can move glow brighter */
+.ld-token .ld-piece{scale:1.22;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 0 .6px rgba(0,0,0,.7))}
+.ld-token.movable .ld-piece{animation:ldGlowHi .9s ease-in-out infinite}
+@keyframes ldGlowHi{0%,100%{filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 0 2px rgba(255,226,140,.7))}
+  50%{filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 0 8px #FFDC78) drop-shadow(0 0 3px #fff)}}
+@media (prefers-reduced-motion:reduce){.ld-token.movable .ld-piece{animation:none;filter:drop-shadow(0 0 6px #FFDC78) drop-shadow(0 0 2px #fff)}}
+
+@media (orientation:portrait){
+  .ld-main{justify-content:flex-start;gap:8px}
+  /* the board uses the phone's whole width: no side gap, a thinner frame */
+  .ld-stage{width:calc(100% + 12px);margin-inline:-6px}
+  .ld-board-wrap{padding:3px;border-radius:10px}
+}
+@media (orientation:landscape){
+  .ld-bottom{grid-area:reacts}
+  .ld-grow{display:none}
+}

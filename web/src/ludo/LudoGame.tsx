@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { Coin } from "../ui/Coin";
 import { reportGame } from "../lib/report";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { GameBar, IconButton, PaletteIcon, RulesIcon, SoundIcon, TurnTimer } from "../ui/GameBar";
+import { GameBar, IconButton, MoreMenu, PaletteIcon, RulesIcon, SoundIcon, TurnTimer } from "../ui/GameBar";
 import { RoomClient, clearLastRoom, deviceToken, lastRoom, randomPasscode, saveLastRoom, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
 import {
   ANIM, COLORS, LANE, SAFE, SPOTS, START, TRACK, YARD, absOf, bestMove, cellKey, cutsWith, move, newGame, pointOf, previewMove, roll, rollDie, turnOf,
@@ -21,7 +21,7 @@ import { inviteText } from "../lib/share";
 import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./ludo.css";
 import { LudoArt } from "../home/GameArt";
-import { PlayStart, RoomEye, WaitingRoom, useRoomChat } from "../room/RoomScreens";
+import { PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { Avatar, useMyAvatar } from "../app/avatar";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
@@ -127,7 +127,7 @@ const sCut = () => tone(520, .35, "sawtooth", .055, 0, 90);
 /* Recorded animal calls for the capture duels (public/sounds/animals/): the elephant's trumpet and the tiger's roar are
    real recordings (also used by Snakes & Ladders); the horse's whinny and the peacock's call are made for Ambaro. They are
    fetched once the first sound has played; until they arrive the generated sounds play instead. */
-const CALLS = { trumpet: "elephant-joy", roar: "tiger-joy", neigh: "horse-neigh", peacock: "peacock-call" } as const;
+const CALLS = { trumpet: "elephant-joy", roar: "tiger-joy", neigh: "horse-neigh", peacock: "peacock-call", horse: "horse-capture" } as const;
 type Call = keyof typeof CALLS;
 const callBuf: Partial<Record<Call, AudioBuffer>> = {};
 let callsAsked = false;
@@ -166,6 +166,8 @@ const sDuel = (set: TokenSet) => {
   switch (set) {
     case "sentry": hiss(.16, 3200, .09, .34, 6000, 2); tone(2350, .28, "triangle", .05, .38); tone(3130, .22, "sine", .03, .4); break;   // clash of steel
     case "horse":
+      /* canter hoofbeats on hard ground, a whinny that rises, trills and falls away, and a snort (one recording) */
+      if (call("horse", 0, .6)) break;
       [0, .08, .2, .28, .4, .48].forEach(w => { tone(110, .06, "sine", .14, .02 + w, 70); hiss(.05, 600, .05, .02 + w, 300, 1); });   // galloping hooves
       if (!call("neigh", .02, .55)) { tone(980, .1, "triangle", .05, .16, 1500); tone(1500, .22, "triangle", .045, .26, 760); }   // the whinny as it rears
       hiss(.18, 3000, .06, .36, 900, 1.5);                                                   // the kick
@@ -367,9 +369,14 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
 
   const rejoining = useRef<string | null>(null);   // room code we are trying to get back into
   const myAv = useMyAvatar();
-  const chat = useRoomChat(o => clientRef.current?.send(o), view?.you,
-    // room chat: text and stickers appear at the sender's corner of the board (text 4 s, stickers 3 s)
-    m => { if (typeof m.seat !== "number") return false; showBubble(m.seat, m.text ?? "", m.sticker, m.sticker ? 3000 : 4000); return true; });
+  /* Chat and Stickers at the bottom of the table. In a room they go to the room; against the computer they show at
+     your corner (with ready-made phrases in the chat box). Text and stickers appear at the sender's corner (4 s / 3 s). */
+  const inRoom = !!view && view.phase !== "lobby";
+  const chatRef = useRef<{ receive: (m: { t?: unknown; [k: string]: unknown }) => void } | null>(null);
+  const chat = useRoomChat(o => { if (inRoom) clientRef.current?.send(o); else chatRef.current?.receive({ ...(o as object), t: "say", seat: 0, name: "You" }); }, inRoom ? view?.you : 0,
+    m => { if (typeof m.seat !== "number") return false; showBubble(m.seat, m.text ?? "", m.sticker, m.sticker ? 3000 : 4000); return true; },
+    inRoom ? undefined : { local: true, phrases: PHRASES });
+  chatRef.current = chat;
 
   const clientRef = useRef<RoomClient | null>(null), skew = useRef(0), lastPhase = useRef<string | null>(null);
   const animatedN = useRef<number | null>(null), chain = useRef<Promise<void>>(Promise.resolve()), dispRef = useRef(disp);
@@ -621,11 +628,6 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const canMove = (seat: number, i: number) => ready && t!.stage === "move" && seat === t!.turn && forced == null && t!.moves.includes(i);
   const doRoll = () => { if (!canRoll) return; if (online) send({ t: "roll" }); else setLocal(g => (g ? roll(g, turnOf(g), rollDie()) : g)); };
   const doMove = (seat: number, i: number) => { if (!canMove(seat, i)) return; if (online) send({ t: "move", token: i }); else setLocal(g => (g ? move(g, turnOf(g), i) : g)); };
-  const react = (i: number) => {
-    if (!t) return;
-    if (online) { send({ t: "react", i }); return; }
-    showBubble(t.mode === "practice" ? 0 : t.turn, PHRASES[i]);
-  };
   useEffect(() => {
     if (sub !== "table") return;
     const k = (e: KeyboardEvent) => {
@@ -800,17 +802,20 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     </div>;
   };
   const turnName = t.names[t.turn];
+  const yourMove = canRoll || (holdsTurn && t.stage === "move" && !animating);
   const hint = t.stage === "gameEnd" ? "Game over"
     : canRoll ? (t.mode === "pass" ? `${turnName}: tap the dice` : t.sixes > 0 ? "Tap the dice to roll again" : "Tap the dice to roll")
     : holdsTurn && t.stage === "move" && !animating ? "Tap a glowing token" : animating ? "Moving…" : `${turnName}'s turn`;
   return <section className="ld-screen">
     <PieceDefs />
-    <GameBar game="Ludo" where={online && view ? `Room ${view.code}` : t.mode === "pass" ? "Pass & Play" : "Practice"} onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
-      {online && view && <span className="rs-chat-host" ref={chat.host} />}
-      {online && view && <RoomEye code={view.code} pass={view.passcode} game="Ludo" />}
+    <GameBar game="Ludo" chip={online && view ? <RoomChip code={view.code} pass={view.passcode} game="Ludo" /> : <span className="rc-chip plain">{t.mode === "pass" ? "PASS & PLAY" : "VS COMPUTER"}</span>}
+      onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
       <IconButton label={sound ? "Sound on" : "Sound off"} pressed={sound} onClick={() => { const v = !sound; setSound(v); try { window.localStorage.setItem("rc-ludo-sound", v ? "on" : "off"); } catch { /* ignore */ } }}><SoundIcon on={sound} /></IconButton>
-      <IconButton label="Board style" expanded={sheet === "style"} onClick={() => setSheet(sheet === "style" ? "none" : "style")}><PaletteIcon /></IconButton>
-      <IconButton label="Rules" expanded={sheet === "rules"} onClick={() => setSheet(sheet === "rules" ? "none" : "rules")}><RulesIcon /></IconButton>
+      <MoreMenu items={[
+        { label: "Board, tokens & speed", icon: <PaletteIcon />, onClick: () => setSheet("style") },
+        { label: "How to play", icon: <RulesIcon />, onClick: () => setSheet("rules") },
+        online ? { label: "Leave room", onClick: leaveRoom, danger: true } : { label: "Back to the lobby", onClick: () => setSub("lobby") },
+      ]} />
     </GameBar>
     <div className="ld-main">
       <div className="ld-seats top">{seatCard(0)}{seatCard(1)}</div>
@@ -868,11 +873,15 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
         </div>
       </div>
       <div className="ld-seats bottom">{seatCard(3)}{seatCard(2)}</div>
-      <div className="ld-status">
-        <span className={`ld-hint${canRoll ? " ready" : ""}`}>{hint}</span>
-        <p className="ld-msg" aria-live="polite">{msg}</p>
-      </div>
-      <div className="ld-reacts" aria-label="Quick messages">{PHRASES.map((p, i) => <button key={i} onClick={() => react(i)}>{p}</button>)}</div>
+      {/* one status line: what you should do on your turn, otherwise what just happened */}
+      <p className={`ld-status${yourMove ? " ready" : ""}`} aria-live="polite">{yourMove || !msg ? hint : msg}</p>
+      <span className="ld-grow" />
+      {t.mode === "pass"
+        ? <div className="rc-dock ld-bottom">
+            <button type="button" className="rc-pill" onClick={() => setSheet("rules")}><RulesIcon />Rules</button>
+            <button type="button" className="rc-pill" onClick={() => setSheet("style")}><PaletteIcon />Style</button>
+          </div>
+        : <div className="rc-dock ld-bottom" key={online ? "room" : "cpu"} ref={chat.dock} />}
     </div>
     {sheet !== "none" && <div className="ld-backdrop" onClick={() => setSheet("none")} />}
     {sheet === "rules" && <div className="ld-sheet" role="dialog" aria-label="Rules">

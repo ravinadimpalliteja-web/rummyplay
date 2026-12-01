@@ -9,6 +9,7 @@ export const isNativeApp = (): boolean => Capacitor.isNativePlatform();
 export function onNativeBack(onBack: () => boolean): () => void {
   if (!isNativeApp()) return () => {};
   const handle = NativeApp.addListener("backButton", () => {
+    if (document.documentElement.classList.contains("rc-layer-open")) return;   // a game in the layer handles it
     if (!onBack()) void NativeApp.exitApp();
   });
   return () => { void handle.then(h => h.remove()); };
@@ -19,6 +20,13 @@ export function onNativeBack(onBack: () => boolean): () => void {
 export function pageHref(href: string): string {
   if (!isNativeApp()) return href;
   return href.replace(/^(\/[a-z-]+\/)(\?|$)/, "$1index.html$2");
+}
+
+/** Open another page of the app: EKAH, Chess, Sudoku and Word Puzzle open in the game layer over Home in the app
+    (public/app-mode.js), other pages and the website move to the page. */
+export function openPage(href: string): void {
+  const url = pageHref(href), nav = (window as unknown as { rcNavigate?: (u: string) => void }).rcNavigate;
+  if (nav) nav(url); else window.location.href = url;
 }
 
 /** Invite links (https://royalclubgames.com/?join=ludo&room=K7QM&pass=4821, /chess/?room=…) open the app when it is
@@ -33,7 +41,7 @@ export function routeSiteLink(url: string | undefined | null): boolean {
   const here = window.location.pathname.replace(/index\.html$/, "") + window.location.search;
   const target = pageHref(u.pathname || "/") + u.search;
   if (here === (u.pathname || "/") + u.search) return true;
-  window.location.href = target;
+  openPage(u.pathname + u.search);
   return true;
 }
 export function listenForSiteLinks() {

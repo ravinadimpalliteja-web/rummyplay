@@ -18,8 +18,7 @@
 <title>EKAH · Ambaro</title>
 <meta name="description" content="EKAH, the Indian matching card game on Ambaro. Free to play against the computer or with friends.">
 <meta name="theme-color" content="#1C103A">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/rc-ui.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -211,6 +210,7 @@
     </div>
     <div class="hand" id="hand" aria-label="Your cards"></div>
   </div>
+  <div class="rc-dock ek-dock" id="chatDock"></div>
 </section>
 
 <div class="overlay hidden" id="pickerOverlay" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
@@ -255,7 +255,6 @@
     <h2 class="display" id="guideTitle">How to play EKAH</h2>
     <div class="guide-body" id="guideBody"></div>
     <button class="btn primary" id="guideClose">Got it</button>
-    <button class="btn ghost" id="guidePlay">Play a guided game</button>
   </div>
 </div>
 

@@ -227,7 +227,6 @@
     renderHand(v, first);
     layout();
     if (deal) startDeal(v);
-    else setTimeout(() => momentTips(view), 500);
     handleEvents(v, first);
     handlePeek(v, first);
     handleRound(v, prev, first);
@@ -528,7 +527,6 @@
         $('pile').classList.remove('reveal'); void $('pile').offsetWidth; $('pile').classList.add('reveal');
         Sound.play('play');
         cards.forEach((el) => el.classList.remove('flipin'));
-        firstTips();
       }, 420 + cards.length * 50));
     }, dealMs));
   }
@@ -536,60 +534,6 @@
     dealTimers.forEach(clearTimeout); dealTimers = [];
     dealing = false; dealUntil = 0;
     $('hand').classList.remove('undealt'); $('pile').classList.remove('undealt');
-  }
-  /* First game on this device: three short tips pointing at the real controls. */
-  function firstTips() {
-    if (!window.rcCoach || !view || view.phase !== 'play') return;
-    momentAfter = true;
-    window.rcCoach('ekah', [
-      { title: 'Your cards', text: 'Cards that glow gold can be played. Match the <b>colour</b> or the <b>number</b> on the pile, then tap the card.', target: '#hand', pad: 4 },
-      { title: 'No glowing card?', text: 'Tap the <b>deck</b> to draw one. If it fits you can play it straight away.', target: '#deck' },
-      { title: 'Two cards left?', text: 'Tap <b>EKAH!</b> before you play your second-last card, or another player can catch you for 2 cards.', target: '#meSeat' },
-      { title: 'Which way?', text: 'The gold arrows show whose turn comes next. A <b>Chakra</b> turns them round.', target: '#dirLabel' }
-    ]).then(() => { momentAfter = false; setTimeout(() => momentTips(view), 300); });
-  }
-  /* The guided game's teaching: the first time each special moment comes up on your turn in a game against the
-     computer, one short tip points at the card (once per device each). The guided first deal (rigGuided) makes
-     these come up in the first few turns. */
-  let momentAfter = false;
-  const MOMENTS = [
-    { key: 'attack', test: (v) => v.pending > 0, title: 'Cards are coming at you!',
-      text: (v) => 'The last player sent you <b>' + v.pending + ' cards</b>. Answer with your own <b>Rin</b> (or a <b>Mahakal</b>) to pass them on, or tap the deck to pick them up.', target: () => '#deck' },
-    { key: 'jodi', test: (v) => (v.jodi || []).length > 0, title: 'Jodi!',
-      text: () => 'You have two of the <b>same card</b>. Play them together as a <b>Jodi</b> to use the colour\'s power: Agni makes the next player draw 1, Jal lets you see a card, Prithvi lets you drop an extra card, Vayu gives a card away.', target: (v) => '#hand [data-id="' + v.jodi[0] + '"]' },
-    { key: 'mahakal', type: 'mahakal', title: 'Mahakal', text: () => 'The strongest card. Play it on anything, choose the next colour, and the next player picks up <b>4</b>.' },
-    { key: 'brahma', type: 'brahma', title: 'Brahma', text: () => 'A wild card: play it on anything and <b>choose the next colour</b>. Great when nothing else fits.' },
-    { key: 'rin', type: 'rin', title: 'Rin', text: () => 'The next player picks up <b>2 cards</b>, unless they answer with a Rin of their own, which passes the cards on.' },
-    { key: 'maya', type: 'maya', title: 'Maya', text: () => 'The next player <b>misses their turn</b>.' },
-    { key: 'chakra', type: 'chakra', title: 'Chakra', text: () => 'Play goes the <b>other way round</b>. With two players, you play again.' },
-  ];
-  function momentTips(v) {
-    if (!window.rcCoach || window.rcCoach.active || momentAfter || dealing || !v || v.phase !== 'play' || v.turn !== v.you || !ctrl || ctrl.online) return;
-    const hand = v.hand || [], legal = new Set(v.legal || []);
-    for (const m of MOMENTS) {
-      if (store.get('ekahTip-' + m.key)) continue;
-      let card = null;
-      if (m.type) { card = hand.find((c) => c.type === m.type && legal.has(c.id)); if (!card) continue; }
-      else if (!m.test(v)) continue;
-      store.set('ekahTip-' + m.key, '1');
-      window.rcCoach('ekah-' + m.key, [{ title: m.title, text: m.text(v), target: card ? '#hand [data-id="' + card.id + '"]' : m.target(v), pad: 4 }]);
-      return;                                  // one tip per turn
-    }
-  }
-  /* The guided first game: the first EKAH game on this device deals you a hand that shows the special cards early
-     (a Jodi, Maya, Rin, Chakra and Brahma) on an Agni 7. Everything else is a normal game. */
-  function rigGuided(g) {
-    const all = g.deck.concat(g.discard, ...g.players.map((p) => p.hand));
-    const take = (f) => { const i = all.findIndex(f); return i < 0 ? null : all.splice(i, 1)[0]; };
-    const num = (suit, v) => (c) => c.type === 'num' && c.suit === suit && c.value === v;
-    const mine = [num('AGNI', 4), num('AGNI', 4), (c) => c.type === 'maya' && c.suit === 'AGNI', num('JAL', 7), (c) => c.type === 'rin' && c.suit === 'JAL', (c) => c.type === 'brahma', (c) => c.type === 'chakra' && c.suit === 'PRITHVI'].map(take);
-    const top = take(num('AGNI', 7));
-    if (mine.some((c) => !c) || !top) return;
-    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(g.rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
-    g.players.forEach((p, i) => { p.hand = i === 0 ? mine : all.splice(-7, 7); });
-    g.discard = [top]; g.color = top.suit; g.deck = all; g.turn = 0; g.direction = 1; g.pending = 0; g.attack = null; g.pendingDrawn = null;
-    for (const ev of g.events || []) if (ev.type === 'round') ev.card = top;
-    if (Array.isArray(g.events)) g.events = g.events.filter((ev) => ev.type !== 'skip' && ev.type !== 'reverse');
   }
   function bubble(pi, text, kind, color, delay) {
     setTimeout(() => {
@@ -927,9 +871,12 @@
   $('jodiCancel').addEventListener('click', closeJodi);
 
   // ---------- how to play ----------
-  function gcard(c, title, text) {
-    return '<div class="gcard">' + cardHTML(c) + '<div><b>' + title + '</b><span>' + text + '</span></div></div>';
+  function gcard(c, title, text, dia) {
+    return '<div class="gcard' + (dia ? ' has-dia' : '') + '">' + cardHTML(c) + '<div><b>' + title + '</b><span>' + text + '</span></div>' + (dia ? '<div class="gdia" aria-hidden="true">' + dia + '</div>' : '') + '</div>';
   }
+  /* small pictures of what happens at the table: seats (gp) joined by arrows */
+  const gp = (name, cls, note) => '<span class="gp' + (cls ? ' ' + cls : '') + '"><i>' + name.charAt(0) + '</i>' + (note || name) + '</span>';
+  const ga = (t) => '<em>' + (t || '→') + '</em>';
   function buildGuide() {
     const pairs = E.SUITS.map((s) => {
       const c = { type: 'num', suit: s, value: 7 };
@@ -944,13 +891,18 @@
         '<li>Before you play the card that leaves you with one card, tap <b>EKAH!</b></li></ol></section>' +
       '<section><h3>The four suits and their Jodi powers</h3><p>Hold both copies of the same number in the same suit, for example two Agni 7s, and they get a gold <b>JODI</b> tag. Tap one to play the pair together and use that suit\'s power. A Jodi is your whole turn.</p><div class="gcards">' + pairs + '</div></section>' +
       '<section><h3>Action cards</h3><div class="gcards">' +
-        gcard({ type: 'maya', suit: 'VAYU' }, 'Maya · Skip', 'The next player misses their turn.') +
-        gcard({ type: 'chakra', suit: 'JAL' }, 'Chakra · Reverse', 'Play changes direction. With two players it works like Maya.') +
-        gcard({ type: 'rin', suit: 'AGNI' }, 'Rin · Draw two', 'The next player takes 2 cards and misses their turn, unless they answer it (see Stacking).') +
+        gcard({ type: 'chakra', suit: 'JAL' }, 'Chakra · the wheel', 'Play changes direction. With two players it works like Maya: you play again.',
+          '<span class="gwheel">⟲</span>' + gp('You') + ga('←') + gp('Meera') + ga('←') + gp('Arjun') + '<small>the arrows turn round</small>') +
+        gcard({ type: 'rin', suit: 'AGNI' }, 'Rin · draw two', 'The next player takes 2 cards and misses their turn, unless they answer with their own Rin, which passes the cards on (+4, +6…).',
+          gp('You') + ga() + gp('Meera', 'hit', 'Meera +2') + '<small>or she plays a Rin</small>' + ga() + gp('Arjun', 'hit', 'Arjun +4')) +
+        gcard({ type: 'maya', suit: 'VAYU' }, 'Maya · skip', 'The next player misses their turn.',
+          gp('You') + ga() + gp('Meera', 'skip', 'Meera skipped') + ga() + gp('Arjun', 'go', 'Arjun plays')) +
       '</div></section>' +
-      '<section><h3>Wild cards</h3><div class="gcards">' +
-        gcard({ type: 'brahma', suit: null }, 'Brahma · Wild', 'Play it on anything and choose the suit that comes next.') +
-        gcard({ type: 'mahakal', suit: null }, 'Mahakal · Wild draw four', 'Play it on anything, choose the suit, and the next player takes 4 cards and misses their turn, unless they answer it.') +
+      '<section><h3>Wild cards · play on anything</h3><div class="gcards">' +
+        gcard({ type: 'brahma', suit: null }, 'Brahma · wild', 'Play it on anything and choose the suit that comes next.',
+          '<span class="gsw"><b style="background:#E8641E"></b><b style="background:#2F63C4"></b><b style="background:#1F9A5C"></b><b style="background:#8a4fd0"></b></span><small>you choose the next colour</small>') +
+        gcard({ type: 'mahakal', suit: null }, 'Mahakal · wild draw four', 'The strongest card. Play it on anything, choose the suit, and the next player takes 4 cards and misses their turn, unless they answer it.',
+          gp('You') + ga() + gp('Meera', 'hit', 'Meera +4') + '<small>+ you choose the colour</small>') +
       '</div></section>' +
       '<section><h3>Stacking Rin and Mahakal</h3><p>When a Rin or Mahakal is played on you, a red <b>+2</b> or <b>+4</b> appears on the pile. Before you take the cards, you can answer with one of the glowing cards:</p><ul>' +
         '<li><b>Rin</b> adds 2 and passes it on. It must match the top card: any Rin on a Rin, or a Rin of the top card\'s suit (after a Mahakal, the chosen suit).</li>' +
@@ -967,14 +919,11 @@
   function openGuide() {
     if (!$('guideBody').innerHTML) buildGuide();
     $('guideOverlay').classList.remove('hidden');
-    $('guidePlay').classList.toggle('hidden', !$('game').classList.contains('hidden'));
     $('guideClose').focus();
   }
   $('openGuide').addEventListener('click', openGuide);
   $('helpBtn').addEventListener('click', openGuide);
   $('guideClose').addEventListener('click', () => $('guideOverlay').classList.add('hidden'));
-  // a guided game from the lobby (in a game, the guide only explains)
-  $('guidePlay').addEventListener('click', () => { $('guideOverlay').classList.add('hidden'); if (window.rcEkahGuided) window.rcEkahGuided(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     ['guideOverlay', 'peekOverlay', 'jodiOverlay', 'pickerOverlay'].forEach((o) => $(o).classList.add('hidden'));
@@ -1134,8 +1083,8 @@
 
   const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
   let eyeRoom = null;
-  const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-tools'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
-  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('#game .topbar .rc-bar-tools'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1),
+  const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-name'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
+  const chat = window.rcChat ? window.rcChat.mount({ dock: document.getElementById('chatDock'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1),
     // messages appear as a bubble beside the sender's seat at the table (yours: above your hand)
     anchor: (seat) => (eyeRoom && seat === eyeRoom.you ? document.getElementById('meSeat') : document.querySelector('#opps [data-seat="' + seat + '"]')) }) : null;
   if (chat) chat.setVisible(false);
@@ -1264,7 +1213,7 @@
   $('copyLink').addEventListener('click', () => { const t = inviteText(); copyText(t).then((ok) => toast(ok ? 'Invite copied' : t)); });
   $('shareWa').addEventListener('click', () => {
     const url = 'https://wa.me/?text=' + encodeURIComponent(inviteText());
-    if (isApp) { location.href = url; return; }
+    if (isApp) { (window.rcInLayer ? window.top : window).location.href = url; return; }
     const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
   });
 
@@ -1438,22 +1387,16 @@
   })();
   $('learnCards').innerHTML = [{ type: 'num', suit: 'JAL', value: 7 }, { type: 'maya', suit: 'VAYU' }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
   $('homeFan').innerHTML = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'maya', suit: 'JAL' }, { type: 'num', suit: 'PRITHVI', value: 9 }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
-  /* guided: the first game on this device (or chosen from "Guided first game") deals the teaching hand (rigGuided) */
-  function playLocalGame(guided) {
+  function playLocalGame() {
     const target = localPick.read();
     if (target === null) { $('localErr').textContent = 'Enter a winning score from 50 to 1000.'; return; }
     $('localErr').textContent = '';
     store.set('ekahTarget', String(target));
-    const played = window.rcStats ? window.rcStats('ekah').played : 0;
-    if (guided === undefined) guided = !store.get('ekahGuided') && !played;
-    if (guided) { store.set('ekahGuided', '1'); ['attack', 'jodi', 'mahakal', 'brahma', 'rin', 'maya', 'chakra'].forEach((k) => { store.del('ekahTip-' + k); try { localStorage.removeItem('rc-coach-ekah-' + k); } catch (e) { /* storage off */ } }); }
-    ctrl = LocalGame(playerName(), Number($('bots').value), target, null, store.get('ekahLevel') || 'normal', houseRead('local'), guided ? rigGuided : null);
+    ctrl = LocalGame(playerName(), Number($('bots').value), target, null, store.get('ekahLevel') || 'normal', houseRead('local'), null);
     ctrl.start();
-    if (guided) toast('Guided game: tips will show the special cards as they come up');
   }
-  window.rcEkahGuided = () => playLocalGame(true);
   /* Home's "Play again" opens /ekah/?play=1: start a game against the computer with the saved settings */
-  if (/[?&]play=1/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => playLocalGame(false), 120); }
+  if (/[?&]play=1/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => playLocalGame(), 120); }
   $('playLocal').addEventListener('click', () => playLocalGame());
   $('continueBtn').addEventListener('click', () => {
     const g = readSave();

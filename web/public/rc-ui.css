@@ -52,3 +52,12 @@ html.rc-app .rc-bar-back:active,html.rc-app .rc-ibtn:active{transform:translateY
 html.rc-app .rc-bar-brand img{height:36px}
 html.rc-app .rc-bar-name strong{color:#FFE29A;font-size:16px}
 html.rc-app .rc-bar-name small{color:rgba(255,255,255,.72)}
+
+/* The ⋯ menu in a game's top bar */
+.rc-more{position:relative;display:inline-flex}
+.rc-more-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:70;min-width:200px;display:flex;flex-direction:column;padding:6px;border-radius:16px;background:linear-gradient(180deg,#14543F,#0A3527);border:1.5px solid #E9C46A;box-shadow:0 14px 30px rgba(0,0,0,.5);animation:rc-more-in .16s ease-out}
+.rc-more-menu button{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border:0;border-radius:11px;background:none;color:#FFF8EA;font:700 15px "Baloo 2",system-ui,sans-serif;text-align:left;cursor:pointer}
+.rc-more-menu button:active,.rc-more-menu button:hover{background:rgba(255,255,255,.08)}
+.rc-more-menu button svg{width:20px;height:20px;color:#FFE29A;flex:none}
+.rc-more-menu button.danger{color:#FFB4A8}.rc-more-menu button.danger svg{color:#FFB4A8}
+@keyframes rc-more-in{from{opacity:0;transform:translateY(-6px)}}

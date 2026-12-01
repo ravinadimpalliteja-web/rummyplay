@@ -8,6 +8,10 @@
        show    optional function (msg) -> true when the game showed it next to the sender's seat (no top pop-up)
        anchor  optional function (seat) -> the element of that player's seat; the message then appears as a bubble
                beside it (plain-HTML games), instead of the pop-up at the top
+       dock    optional element at the bottom of the table: a wide "Chat" and a wide "Stickers" button go into it
+               (instead of the chat icon in the top bar). Stickers open their own panel; one tap sends and closes it.
+       emojis  optional list of emojis shown in a row in the chat box (tap to add to the message). Snakes puts 🐍 🪜 first.
+       phrases optional ready-made phrases shown in the chat box (only against the computer; rooms have none)
    Long-press any element marked data-rcc-quick (your own avatar) for your 5 most-used stickers.
    In the chat sheet, "Mute" next to a player's name hides their messages for the rest of the room.
      chat.receive(m)   pass every {t:'say'} and {t:'sayLog'} message from the server
@@ -25,6 +29,8 @@
     ['wink', 'Wink'], ['sleep', 'Sleepy'], ['hug', 'Big hug'], ['namaste', 'Namaste'], ['hi', 'Hi!'],
   ];
   const LABEL = Object.fromEntries(STICKERS);
+  const BASE_EMOJIS = ['😂', '😮', '👏', '🎉', '🙏', '🔥', '😢', '👍', '😎', '❤️'];
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const src = (k) => '/stickers/' + k + '.webp';
   const av = () => (window.rcAvatars ? window.rcAvatars.mine() : null);
   const avSvg = (id, size) => (window.rcAvatars && id ? window.rcAvatars.svg(id, size) : '');
@@ -73,6 +79,19 @@
       '.rcc-mute{margin-left:8px;border:0;border-radius:99px;padding:0 7px;font:700 10px system-ui,sans-serif;background:rgba(255,255,255,.18);color:inherit;cursor:pointer;vertical-align:1px}',
       '.rcc-quick{position:fixed;z-index:2147482500;display:flex;gap:4px;padding:6px;border-radius:18px;background:rgba(6,30,22,.95);border:1.5px solid #E9C46A;box-shadow:0 10px 24px rgba(0,0,0,.45);animation:rcc-pop .18s ease-out}',
       '.rcc-quick button{border:0;background:none;padding:2px;border-radius:12px;cursor:pointer}.rcc-quick button:active{background:rgba(255,255,255,.15)}.rcc-quick img{width:46px;height:46px;display:block}',
+      '.rc-dock{display:flex;gap:10px;padding:8px 2px calc(6px + env(safe-area-inset-bottom,0px));flex:none}',
+      '.rc-dock:not(:has(>:not([hidden]))){display:none}',
+      '.rcc-pill{flex:1;position:relative;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;border:1.5px solid rgba(233,196,106,.55);background:rgba(0,0,0,.3);color:#FFE29A;font:800 15px "Baloo 2",system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent}',
+      '.rcc-pill:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}.rcc-pill[hidden]{display:none}.rcc-pill svg{flex:none}',
+      '.rcc-pill .rcc-badge{top:-6px;right:-4px}',
+      '.rcc-stk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 14px 16px;overflow-y:auto;overscroll-behavior:contain}',
+      '.rcc-stk-grid button{aspect-ratio:1;border-radius:18px;border:1.5px solid transparent;background:rgba(0,0,0,.22);padding:6px;cursor:pointer}',
+      '.rcc-stk-grid button:active{border-color:#E9C46A;background:rgba(233,196,106,.16);transform:scale(.96)}',
+      '.rcc-stk-grid img{width:100%;height:100%;object-fit:contain;display:block}',
+      '.rcc-chips{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:none;flex:none}.rcc-chips::-webkit-scrollbar{display:none}',
+      '.rcc-chips button{flex:none;height:36px;min-width:36px;padding:0 8px;border-radius:12px;border:0;background:rgba(0,0,0,.28);color:#FFF8EA;font:700 18px/1 system-ui,sans-serif;cursor:pointer}',
+      '.rcc-chips button:active{background:rgba(233,196,106,.3)}',
+      '.rcc-chips.ph button{font:700 13.5px/1 "Baloo 2",system-ui,sans-serif;padding:0 12px;border:1px solid rgba(233,196,106,.4)}',
       '@media (prefers-reduced-motion:reduce){.rcc-sheet,.rcc-pop,.rcc-pop img{animation:none}}',
     ].join('\n');
     document.head.appendChild(st);
@@ -87,13 +106,24 @@
   function mount(o) {
     css();
     const items = [];
+    const EMOJIS = () => { const first = o.emojis || []; return first.concat(BASE_EMOJIS.filter((e) => first.indexOf(e) < 0)); };
     const muted = new Set();                       // seats this player has muted (this room only)
     let unread = 0, open = false, scrim = null, popTimer = 0, pop = null, lastSticker = 0;
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'rcc-btn'; btn.setAttribute('aria-label', 'Room chat');
     btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg><span class="rcc-badge" hidden></span>';
+    let sbtn = null;
+    if (o.dock) {                                   // wide Chat and Stickers buttons at the bottom of the table
+      btn.className = 'rcc-pill rcc-chat';
+      btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>Chat<span class="rcc-badge" hidden></span>';
+      btn.setAttribute('aria-label', o.local ? 'Chat' : 'Room chat');
+      sbtn = document.createElement('button');
+      sbtn.type = 'button'; sbtn.className = 'rcc-pill rcc-stk'; sbtn.setAttribute('aria-label', 'Stickers');
+      sbtn.innerHTML = '<img src="' + src('thumbsup') + '" alt="" width="26" height="26" style="display:block">Stickers';
+      o.dock.appendChild(btn); o.dock.appendChild(sbtn);
+      sbtn.addEventListener('click', () => showStickers());
+    } else if (o.parent) o.parent.appendChild(btn);
     const badge = btn.querySelector('.rcc-badge');
-    if (o.parent) o.parent.appendChild(btn);
     btn.addEventListener('click', () => (open ? close() : show()));
 
     const paintBadge = () => { badge.hidden = !unread; badge.textContent = unread > 9 ? '9+' : String(unread); };
@@ -164,11 +194,13 @@
       open = true; unread = 0; paintBadge();
       scrim = document.createElement('div'); scrim.className = 'rcc-scrim'; scrim.setAttribute('role', 'presentation');
       scrim.innerHTML = '<div class="rcc-sheet" role="dialog" aria-modal="true" aria-labelledby="rcc-t">' +
-        '<div class="rcc-head"><b id="rcc-t">Room chat</b><button type="button" aria-label="Close chat">×</button></div>' +
-        '<p class="rcc-note">Only the players in this room see these messages.</p>' +
+        '<div class="rcc-head"><b id="rcc-t">' + (o.local ? 'Chat' : 'Room chat') + '</b><button type="button" aria-label="Close chat">×</button></div>' +
+        (o.local ? '' : '<p class="rcc-note">Only the players in this room see these messages.</p>') +
         '<div class="rcc-list" aria-live="polite"></div>' +
+        (o.phrases && o.phrases.length ? '<div class="rcc-chips ph" role="group" aria-label="Quick phrases">' + o.phrases.map((p, i) => '<button type="button" data-p="' + i + '">' + esc(p) + '</button>').join('') + '</div>' : '') +
+        '<div class="rcc-chips" role="group" aria-label="Emojis">' + EMOJIS().map((e) => '<button type="button" data-e="' + e + '">' + e + '</button>').join('') + '</div>' +
         '<div class="rcc-tray" hidden></div><p class="rcc-err" role="alert"></p>' +
-        '<form class="rcc-bar"><button type="button" class="rcc-ele" aria-pressed="false" aria-label="Elephant stickers">🐘</button>' +
+        '<form class="rcc-bar">' + (o.dock ? '' : '<button type="button" class="rcc-ele" aria-pressed="false" aria-label="Elephant stickers">🐘</button>') +
         '<input type="text" maxlength="120" placeholder="Type a message" aria-label="Message" enterkeyhint="send" autocomplete="off">' +
         '<button type="submit" class="rcc-send">Send</button></form></div>';
       document.body.appendChild(scrim);
@@ -178,7 +210,14 @@
       paintList();
       scrim.addEventListener('click', (e) => { if (e.target === scrim) close(); });
       scrim.querySelector('.rcc-head button').addEventListener('click', close);
-      ele.addEventListener('click', () => { tray.hidden = !tray.hidden; ele.setAttribute('aria-pressed', String(!tray.hidden)); });
+      if (ele) ele.addEventListener('click', () => { tray.hidden = !tray.hidden; ele.setAttribute('aria-pressed', String(!tray.hidden)); });
+      scrim.querySelectorAll('.rcc-chips').forEach((row) => row.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.p != null) { o.send({ t: 'say', text: o.phrases[+b.dataset.p], av: av() }); close(); return; }
+        const at = input.selectionStart == null ? input.value.length : input.selectionStart;
+        input.value = (input.value.slice(0, at) + b.dataset.e + input.value.slice(at)).slice(0, 120);
+        input.focus();
+      }));
       tray.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (Date.now() - lastSticker < 2000) { err.textContent = 'One sticker every 2 seconds.'; return; }
@@ -192,6 +231,30 @@
         err.textContent = '';
         o.send({ t: 'say', text: t, av: av() });
         input.value = '';
+      });
+      document.addEventListener('keydown', onKey);
+    }
+    /* the Stickers panel: big stickers, three per row; one tap sends it and closes the panel */
+    function showStickers() {
+      close();
+      open = true;
+      scrim = document.createElement('div'); scrim.className = 'rcc-scrim'; scrim.setAttribute('role', 'presentation');
+      const u = useCounts(), order = STICKERS.slice().sort((a, b) => (u[b[0]] || 0) - (u[a[0]] || 0));
+      scrim.innerHTML = '<div class="rcc-sheet" role="dialog" aria-modal="true" aria-labelledby="rcc-st">' +
+        '<div class="rcc-head"><b id="rcc-st">Stickers</b><button type="button" aria-label="Close stickers">×</button></div>' +
+        '<p class="rcc-err" role="alert"></p>' +
+        '<div class="rcc-stk-grid">' + order.map(([k, l]) => '<button type="button" data-k="' + k + '" aria-label="' + l + '"><img src="' + src(k) + '" alt="" loading="lazy"></button>').join('') + '</div></div>';
+      document.body.appendChild(scrim);
+      err = scrim.querySelector('.rcc-err');
+      scrim.addEventListener('click', (e) => { if (e.target === scrim) close(); });
+      scrim.querySelector('.rcc-head button').addEventListener('click', close);
+      scrim.querySelector('.rcc-stk-grid').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (Date.now() - lastSticker < 2000) { err.textContent = 'One sticker every 2 seconds.'; return; }
+        lastSticker = Date.now(); countUse(b.dataset.k);
+        try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* none */ }
+        o.send({ t: 'say', sticker: b.dataset.k, av: av() });
+        close();
       });
       document.addEventListener('keydown', onKey);
     }
@@ -213,7 +276,7 @@
       if (!m || (!m.text && !m.sticker)) return;
       if (!isMe(m) && muted.has(m.seat)) return;    // muted player: nothing shows
       items.push(m); if (items.length > 60) items.shift();
-      if (open) paintList();
+      if (open && list) paintList();
       else if (!quiet && !isMe(m)) { unread++; paintBadge(); }
       if (!quiet && !(o.show && o.show(m))) popup(m);   // the game may show it at the sender's seat instead
     }
@@ -256,8 +319,8 @@
         else if (m.t === 'sayLog' && Array.isArray(m.items)) { items.length = 0; m.items.forEach((x) => add(x, true)); if (open) paintList(); }
         else if (m.t === 'err' && open && err && /slow down/i.test(String(m.msg))) err.textContent = 'Slow down a little.';
       },
-      setVisible(v) { btn.hidden = !v; if (!v) { close(); items.length = 0; unread = 0; paintBadge(); } },
-      destroy() { close(); closeTray(); btn.remove(); if (pop) pop.remove(); clearTimeout(popTimer); document.removeEventListener('pointerdown', onDown); document.removeEventListener('pointerdown', outside, true); },
+      setVisible(v) { btn.hidden = !v; if (sbtn) sbtn.hidden = !v; if (!v) { close(); items.length = 0; unread = 0; paintBadge(); } },
+      destroy() { close(); closeTray(); btn.remove(); if (sbtn) sbtn.remove(); if (pop) pop.remove(); clearTimeout(popTimer); document.removeEventListener('pointerdown', onDown); document.removeEventListener('pointerdown', outside, true); },
     };
   }
   window.rcChat = { mount, STICKERS: STICKERS.map((s) => s[0]) };

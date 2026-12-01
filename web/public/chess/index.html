@@ -17,9 +17,7 @@
 <title>Chess · Ambaro</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#06231a">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Playfair+Display:wght@500;600;700&family=Cinzel:wght@600;700&display=swap">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 /* Layout: one-screen app. Portrait: opponent bar, board, your bar, moves, actions. Landscape: board left, panel right.
    Royal Club's single deliberate look: deep emerald room, ivory and emerald board, gold accents. */
@@ -433,6 +431,7 @@ html body .club-back{flex:none}
         <div class="side" id="sideBottom"></div>
       </div>
     </div>
+    <div class="rc-dock ch-dock" id="chatDock"></div>
   </section>
 </div>
 
@@ -1198,11 +1197,11 @@ html body .club-back{flex:none}
     if (ask && running && !window.confirm('Leave this game? Your friend wins if you do not come back.')) return;
     go();
   }
-  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('.top-tools'), send: (m) => room && room.send(m), mySeat: () => (roomView ? roomView.you : -1),
+  const chat = window.rcChat ? window.rcChat.mount({ dock: document.getElementById('chatDock'), send: (m) => room && room.send(m), mySeat: () => (roomView ? roomView.you : -1),
     // messages appear as a bubble beside the sender's name bar (above or below the board)
     anchor: (seat) => { if (!roomView || !roomView.colors) return null; const c = roomView.colors.w === seat ? 'w' : 'b'; return document.querySelector('.bar[data-color="' + c + '"]'); } }) : null;
   if (chat) chat.setVisible(false);
-  const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.top-tools'), () => (roomView && room ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
+  const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.lead-group'), () => (roomView && room ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
   function onRoomState(v) {
     roomView = v;
     $('mpCode').value = ''; $('mpPass').value = '';   // never keep an old room's code and passcode in the join boxes
@@ -1240,7 +1239,7 @@ html body .club-back{flex:none}
   $('rmWa').addEventListener('click', () => {
     const url = 'https://wa.me/?text=' + encodeURIComponent(inviteText());
     const app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    if (app) { location.href = url; return; }
+    if (app) { (window.rcInLayer ? window.top : window).location.href = url; return; }
     const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
   });
   $('mpCreate').addEventListener('click', createRoom);

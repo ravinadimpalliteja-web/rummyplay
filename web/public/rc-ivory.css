@@ -190,3 +190,52 @@
 :root.rc-ivory.rc-skin-sudoku #game .pad button :is(small,span){color:var(--iv-gold) !important}
 :root.rc-ivory.rc-skin-sudoku #game .board{box-shadow:0 0 0 3px #D9AC4C,0 12px 28px rgba(74,10,20,.15) !important}
 :root.rc-ivory.rc-skin-sudoku #lobby :is(.room-card,.seats li){background:#fff !important;color:var(--iv-ink) !important}
+
+/* ---------- the app's own sheets (account, sign out, password, recovery email, gender, delete) ---------- */
+:root.rc-ivory .ax-scrim{background:rgba(58,18,24,.45)}
+:root.rc-ivory .ax-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));border-top-color:#D9AC4C;color:var(--iv-ink)}
+:root.rc-ivory .ax-sheet h3,:root.rc-ivory .ax-sheet p b,:root.rc-ivory .ax-save strong{color:var(--iv-maroon)}
+:root.rc-ivory .ax-sheet.danger h3,:root.rc-ivory .ax-danger-row strong{color:#B3261E}
+:root.rc-ivory :is(.ax-sheet p,.ax-form,.ax-save p,.ax-link){color:var(--iv-muted)}
+:root.rc-ivory :is(.ax-form input,.ax-sheet>label input){background:#fff;color:var(--iv-ink);border-color:var(--iv-line)}
+:root.rc-ivory .ax-ghost{background:#fff;color:var(--iv-maroon);border-color:var(--iv-line)}
+:root.rc-ivory .ax-red{background:#FDECEA;color:#B3261E;border-color:#E2A39B}
+:root.rc-ivory .ax-ic{background:var(--iv-soft);color:var(--iv-maroon)}
+:root.rc-ivory .ax-danger-row .ax-ic{background:#FDECEA;color:#B3261E}
+:root.rc-ivory .ax-chev{color:var(--iv-muted)}
+:root.rc-ivory .ax-chip{background:#E6F6E8;color:#1E6B2E}
+:root.rc-ivory .ax-chip.warn{background:#FFF0DC;color:#A85A0B}
+:root.rc-ivory :is(.ax-ok,.ax-meta){color:#1E7B34 !important}
+:root.rc-ivory .ax-err{color:#B3261E !important}
+:root.rc-ivory .ax-save{background:#fff;border-color:var(--iv-line);box-shadow:var(--iv-shadow)}
+:root.rc-ivory .rx-gen button{background:#fff;border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-ivory .rx-gen button.on{background:#FFF6E2;border-color:#D99A2B;color:var(--iv-maroon)}
+
+/* ---------- the result card after a game (public/rc-rewards.js); the celebration before it is unchanged ---------- */
+:root.rc-ivory .rcw-cel{background:rgba(58,18,24,.5)}
+:root.rc-ivory .rcw-card{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));border-color:#D9AC4C;color:var(--iv-ink);box-shadow:0 20px 50px rgba(58,18,24,.35)}
+:root.rc-ivory .rcw-card h2{color:var(--iv-maroon);text-shadow:none}
+:root.rc-ivory :is(.rcw-sub,.rcw-get small,.rcw-lv-top,.rcw-ms .n){color:var(--iv-muted)}
+:root.rc-ivory .rcw-get{background:#fff;border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-ivory .rcw-lv-top b,:root.rc-ivory .rcw-kick{color:var(--iv-maroon)}
+:root.rc-ivory .rcw-bar{background:var(--iv-soft);border-color:var(--iv-line)}
+:root.rc-ivory .rcw-ms li{background:#fff;box-shadow:inset 0 0 0 1px var(--iv-line)}
+:root.rc-ivory .rcw-ms li.fresh{background:#FFF6E2;box-shadow:inset 0 0 0 1.5px #D99A2B}
+:root.rc-ivory .rcw-ms .ck{border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-ivory .rcw-ms small,:root.rc-ivory .rcw-up{color:#B85D0B}
+
+/* ---------- Word Puzzle: the maroon band on top of the level map (the map itself is the game's own world) ---------- */
+:root.rc-ivory .mapTop{background:var(--iv-band);border-radius:0 0 18px 18px;box-shadow:0 6px 14px rgba(90,6,18,.25)}
+:root.rc-ivory .ax-who small{color:var(--iv-muted)}
+
+/* ---------- Snakes: choose your tokens (src/snakes/TokenPicker.tsx) ---------- */
+:root.rc-app.rc-ivory :is(.tp-player,.tp-token){background:#fff !important;border:1.5px solid var(--iv-line) !important;box-shadow:var(--iv-shadow) !important;color:var(--iv-ink) !important}
+:root.rc-app.rc-ivory :is(.tp-player.on,.tp-token.on){background:#FFF6E2 !important;border-color:#D99A2B !important;box-shadow:0 0 0 2px rgba(233,196,106,.35),var(--iv-shadow) !important}
+:root.rc-app.rc-ivory .tp-player-text :is(b,strong,span){color:var(--iv-ink) !important}
+:root.rc-app.rc-ivory .tp-player-text small,:root.rc-app.rc-ivory .tp-token small,:root.rc-app.rc-ivory .sl-tokens-app .tp-note{color:var(--iv-muted) !important}
+:root.rc-app.rc-ivory .tp-token :is(b,strong,span:not(.tp-check)){color:var(--iv-ink) !important}
+:root.rc-app.rc-ivory .tp-preview{background:radial-gradient(ellipse at 30% 50%,#A8323F 0%,#7A1426 60%,#5A0612 100%) !important;border:0 !important;box-shadow:0 8px 20px rgba(90,6,18,.25) !important}
+:root.rc-app.rc-ivory .tp-tabs{background:var(--iv-soft) !important;border-color:transparent !important}
+:root.rc-app.rc-ivory .tp-tabs button{color:var(--iv-muted) !important}
+:root.rc-app.rc-ivory .tp-tabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A) !important;color:#2A1605 !important}
+:root.rc-app.rc-ivory .tp-token em{color:#fff !important;background:#7A1426 !important}

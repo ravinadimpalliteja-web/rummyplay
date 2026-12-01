@@ -1134,8 +1134,8 @@
 
   const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
   let eyeRoom = null;
-  const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-tools'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
-  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('#game .topbar .rc-bar-tools'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1),
+  const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-name'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
+  const chat = window.rcChat ? window.rcChat.mount({ dock: document.getElementById('chatDock'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1),
     // messages appear as a bubble beside the sender's seat at the table (yours: above your hand)
     anchor: (seat) => (eyeRoom && seat === eyeRoom.you ? document.getElementById('meSeat') : document.querySelector('#opps [data-seat="' + seat + '"]')) }) : null;
   if (chat) chat.setVisible(false);

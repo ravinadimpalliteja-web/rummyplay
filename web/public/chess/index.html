@@ -433,6 +433,7 @@ html body .club-back{flex:none}
         <div class="side" id="sideBottom"></div>
       </div>
     </div>
+    <div class="rc-dock ch-dock" id="chatDock"></div>
   </section>
 </div>
 
@@ -1198,11 +1199,11 @@ html body .club-back{flex:none}
     if (ask && running && !window.confirm('Leave this game? Your friend wins if you do not come back.')) return;
     go();
   }
-  const chat = window.rcChat ? window.rcChat.mount({ parent: document.querySelector('.top-tools'), send: (m) => room && room.send(m), mySeat: () => (roomView ? roomView.you : -1),
+  const chat = window.rcChat ? window.rcChat.mount({ dock: document.getElementById('chatDock'), send: (m) => room && room.send(m), mySeat: () => (roomView ? roomView.you : -1),
     // messages appear as a bubble beside the sender's name bar (above or below the board)
     anchor: (seat) => { if (!roomView || !roomView.colors) return null; const c = roomView.colors.w === seat ? 'w' : 'b'; return document.querySelector('.bar[data-color="' + c + '"]'); } }) : null;
   if (chat) chat.setVisible(false);
-  const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.top-tools'), () => (roomView && room ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
+  const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.lead-group'), () => (roomView && room ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
   function onRoomState(v) {
     roomView = v;
     $('mpCode').value = ''; $('mpPass').value = '';   // never keep an old room's code and passcode in the join boxes

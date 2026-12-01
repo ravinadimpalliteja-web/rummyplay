@@ -251,7 +251,7 @@
       var look = sheet('Look');
       var pick = wrap.querySelector('.table-pick');
       if (pick) look.body.appendChild(pick);
-      var TABLE = { royal: ['Royal Purple', 'radial-gradient(circle at 50% 35%,#4B2A8A,#2A1A55 60%,#1C103A)'], kesari: ['Kesari', 'radial-gradient(circle at 50% 35%,#C2621F,#8A3410 60%,#3A1206)'], emerald: ['Emerald', 'radial-gradient(circle at 50% 35%,#1D7A59,#0F4D3A 60%,#062A1E)'] };
+      var TABLE = { royal: ['Royal Purple', 'radial-gradient(circle at 50% 35%,#4B2A8A,#2A1A55 60%,#1C103A)'], kesari: ['Kesari', 'radial-gradient(circle at 50% 35%,#C2621F,#8A3410 60%,#3A1206)'], emerald: ['Emerald', 'radial-gradient(circle at 50% 35%,#1D7A59,#0F4D3A 60%,#062A1E)'], maroon: ['Royal Maroon', 'radial-gradient(circle at 50% 35%,#A8323F,#7A1426 60%,#3E030B)'] };
       var CARDS = { classic: 'Classic', gold: 'Royal Gold', mandala: 'Mandala', neon: 'Neon Night', pastel: 'Pastel Dream', folk: 'Madhubani' };
       var tbl = function () { return TABLE[html.dataset.table] || TABLE.royal; };
       var lk = looks([

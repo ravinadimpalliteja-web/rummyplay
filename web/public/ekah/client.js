@@ -27,7 +27,7 @@
   };
   // ---------- table colour (this device only) ----------
   function applyTable(name) {
-    const t = name === 'kesari' || name === 'emerald' ? name : 'royal';
+    const t = name === 'kesari' || name === 'emerald' || name === 'maroon' ? name : 'royal';
     if (t === 'royal') delete document.documentElement.dataset.table; else document.documentElement.dataset.table = t;
     document.querySelectorAll('#tableThemes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.table === t)));
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -35,7 +35,7 @@
     return t;
   }
   (function initTable() {
-    applyTable(store.get('ekahTable') || 'emerald');   // Emerald matches the app; Royal Purple and Kesari stay in Look
+    applyTable(store.get('ekahTable') || (document.documentElement.classList.contains('rc-ivory') ? 'maroon' : 'emerald'));   // Emerald matches the app (Royal Maroon in the Royal Ivory look); the others stay in Look
     const box = document.getElementById('tableThemes');
     if (box) box.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-table]'); if (!b) return;

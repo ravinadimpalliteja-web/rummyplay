@@ -531,6 +531,8 @@
   .sl-last.via-snake{border-color:#e46a5a}.sl-last.via-snake .sl-last-tag{background:#b13a2e}
   /* "Your turn" sits above the middle of your card, in front of the token, so none of it is hidden */
   .sl-me .sl-turn-tag{left:50%;transform:translateX(-50%);z-index:3}
+  /* the card runs the full width, above the Chat · you · Stickers row */
+  .sl-right{grid-template-areas:"last last last" "rules me chat"}
 }
 @keyframes slMiniSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.sl-last.rolling .sl-mini{animation:none}}

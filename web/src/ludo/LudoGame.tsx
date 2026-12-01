@@ -127,7 +127,7 @@ const sCut = () => tone(520, .35, "sawtooth", .055, 0, 90);
 /* Recorded animal calls for the capture duels (public/sounds/animals/): the elephant's trumpet and the tiger's roar are
    real recordings (also used by Snakes & Ladders); the horse's whinny and the peacock's call are made for Ambaro. They are
    fetched once the first sound has played; until they arrive the generated sounds play instead. */
-const CALLS = { trumpet: "elephant-joy", roar: "tiger-joy", neigh: "horse-neigh", peacock: "peacock-call" } as const;
+const CALLS = { trumpet: "elephant-joy", roar: "tiger-joy", neigh: "horse-neigh", peacock: "peacock-call", horse: "horse-capture" } as const;
 type Call = keyof typeof CALLS;
 const callBuf: Partial<Record<Call, AudioBuffer>> = {};
 let callsAsked = false;
@@ -166,6 +166,8 @@ const sDuel = (set: TokenSet) => {
   switch (set) {
     case "sentry": hiss(.16, 3200, .09, .34, 6000, 2); tone(2350, .28, "triangle", .05, .38); tone(3130, .22, "sine", .03, .4); break;   // clash of steel
     case "horse":
+      /* canter hoofbeats on hard ground, a whinny that rises, trills and falls away, and a snort (one recording) */
+      if (call("horse", 0, .6)) break;
       [0, .08, .2, .28, .4, .48].forEach(w => { tone(110, .06, "sine", .14, .02 + w, 70); hiss(.05, 600, .05, .02 + w, 300, 1); });   // galloping hooves
       if (!call("neigh", .02, .55)) { tone(980, .1, "triangle", .05, .16, 1500); tone(1500, .22, "triangle", .045, .26, 760); }   // the whinny as it rears
       hiss(.18, 3000, .06, .36, 900, 1.5);                                                   // the kick

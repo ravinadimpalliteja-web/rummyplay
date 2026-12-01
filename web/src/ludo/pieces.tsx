@@ -23,7 +23,9 @@ export const UNLOCK: Record<TokenSet, number> = { ambaro: 0, sentry: 0, horse: 1
 /* Or bought with coins (src/economy/rules.ts SHOP, ids "ludo-<set>"). */
 export const shopId = (set: TokenSet) => `ludo-${set}`;
 export const tokenPrice = (set: TokenSet) => SHOP.find(x => x.id === shopId(set))?.price ?? 0;
-export const isUnlocked = (set: TokenSet, wins: number, owned: readonly string[] = []) => wins >= UNLOCK[set] || owned.includes(shopId(set));
+/** Testing before launch: every token set is open to try. Set to false to bring back room wins and the coin price. */
+export const ALL_TOKENS_FOR_TESTING = true;
+export const isUnlocked = (set: TokenSet, wins: number, owned: readonly string[] = []) => ALL_TOKENS_FOR_TESTING || wins >= UNLOCK[set] || owned.includes(shopId(set));
 export const unlockText = (set: TokenSet, wins: number, signedIn: boolean) => {
   const n = UNLOCK[set], what = `${n} room win${n > 1 ? "s" : ""} against real players`;
   return signedIn ? `Unlocks after ${what} (${Math.min(wins, n)} of ${n}), or buy with coins` : `Unlocks after ${what} (sign in), or buy with coins`;
@@ -198,24 +200,42 @@ export function Piece({ set, color, bare }: { set: TokenSet; color: Color; bare?
   let art;
   switch (set) {
     case "horse":
-      /* A white Marwari horse (curled ears) in a caparison of the player's colour with a gold border and plume. */
+      /* A white Marwari horse standing side-on: deep chest, arched neck, long head with a soft muzzle, curled Marwari
+         ears, dark mane and tail, shaped legs with dark hooves; a saddle cloth of the player's colour with a gold edge,
+         medallion and tassels, a small gold saddle, gold bridle and breastplate, and a plume in the player's colour. */
       art = <>
-        <path d="M10 20 C5 22 3.6 29 5.2 36 C6.4 31 7.6 27 10.8 24 Z" fill="#e6dac2" stroke="#b9a882" strokeWidth=".5" />
-        <rect x="11.2" y="28" width="3.2" height="15" rx="1.4" fill="url(#ldp-coat)" /><rect x="15.6" y="28" width="3.2" height="15" rx="1.4" fill="#e8dcc4" />
-        <rect x="27.4" y="28" width="3.2" height="15" rx="1.4" fill="#e8dcc4" /><rect x="31.6" y="27" width="3.2" height="16" rx="1.4" fill="url(#ldp-coat)" />
-        {[11, 15.4, 27.2, 31.4].map(x => <rect key={x} x={x - .1} y="41.6" width="3.6" height="2.4" rx=".8" fill="#4a3a2a" />)}
-        <ellipse cx="21.5" cy="24" rx="12.6" ry="7.4" fill="url(#ldp-coat)" stroke="#b9a882" strokeWidth=".5" />
-        <path d="M28 21 C30 15 31.6 10.4 34 7.6 L38.4 10.6 C36.2 14 34.6 19.6 34.4 26 Z" fill="url(#ldp-coat)" stroke="#b9a882" strokeWidth=".5" />
-        <path d="M33.4 6.6 C37.6 6.4 42.8 10 44.4 13.6 C44.8 15 43.6 16 42 15.4 C39.6 14.6 36.6 13.2 34.2 11.6 Z" fill="url(#ldp-coat)" stroke="#b9a882" strokeWidth=".5" />
-        <path d="M33.6 7.2 C33 4.4 33.8 2.6 35.4 2 C35.2 3.8 35.6 5.4 36 6.6 Z" fill="#e8dcc4" stroke="#b9a882" strokeWidth=".4" />
-        <path d="M30.4 9.4 C29 14 28.6 18 28.8 21.6" stroke="#8a7458" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-        <circle cx="37.6" cy="9.6" r=".8" fill="#2b2118" /><circle cx="43" cy="14" r=".5" fill="#6b5a46" />
-        <path d="M35.2 3.2 C34 0.8 35.6 -.6 37.4 .4 C36.4 1.4 36.4 2.4 36.6 3.6 Z" fill={v} />
-        <path d="M34 8 L39.4 11.6 M38.6 7.4 L36 12.2" stroke={gold} strokeWidth="1" />
-        <path d="M9.6 17.8 C15 15.6 25 15.6 30.8 17.8 L32 30 L29.6 32.4 L27.2 30.4 L24.8 32.6 L22.4 30.4 L20 32.6 L17.6 30.4 L15.2 32.6 L12.8 30.4 L10.4 32.4 L8.6 30 Z" fill={body} stroke={t.lo} strokeWidth=".6" strokeLinejoin="round" />
-        <path d="M9.2 28.4 L31.8 28.4" stroke={goldH} strokeWidth="1.6" />
-        <circle cx="20.4" cy="23" r="2.6" fill={gold} stroke="#7a5214" strokeWidth=".5" /><circle cx="20.4" cy="23" r="1.1" fill={t.hi} />
-        <path d="M28.4 21.4 C30 23 31.6 24.6 34 25" stroke={goldH} strokeWidth="1.4" fill="none" />
+        <path d="M8.4 18.8C4.6 19.4 2.8 23.4 3.2 28C3.6 31.6 4.8 34.2 5.6 35.8C5.8 32 6.4 28.6 8.2 25.8C9 24.4 9.4 22 9.6 20Z" fill="#5a4636" stroke="#2e2218" strokeWidth=".4"/>
+        <path d="M5.2 24.2C5 27.8 5.6 31 6.2 33.2" fill="none" stroke="#8a725a" strokeWidth=".5" strokeLinecap="round"/>
+        <path d="M13.8 27L13.2 33L14 37.6L13.6 41.4L16 41.4L16.2 37.4L17 32.2L17.2 27.6Z" fill="#d6c6a4" stroke="#a8946c" strokeWidth=".4"/>
+        <path d="M27.8 27.4L28.6 32.8L28 37.4L28.4 41.4L30.8 41.4L30.4 37.2L31.2 32.2L31 27.2Z" fill="#d6c6a4" stroke="#a8946c" strokeWidth=".4"/>
+        <path d="M9.6 18.2C8.8 22.4 9.8 26.4 12.8 28C15.4 29.4 18.6 29.6 22 29.4C25.6 29.2 29 29 31.4 27.4C33.6 26 34.4 23.4 34 20.4C33.6 17.4 31.6 15.4 28.6 15C24.4 14.4 18.8 14.4 15 15C12 15.4 10.2 16.2 9.6 18.2Z" fill="url(#ldp-coat)" stroke="#a8946c" strokeWidth=".5"/>
+        <path d="M12.4 25.6C15.8 27.6 21 28 26 27.6" fill="none" stroke="#cdb990" strokeWidth=".7" strokeLinecap="round"/>
+        <path d="M11.2 24C10.8 27.2 11.6 30.2 12.8 32.4L12.2 37.8L12.6 41.6L15.2 41.6L15.2 38L15.8 32.6C16.4 30.2 16.6 27.6 16.4 25.4Z" fill="url(#ldp-coat)" stroke="#a8946c" strokeWidth=".5"/>
+        <path d="M29.6 24.8C30 27.6 30.6 30.2 30.8 32.6L30.2 37.8L30.6 41.6L33.2 41.6L33 37.6L33.6 32.4C33.6 29.8 33.4 27 33 25Z" fill="url(#ldp-coat)" stroke="#a8946c" strokeWidth=".5"/>
+        <path d="M12.2 40.4h3.4v1.8a.6.6 0 0 1-.6.6h-2.2a.6.6 0 0 1-.6-.6zM13.4 40.4h3v1.4h-3zM28.2 40.4h3v1.4h-3zM29.9 40.4h3.4v1.8a.6.6 0 0 1-.6.6h-2.2a.6.6 0 0 1-.6-.6z" fill="#3a2c20"/>
+        <path d="M26.6 18.6C27 13.6 28.8 9.2 32 6.2C33.8 5 36.2 5.4 37.4 7C38.4 8.6 37.6 10.4 36.8 12.2C35.8 14.8 35.2 17.8 35 21.4C32.4 22.6 29 22 26.6 18.6Z" fill="url(#ldp-coat)" stroke="#a8946c" strokeWidth=".5"/>
+        <path d="M31.6 5.8C34.6 4.2 38.4 4.8 41.2 7.2C43.2 9 44.8 11.4 45.4 13.4C45.8 15 45 16.4 43.4 16.4C41.4 16.4 39 15.4 36.8 13.6C35.2 12.4 33.6 11 32.6 9.4Z" fill="url(#ldp-coat)" stroke="#a8946c" strokeWidth=".55"/>
+        <ellipse cx="43.6" cy="14.6" rx="1.8" ry="1.4" fill="#d6c4a2"/>
+        <ellipse cx="44.2" cy="14.2" rx=".5" ry=".4" fill="#4a3a2a"/>
+        <path d="M41.4 16.2C42.4 16.6 43.6 16.6 44.6 16" fill="none" stroke="#a8946c" strokeWidth=".45" strokeLinecap="round"/>
+        <path d="M31.8 6C30.6 3.4 31 .8 33.2 0C33.2 1.8 33.8 3.6 34.6 4.8Z" fill="url(#ldp-coat)" stroke="#a8946c" strokeWidth=".5"/>
+        <path d="M34.2 5C34.2 2.4 35.6.4 37.8 0C37.2 1.6 36.8 3.4 36.8 5.2Z" fill="#efe3c9" stroke="#a8946c" strokeWidth=".5"/>
+        <path d="M32.4 4.6C32.6 2.8 33 1.8 33.6 1.2M35.4 4.4C35.8 2.8 36.4 1.6 37 1" fill="none" stroke="#c9a48a" strokeWidth=".5" strokeLinecap="round"/>
+        <path d="M31.4 6.6C28.8 9.6 27.4 13.8 26.8 18.4C26.6 19.8 27.8 20.2 28.2 19C28.6 15.2 29.6 11.6 32 8.6Z" fill="#5a4636"/>
+        <path d="M30.8 8.4l-2 1.6M29.8 11l-2.2 1.2M29.2 13.6l-2.2.8M28.8 16.2l-2 .6" stroke="#5a4636" strokeWidth="1" strokeLinecap="round"/>
+        <ellipse cx="37.6" cy="8.8" rx="1.15" ry=".95" fill="#2b2118"/><circle cx="37.95" cy="8.5" r=".32" fill="#fff"/>
+        <path d="M33 7.2L40.2 12.2M38.8 6.4L35.6 12.6" stroke={goldH} strokeWidth="1" strokeLinecap="round"/>
+        <circle cx="35.8" cy="9.4" r=".9" fill={t.base} stroke={goldH} strokeWidth=".5"/>
+        <path d="M27 19.2C29.4 21.6 32.2 22.6 35 22.2" fill="none" stroke={goldH} strokeWidth="1.3" strokeLinecap="round"/>
+        <circle cx="31" cy="21.8" r=".9" fill={t.base} stroke={goldH} strokeWidth=".45"/>
+        <path d="M13.2 15.6C17.6 14.2 24 14.2 28.4 15.4L29.2 24.4L27.4 26.2L25.6 24.6L23.8 26.4L22 24.6L20.2 26.4L18.4 24.6L16.6 26.4L14.8 24.6L13 26.2L12.2 24.2Z" fill={t.base} stroke={t.lo} strokeWidth=".6" strokeLinejoin="round"/>
+        <path d="M13.2 15.6C17.6 14.2 24 14.2 28.4 15.4" fill="none" stroke={goldH} strokeWidth="1.4"/>
+        <path d="M12.4 22.8L29 22.8" stroke={goldH} strokeWidth="1.3"/>
+        <path d="M13 21L28.6 21" stroke={t.hi} strokeWidth=".5" strokeDasharray="1 1.2"/>
+        <circle cx="20.6" cy="18.6" r="2.5" fill={goldH} stroke="#7a5214" strokeWidth=".45"/><circle cx="20.6" cy="18.6" r="1.1" fill={t.hi}/>
+        <path d="M14.8 26.2v1.4M18.4 26.4v1.4M22 26.4v1.4M25.6 26.4v1.4" stroke={goldH} strokeWidth=".9" strokeLinecap="round"/>
+        <path d="M17 14.8C18.6 13.6 22.6 13.6 24.4 14.8L24 15.8C22 15 19.2 15 17.4 15.8Z" fill={goldH} stroke="#7a5214" strokeWidth=".4"/>
+        <path d="M33.6 1.6C32.8-.8 34.4-2.2 36.2-1.2C35.2-.4 35-.6 35 1.4Z" fill={t.base} stroke={goldH} strokeWidth=".4"/>
       </>; break;
     case "ambaro":
       return <AmbaroPiece color={color} bare={bare} />;

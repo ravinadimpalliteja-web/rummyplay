@@ -78,6 +78,7 @@ export function startAccount() {
   listenForAppSignIn();
   c.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") set({ recovering: true });
+    try { if (event === "SIGNED_OUT") window.localStorage.setItem(OUT_KEY, "1"); else if (event === "SIGNED_IN") window.localStorage.removeItem(OUT_KEY); } catch { /* storage off */ }
     window.setTimeout(() => void apply(session), 0);
   });
 }
@@ -204,6 +205,22 @@ export async function sendPasswordReset(email: string): Promise<string> {
   if (error && /rate limit|too many|security purposes/i.test(error.message)) return "Please wait a minute before trying again.";
   return "";
 }
+
+/** Email a one-time sign-in link to the recovery email (it opens the app, or the website, already signed in).
+    Never creates an account, and always says the same thing, so it can't be used to find accounts. */
+export async function sendSignInLink(email: string): Promise<string> {
+  const c = supabase;
+  if (!c) return "Accounts are not set up in this version of the site.";
+  const clean = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean) || clean.endsWith("@" + USERNAME_DOMAIN)) return "Enter the recovery email on your account.";
+  const { error } = await c.auth.signInWithOtp({ email: clean, options: { shouldCreateUser: false, emailRedirectTo: isNativeApp() ? APP_AUTH_CALLBACK : `${window.location.origin}/` } });
+  if (error && /rate limit|too many|security purposes/i.test(error.message)) return "Please wait a minute before trying again.";
+  return "";
+}
+
+/** A player who signs out on purpose isn't signed straight back in by "Continue as …" (until they sign in again). */
+const OUT_KEY = "rc-signed-out";
+export const signedOutOnPurpose = () => { try { return window.localStorage.getItem(OUT_KEY) === "1"; } catch { return false; } };
 
 /** Remember that a game was played on this device (the "Protect your account" reminder waits for this). */
 export function markPlayed() { try { window.localStorage.setItem("rc-played", "1"); } catch { /* storage off */ } }

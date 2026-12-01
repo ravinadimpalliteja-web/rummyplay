@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import {
-  APP_AUTH_CALLBACK, USERNAME_HINT, USERNAME_RE, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, signInWithUsername, startAccount,
-  useAccount, usernameAvailable, usernameEmail, type AuthReason
+  APP_AUTH_CALLBACK, USERNAME_HINT, USERNAME_RE, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, sendSignInLink, signInWithUsername,
+  signedOutOnPurpose, startAccount, useAccount, usernameAvailable, usernameEmail, type AuthReason
 } from "./account";
+import { lastUser, offerToSave, rememberUser, savedSignIn } from "../lib/credentials";
 
-type Tab = "signin" | "signup" | "forgot";
-type Busy = "guest" | "google" | "form" | "signout" | "username" | "reset" | null;
+type Tab = "signin" | "signup" | "forgot" | "link";
+type Busy = "guest" | "google" | "form" | "signout" | "username" | "reset" | "link" | null;
 type Avail = "idle" | "checking" | "free" | "taken" | "bad";
 
 const INTRO: Record<AuthReason, string> = {
@@ -66,6 +67,9 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   const [resetEmail, setResetEmail] = useState("");
   const [resetSent, setResetSent] = useState(false);
   const [newPw, setNewPw] = useState(""), [newPw2, setNewPw2] = useState("");
+  const [linkEmail, setLinkEmail] = useState(""), [linkSent, setLinkSent] = useState("");
+  const [known, setKnown] = useState("");                 // the username used last on this phone
+  const pwRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const needsUsername = !!session && !guest && ready && !username;
@@ -73,6 +77,27 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   const pickAvail = useAvailability(pick, open && needsUsername);
 
   useEffect(() => { startAccount(); }, []);
+  useEffect(() => { void lastUser().then(u => setKnown(u)); }, []);
+  /* Signing in: the username used last on this phone is already filled in, and the cursor waits in the password box. */
+  useEffect(() => {
+    if (!open || tab !== "signin" || name || !known) return;
+    setName(known);
+    window.setTimeout(() => pwRef.current?.focus(), 60);
+  }, [open, tab, known]);
+  /* The app opens signed out (a reinstall, a new phone): Android offers the saved account, "Continue as …", once. */
+  const tried = useRef(false);
+  useEffect(() => {
+    if (tried.current || !ready || !isNativeApp() || (session && !guest) || signedOutOnPurpose()) return;
+    tried.current = true;
+    void (async () => {
+      const s = await savedSignIn();
+      if (!s || !USERNAME_RE.test(s.username)) return;
+      const err = await signInWithUsername(s.username, s.password);
+      if (err) { setName(s.username); setTab("signin"); setReason("signin"); setOpen(true); setError("That saved password didn't work. Please type your password."); return; }
+      void rememberUser(s.username);
+      setToast(`Welcome back, ${s.username}!`);
+    })();
+  }, [ready, session, guest]);
 
   const show = (why: AuthReason) => { setReason(why === "signup" ? "signin" : why); setError(""); setTab(why === "signup" ? "signup" : "signin"); setMenu(false); setOpen(true); };
 
@@ -102,7 +127,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   // A signed-in account without a username (new Google players) is asked to pick one.
   useEffect(() => { if (needsUsername) { setReason("username"); setOpen(true); } }, [needsUsername]);
   // Close the dialog once the player is fully signed in.
-  useEffect(() => { if (open && session && !guest && username && !recovering && tab !== "forgot") setOpen(false); }, [session, guest, username, recovering]);
+  useEffect(() => { if (open && session && !guest && username && !recovering && tab !== "forgot") { setOpen(false); if (tab === "link") { setTab("signin"); setLinkSent(""); } } }, [session, guest, username, recovering]);
   useEffect(() => { if (recovering) { setError(""); setOpen(true); } }, [recovering]);
   useEffect(() => {
     if (!menu) return;
@@ -128,7 +153,9 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
       if (tab === "signin") {
         const err = await signInWithUsername(u, password);
         if (err) throw new Error(err);
-        setToast("Welcome back!");
+        setToast(`Welcome back, ${u}!`);
+        void rememberUser(u); setKnown(u);
+        void offerToSave(u, password);
       } else {
         const { data, error: err } = await c.auth.signUp({ email: usernameEmail(u), password, options: { data: { username: u } } });
         if (err) throw err;
@@ -136,6 +163,8 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
         const claimErr = await claimUsername(u);
         if (claimErr) { setError(claimErr); return; }
         setToast(`Welcome, ${u}!`);
+        void rememberUser(u); setKnown(u);
+        void offerToSave(u, password);
       }
       setPassword(""); setPassword2("");
     } catch (x) {
@@ -170,6 +199,14 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     setBusy(null);
     if (err) setError(err); else setResetSent(true);
   };
+  const sendLink = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy("link"); setError("");
+    const err = await sendSignInLink(linkEmail);
+    setBusy(null);
+    if (err) setError(err); else setLinkSent(linkEmail.trim().toLowerCase());
+  };
+  const hide = (email: string) => { const [a, d] = email.split("@"); return a && d ? `${a.slice(0, 3)}•••@${d}` : email; };
   const saveNewPassword = async (e: FormEvent) => {
     e.preventDefault();
     if (!c) return;
@@ -268,7 +305,28 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     <button className="auth-link" onClick={() => { setTab("signin"); setError(""); setResetSent(false); }}>← Back to sign in</button>
   </section>;
 
-  const dialog = recovering && session ? recoveryDialog : tab === "forgot" ? forgotDialog : needsUsername
+  const linkDialog = <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <button className="auth-close" aria-label="Close" onClick={() => setOpen(false)}>×</button>
+    <div className="auth-kicker">AMBARO</div>
+    {linkSent ? <>
+      <h2 id="auth-title">Check your email</h2>
+      <p className="auth-message" role="status">If <b>{hide(linkSent)}</b> is the recovery email on an Ambaro account, a sign-in link is on its way. Open it on this phone and tap the button: Ambaro opens already signed in. The link works once, for 1 hour.</p>
+      {isNativeApp() && <a className="auth-option auth-primary" href="intent://#Intent;package=com.google.android.gm;end">Open Gmail</a>}
+      <button className="auth-link" disabled={busy !== null} onClick={e => void sendLink(e as unknown as FormEvent)}>{busy === "link" ? "Sending…" : "Send it again"}</button>
+    </> : <>
+      <h2 id="auth-title">Sign in with an email link</h2>
+      <p className="auth-intro">No password needed. Enter the recovery email you added to your account and we'll email you a one-tap sign-in link.</p>
+      <form onSubmit={e => void sendLink(e)} className="auth-form">
+        <label>Recovery email<input type="email" autoFocus autoComplete="email" required value={linkEmail} onChange={e => setLinkEmail(e.target.value)} placeholder="you@gmail.com" /></label>
+        <button className="auth-option auth-primary" type="submit" disabled={busy !== null}>{busy === "link" ? "Sending…" : "Email me a sign-in link"}</button>
+      </form>
+      <small className="auth-footnote">No recovery email on your account? Sign in with your password, then add one in Profile.</small>
+    </>}
+    {error && <p className="auth-error" role="alert">{error}</p>}
+    <button className="auth-link" onClick={() => { setTab("signin"); setError(""); setLinkSent(""); }}>← Back to sign in</button>
+  </section>;
+
+  const dialog = recovering && session ? recoveryDialog : tab === "forgot" ? forgotDialog : tab === "link" ? linkDialog : needsUsername
     ? <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close" aria-label="Close" onClick={() => setOpen(false)}>×</button>
         <div className="auth-kicker">AMBARO</div>
@@ -289,7 +347,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     : <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close" aria-label="Close" onClick={() => setOpen(false)}>×</button>
         <div className="auth-kicker">AMBARO</div>
-        <h2 id="auth-title">{tab === "signin" ? "Welcome back" : "Create your account"}</h2>
+        <h2 id="auth-title">{tab === "signin" ? (known && name === known ? `Welcome back, ${known}` : "Welcome back") : "Create your account"}</h2>
         <p className="auth-intro">{reason === "rooms" ? INTRO.rooms : tab === "signup" ? "Choose a username and password. No email needed." : INTRO.signin}</p>
         <div className="auth-tabs" role="tablist">
           <button role="tab" aria-selected={tab === "signin"} className={tab === "signin" ? "on" : ""} onClick={() => { setTab("signin"); setError(""); }}>Sign in</button>
@@ -298,11 +356,13 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
         <form onSubmit={e => void submit(e)} className="auth-form">
           <label>Username<input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} required value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="Your username" /></label>
           {tab === "signup" && <AvailLine avail={signupAvail} />}
-          <label>Password<input type="password" autoComplete={tab === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>
+          <label>Password<input ref={pwRef} type="password" autoComplete={tab === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>
           {tab === "signup" && <label>Confirm password<input type="password" autoComplete="new-password" minLength={6} required value={password2} onChange={e => setPassword2(e.target.value)} placeholder="Type it again" /></label>}
           <button className="auth-option auth-primary" type="submit" disabled={busy !== null || (tab === "signup" && signupAvail === "taken")}>{busy === "form" ? "Please wait…" : tab === "signin" ? "Sign in" : "Create account"}</button>
         </form>
+        {tab === "signin" && <button className="auth-option auth-mail" onClick={() => { setTab("link"); setError(""); setLinkSent(""); }}>✉ Email me a sign-in link</button>}
         {tab === "signin" && <button className="auth-link" onClick={() => { setTab("forgot"); setError(""); setResetSent(false); }}>Forgot password?</button>}
+        {tab === "signin" && known && name === known && <button className="auth-link" onClick={() => { setName(""); setPassword(""); setKnown(""); }}>Not {known}? Use another account</button>}
         {tab === "signup" && <small className="auth-footnote">No email needed. You can add a recovery email later from your profile, so you can reset a forgotten password.</small>}
         <div className="auth-divider"><span>or</span></div>
         <button className="auth-option" disabled={busy !== null} onClick={() => void google()}>{busy === "google" ? "Connecting to Google…" : "Continue with Google"}</button>

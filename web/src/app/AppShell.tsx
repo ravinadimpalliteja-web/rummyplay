@@ -14,7 +14,7 @@ import * as R from "../economy/rules";
 import { claimAchievement, claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
 import { BGS, isCream, setBg, shellVars, useBg } from "./theme";
 import Glider, { GliderDots } from "./Glider";
-import { Avatar, AvatarPicker, avatarList, setMyAvatar, useMyAvatar } from "./avatar";
+import { Avatar, AvatarPicker, GENDERS, GenderChips, NO_AVATAR, avatarList, myGender, setMyAvatar, setMyGender, sortPeople, useMyAvatar, useMyGender, type Gender } from "./avatar";
 import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
 import { Coin } from "../ui/Coin";
@@ -136,6 +136,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
   const [friendGame, setFriendGame] = useState<RoomGame | null>(null);
   const [picking, setPicking] = useState(false);
   const [acct, setAcct] = useState(false);
+  const [genderOpen, setGenderOpen] = useState(false);
   const [welcome, setWelcome] = useState(() => {
     try {
       if (window.localStorage.getItem(ONBOARD_KEY)) return false;
@@ -146,6 +147,15 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
   });
 
   const ready = useWalletReady();
+  const gender = useMyGender();
+  const { session: acctSession, guest: acctGuest, username: acctName } = useAccount();
+  /* gender is kept on the account too: a new phone picks it up from there, and a choice made here goes up to it */
+  useEffect(() => {
+    if (!acctSession || acctGuest) return;
+    const saved = acctSession.user.user_metadata?.gender as Gender | undefined;
+    if (!myGender() && (saved === "male" || saved === "female" || saved === "other")) setMyGender(saved);
+    else if (myGender() && saved !== myGender()) void supabase?.auth.updateUser({ data: { gender: myGender() } });
+  }, [acctSession?.user.id, gender]);
   /* the games just played: a level-up gets its moment first (rc-moments.js), then the rewards card */
   const showEarned = (e: Earned) => {
     if (e.coins > 0) window.dispatchEvent(new CustomEvent("rc:coins-hold", { detail: e.coins }));
@@ -187,7 +197,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
       {tab === "home" && <HomeStage games={games.map(g => g.id)} game={game} onPick={pickGame} onOpen={onOpen} onTab={onTab} onFriends={g => { setFriendGame(g); onTab("friends"); }} />}
       {tab === "friends" && <FriendsTab onOpen={onOpen} onJoin={onJoin} initial={friendGame} />}
       {tab === "rewards" && <RewardsTab />}
-      {tab === "profile" && <ProfileTab onTab={onTab} onAvatar={() => setPicking(true)} />}
+      {tab === "profile" && <ProfileTab onTab={onTab} onAvatar={() => setPicking(true)} onGender={() => setGenderOpen(true)} />}
       {tab === "leaderboard" && <Leaderboard onBack={() => onTab("home")} />}
       {tab === "settings" && <SettingsTab />}
     </main>
@@ -204,7 +214,12 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
       setEarned(null);
       window.setTimeout(() => window.dispatchEvent(new CustomEvent("rc:coins-release")), Math.max(0, ms - 350));
     }} />}
-    {picking && <AvatarPicker onClose={() => setPicking(false)} />}
+    {picking && <AvatarPicker onClose={() => setPicking(false)} name={acctName ?? undefined} />}
+    {!welcome && !gender && <GenderGate />}
+    {genderOpen && <AxSheet title="Your gender" onClose={() => setGenderOpen(false)}>
+      <p>We use it to show you avatars for your gender first.</p>
+      <GenderChips value={gender} onPick={g => { setMyGender(g); setGenderOpen(false); }} />
+    </AxSheet>}
     {acct && <AccountMenu onClose={() => setAcct(false)} onAvatar={() => { setAcct(false); setPicking(true); }} onProfile={() => { setAcct(false); onTab("profile"); }} />}
     {welcome && ready && <Welcome onDone={play => {
       setWelcome(false);
@@ -220,9 +235,10 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
   const [step, setStep] = useState(0);
   const mine = useMyAvatar();
   const [pick, setPick] = useState(mine);
-  const [tab, setTab] = useState<"people" | "animals">("animals");
+  const gender = useMyGender();
+  const [tab, setTab] = useState<"people" | "animals">("people");
   const [gift, setGift] = useState(0);
-  const list = avatarList().filter(x => (tab === "animals") === (x.kind === "animal"));
+  const list = [{ id: NO_AVATAR, name: "No avatar", kind: "none" }, ...sortPeople(avatarList().filter(x => (tab === "animals") === (x.kind === "animal")), gender)];
   const w = useWallet();
   const daily = R.dailyStatus(w, Date.now());
   const next = () => setStep(s => s + 1);
@@ -239,18 +255,21 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
         <button type="button" className="rx-btn rx-saffron rx-wide" onClick={next}>LET'S GO</button>
       </>}
       {step === 1 && <>
-        <h2 id="rx-wl-t">Pick your avatar</h2>
-        <p>Friends see it next to your name.</p>
+        <h2 id="rx-wl-t">About you</h2>
+        <p className="rx-wl-lbl">Your gender <b>Required</b></p>
+        <GenderChips value={gender} required onPick={g => setMyGender(g)} />
+        <p className="rx-wl-lbl">Pick an avatar</p>
         <div className="rx-avtabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => setTab("animals")}>Animals</button>
           <button type="button" role="tab" aria-selected={tab === "people"} className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
+          <button type="button" role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => setTab("animals")}>Animals</button>
         </div>
         <div className="rx-avgrid rx-wl-grid">
           {list.map(x => <button key={x.id} type="button" className={`rx-avopt${pick === x.id ? " on" : ""}`} aria-pressed={pick === x.id} onClick={() => setPick(x.id)}>
             <Avatar id={x.id} size={56} /><span>{x.name}</span>
           </button>)}
         </div>
-        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { setMyAvatar(pick); next(); }}>NEXT</button>
+        <button type="button" className="rx-btn rx-saffron rx-wide" disabled={!gender} onClick={() => { setMyAvatar(pick); next(); }}>CONTINUE</button>
+        {!gender && <p className="rx-wl-need">Choose your gender to continue</p>}
       </>}
       {step === 2 && <>
         <span className="rx-wl-gift" aria-hidden="true">🎁</span>
@@ -269,7 +288,18 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
         <button type="button" className="ax-ghost" onClick={() => { onDone(false); openAuth("signin"); }}>I have an account · Sign in</button>
         <button type="button" className="ax-link" onClick={() => onDone(true)}>Play as guest</button>
       </>}
-      {step < 3 && <button type="button" className="rx-wl-skip" onClick={() => (signedIn ? onDone(false) : setStep(3))}>{step === 2 && (gift || daily.done) ? "Not now" : "Skip"}</button>}
+      {step < 3 && (gender || step > 1) && <button type="button" className="rx-wl-skip" onClick={() => (!gender ? setStep(1) : signedIn ? onDone(false) : setStep(3))}>{step === 2 && (gift || daily.done) ? "Not now" : "Skip"}</button>}
+    </div>
+  </div>;
+}
+
+/* Players who had the app before gender was asked: one sheet, once, that closes only after they choose. */
+function GenderGate() {
+  return <div className="rx-scrim ax-scrim" role="presentation">
+    <div className="ax-sheet" role="dialog" aria-modal="true" aria-labelledby="rx-gg-t">
+      <h3 id="rx-gg-t">One quick thing</h3>
+      <p>Please choose your gender. It helps us show you the right avatars. You can change it later in Profile.</p>
+      <GenderChips value={null} required onPick={g => setMyGender(g)} />
     </div>
   </div>;
 }
@@ -696,7 +726,8 @@ function StatsCard() {
   </section>;
 }
 
-function ProfileTab({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => void }) {
+function ProfileTab({ onTab, onAvatar, onGender }: { onTab: (t: AppTab) => void; onAvatar: () => void; onGender: () => void }) {
+  const gender = useMyGender();
   const w = useWallet();
   const lv = R.levelOf(w.xp);
   const av = useMyAvatar();
@@ -716,6 +747,8 @@ function ProfileTab({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar:
     <Achievements />
     <StatsCard />
     <section className="rx-card-box rx-list" aria-label="More">
+      <button type="button" className="rx-row rx-link" onClick={onGender}><Icon name="user" size={20} /><span className="rx-row-text"><strong>Gender</strong><span>{GENDERS.find(g => g.id === gender)?.label ?? "Not chosen"}</span></span><span className="ax-chev">Change</span></button>
+      <button type="button" className="rx-row rx-link" onClick={onAvatar}><Icon name="star" size={20} /><span className="rx-row-text"><strong>Avatar</strong><span>{av === NO_AVATAR ? "No avatar" : avatarList().find(x => x.id === av)?.name ?? ""}</span></span><span className="ax-chev">Change</span></button>
       <button type="button" className="rx-row rx-link" onClick={() => onTab("settings")}><Icon name="gear" size={20} /><span className="rx-row-text"><strong>Settings</strong></span><Icon name="chevron" size={18} /></button>
       <button type="button" className="rx-row rx-link" onClick={() => onTab("leaderboard")}><Icon name="trophy" size={20} /><span className="rx-row-text"><strong>Leaderboard</strong></span><Icon name="chevron" size={18} /></button>
     </section>

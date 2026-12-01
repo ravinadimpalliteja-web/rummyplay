@@ -868,7 +868,7 @@ html body .club-back{flex:none}
     else if (isComputer) { const c = window.rcCharacters && window.rcCharacters.byName(String(game.names[color] || '').split(' · ')[0]); id = c ? c.av : 'a5'; }
     else if (game.mode === 'ai' || (game.mode === 'local' && color === 'w')) id = A.mine();
     else id = 'p3';
-    return id ? `<span class="bar-av">${A.svg(id, 34)}</span>` : letter;
+    return id ? `<span class="bar-av">${A.svg(id, 34, String(game.names[color] || '').split(' · ')[0])}</span>` : letter;
   }
   function bar(color) {
     const turn = !isOver() && g.turn() === color;

@@ -522,3 +522,18 @@ button.card { cursor: default; }
 .bubble.talk { white-space: normal; max-width: 200px; text-align: center; font-weight: 700; font-size: 14px; }
 .bubble.stk { padding: 3px 5px; background: #fffaf0; }
 .bubble.stk img { display: block; width: 64px; height: 64px; }
+
+/* opponents' hands: a fan of face-down cards under each seat, with the number of cards on a badge */
+.ohand { position: absolute; left: 50%; top: calc(100% - 4px); width: 0; height: 34px; pointer-events: none; z-index: 1; }
+.ohand .ofan { position: absolute; left: -10px; top: 0; width: 20px; height: 30px; transform-origin: 50% 130%; }
+.ohand .card { --cw: 20px; box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+.ohand .card .word { display: none; }
+.ohand .ocount { position: absolute; left: 14px; top: 10px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font: 800 12px/20px 'Baloo 2', sans-serif; text-align: center; box-shadow: 0 0 0 2px rgba(20,10,44,.9); }
+.ohand .ocount.last { background: var(--danger); color: #fff; animation: ocountPulse .9s ease-in-out infinite alternate; }
+@keyframes ocountPulse { to { transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .ohand .ocount.last { animation: none; } }
+/* a bubble for a seat near the top of the screen sits beside the seat */
+.bubble.side { transform: translate(0, -50%); animation-name: bubside; }
+.bubble.side.left { transform: translate(-100%, -50%); }
+.bubble.side::after { display: none; }
+@keyframes bubside { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }

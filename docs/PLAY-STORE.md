@@ -104,3 +104,30 @@ lobbies or the game pages are over budget, or if Snakes & Ladders runs below 45 
 
 Then install the APK on a real low-end phone (2–3 GB RAM) and play one game of each, a room with a second phone,
 and an invite link from WhatsApp.
+
+## Sign in without retyping: email set-up before launch
+
+The "Email me a sign-in link" button (and Forgot password, and confirming a recovery email) sends email through
+Supabase. Supabase's built-in sender only allows a few emails per hour for the whole project, which is fine for
+testing but not for real players.
+
+1. **Connect your own email service** (free tiers are enough to start): Resend, Brevo or SendGrid.
+   - In the service: add and verify your sending domain (for example `mail.royalclubgames.com`), and create SMTP
+     credentials.
+   - In Supabase: Authentication → Emails → SMTP Settings → enable custom SMTP and enter the host, port, username,
+     password, and the sender `Ambaro <no-reply@mail.royalclubgames.com>`.
+   - Then raise the email rate limit in Authentication → Rate Limits.
+2. **Email wording** (Authentication → Emails → Templates → Magic Link):
+   - Subject: `Your Ambaro sign-in link`
+   - Body:
+     ```html
+     <h2>Sign in to Ambaro</h2>
+     <p>Tap the button on your phone to sign in. Ambaro opens already signed in.</p>
+     <p><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#ff9f3a;color:#3a1d00;font-weight:700;text-decoration:none">SIGN IN TO AMBARO</a></p>
+     <p style="color:#777;font-size:12px">The link works once, for 1 hour. Didn't ask for this? You can ignore this email.</p>
+     ```
+3. **Redirect URLs** (Authentication → URL Configuration): keep `com.royalclubgames.app://auth-callback` and the
+   website addresses in the list (they are already used by Google sign-in and the recovery email).
+
+The saved-password sheets ("Save password for Ambaro?", "Continue as …") need nothing set up: they use Google
+Password Manager on the phone and come with the Play Store build.

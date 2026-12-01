@@ -779,3 +779,6 @@ html.rc-app .app-shell:has(.mode-page) .tp-tabs button{color:rgba(255,248,234,.8
 .rc-shimmer{border-radius:14px;background:linear-gradient(100deg,rgba(255,255,255,.05) 30%,rgba(233,196,106,.18) 50%,rgba(255,255,255,.05) 70%) 0 0/300% 100%;animation:rc-shim 1.3s linear infinite}
 @keyframes rc-shim{to{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.rc-loading span,.rc-shimmer{animation:none}}
+/* sign in without retyping: the email-link button and the Open Gmail link look like the other options */
+.auth-dialog a.auth-option{display:grid;place-items:center;text-align:center;text-decoration:none}
+.auth-option.auth-mail{border-style:dashed}

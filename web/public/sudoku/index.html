@@ -492,7 +492,7 @@ html body .brand .rc-el + span strong{display:none}
     $('stats').innerHTML = `<div class="stat"><b>${st.won}</b><small>Puzzles solved</small></div><div class="stat"><b>${st.played ? Math.round(st.won / st.played * 100) : 0}%</b><small>Win rate</small></div><div class="stat"><b>${Object.keys(st.dailyDone).length}</b><small>Daily puzzles</small></div>`;
   }
   /* Home's "Play again" opens /sudoku/?play=1: a new puzzle at the last level played */
-  if (/[?&]play=1/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => { const g = store.get(GAME_KEY); if (!unfinished()) newGame(g && S.LEVELS[g.level] ? g.level : 'easy'); }, 150); }
+  if (/[?&]play=1/.test(location.search)) { window.history.replaceState(null, '', location.pathname); setTimeout(() => { const g = store.get(GAME_KEY); if (!unfinished()) newGame(g && S.LEVELS[g.level] ? g.level : 'easy'); }, 150); }
   $('levels').addEventListener('click', (e) => {
     const b = e.target.closest('[data-level]'); if (!b) return;
     const level = b.dataset.level;

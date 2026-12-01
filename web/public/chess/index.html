@@ -973,6 +973,14 @@ html body .club-back{flex:none}
     if (r && !game.ended) {
       game.ended = true; save();
       revealAt = Date.now() + (r.reason === 'checkmate' ? 1800 : 1000);
+      { // a win: the losing king falls and a crown drops onto yours (rc-moments.js), then the result card
+        const wc = r.result === '1-0' ? 'w' : r.result === '0-1' ? 'b' : null;
+        if (wc && (game.mode === 'local' || wc === game.human) && window.rcMoment) {
+          const banner = game.mode === 'local' ? (wc === 'w' ? 'WHITE WINS' : 'BLACK WINS') : r.reason === 'checkmate' ? 'CHECKMATE' : 'YOU WIN';
+          setTimeout(() => window.rcMoment('chess', { banner }), 900);
+          revealAt += 2900;
+        }
+      }
       window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, revealAt + 1300);
       setTimeout(() => { if (game && result()) render(); }, revealAt - Date.now() + 20);
       gameOverEffects(r);

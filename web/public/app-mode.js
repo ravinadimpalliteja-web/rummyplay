@@ -440,3 +440,10 @@ window.rcPractice = function (game, result, info) {
     });
   }
 })();
+
+/* Celebration moments for wins and milestones (rc-moments.js), on every page. */
+(function () {
+  if (window.rcMoment || document.querySelector('script[src="/rc-moments.js"]')) return;
+  var m = document.createElement('script'); m.src = '/rc-moments.js'; m.async = true;
+  (document.head || document.documentElement).appendChild(m);
+})();

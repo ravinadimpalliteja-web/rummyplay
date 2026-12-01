@@ -143,11 +143,31 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
   });
 
   const ready = useWalletReady();
-  useEffect(() => { if (!ready) return; refreshDay(); const e = collectGames(); if (e.games) setEarned(e); }, [ready]);
+  /* the games just played: a level-up gets its moment first (rc-moments.js), then the rewards card */
+  const showEarned = (e: Earned) => {
+    const m = (window as unknown as { rcMoment?: (k: string, o: object) => number }).rcMoment;
+    const ms = e.levelUp && m ? m("level", { level: e.levelUp, banner: `LEVEL ${e.levelUp}` }) : 0;
+    if (ms) window.setTimeout(() => setEarned(e), ms); else setEarned(e);
+  };
+  useEffect(() => { if (!ready) return; refreshDay(); const e = collectGames(); if (e.games) showEarned(e); }, [ready]);
+  /* milestones: a 7-day streak (and every 7 days after), and each new badge, once */
+  const lastStreak = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const m = (window as unknown as { rcMoment?: (k: string, o: object) => number }).rcMoment;
+    const prev = lastStreak.current; lastStreak.current = w.streak;
+    if (m && prev != null && w.streak > prev && w.streak % 7 === 0) m("streak", { days: 7, banner: `${w.streak}-DAY STREAK` });
+    let seen: string[] | null = null;
+    try { const raw = window.localStorage.getItem("rc-badges-seen"); seen = raw ? JSON.parse(raw) : null; } catch { /* storage off */ }
+    const done = R.achievementView(w).filter(a => a.done);
+    if (!Array.isArray(seen)) { seen = done.map(a => a.id); }            // first time: the badges already earned stay quiet
+    else { const fresh = done.find(a => !seen!.includes(a.id)); if (fresh && m) { m("badge", { icon: "trophy", banner: `NEW BADGE · ${fresh.name.toUpperCase()}` }); seen.push(fresh.id); } }
+    try { window.localStorage.setItem("rc-badges-seen", JSON.stringify(seen)); } catch { /* storage off */ }
+  }, [ready, w.streak, w.life?.wins, w.life?.played, w.xp]);
   /* a game in the game layer just closed: count the games played there, as when Home opens */
   useEffect(() => {
     if (!ready) return;
-    const back = () => { refreshDay(); const e = collectGames(); if (e.games) setEarned(e); };
+    const back = () => { refreshDay(); const e = collectGames(); if (e.games) showEarned(e); };
     window.addEventListener("rc:layer-closed", back);
     return () => window.removeEventListener("rc:layer-closed", back);
   }, [ready]);

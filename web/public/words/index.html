@@ -633,7 +633,8 @@ function complete(){
   const lastOfWorld=!cur.daily&&cur.li===cur.w.levels.length-1;
   $('nextBtn').textContent=cur.daily?'Back to the map':lastOfWorld?'Continue':cur.i>=flat.length-1?'Back to the map':'Next level';
   $('toMap').hidden=!!cur.daily;
-  $('celLevel').classList.add('show');$('nextBtn').focus({preventScroll:true});
+  const mw=window.rcMoment?window.rcMoment('words',{word:(cur.l.learn&&cur.l.learn.w)||(cur.l.words[cur.l.words.length-1]||{}).w,stars,banner:cur.daily?'DAILY DONE':'LEVEL '+(cur.li+1)+' DONE'}):0;
+  setTimeout(()=>{$('celLevel').classList.add('show');$('nextBtn').focus({preventScroll:true})},mw);
   petals(3200,120);
   [...$('stars').children].forEach((s,n)=>setTimeout(()=>{s.classList.add('in');if(n<stars){bell([783.99,987.77,1174.66][n],.09);buzz(25)}},380+n*330));
   let shown=0;const tick=earnN&&setInterval(()=>{shown=Math.min(earnN,shown+Math.ceil(earnN/14));$('earnN').textContent='+'+shown;if(shown>=earnN){clearInterval(tick);coins(true)}},55);

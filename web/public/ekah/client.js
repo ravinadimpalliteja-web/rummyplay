@@ -737,6 +737,7 @@
   function celebrate(v) {
     const w = v.winner, match = v.phase === 'matchOver';
     Sound.play('win');
+    if (w === v.you && window.rcMoment) window.rcMoment('ekah', { banner: match ? 'MATCH WON' : 'ROUND WON · +' + v.roundPoints });
     const banner = document.createElement('div');
     banner.className = 'banner';
     banner.setAttribute('role', 'status');

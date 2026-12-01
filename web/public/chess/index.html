@@ -348,6 +348,10 @@ html body .club-back{flex:none}
 /* player avatars beside the clocks */
 .bar .avatar .bar-av{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;line-height:0}
 .bar .avatar .bar-av svg{width:100%;height:100%;display:block}
+/* the computer character's line or sticker beside their name bar */
+.cpu-say{position:fixed;z-index:60;max-width:220px;padding:6px 11px;border-radius:14px;background:#fffaf0;color:#14251c;font:700 14px/1.25 "Baloo 2",system-ui,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.4);pointer-events:none;animation:cpu-pop .22s ease-out}
+.cpu-say.stk{padding:3px 5px}.cpu-say.stk img{display:block;width:64px;height:64px}
+@keyframes cpu-pop{from{transform:scale(.85);opacity:0}}
 </style>
 </head>
 <body>
@@ -454,6 +458,7 @@ html body .club-back{flex:none}
 <script src="/ekah/config.js"></script>
 <script src="/rc-room.js"></script>
 <script src="/rc-avatars.js"></script>
+<script src="/rc-characters.js"></script>
 <script src="/rc-chat.js"></script>
 <script src="/rc-coach.js"></script>
 <script src="engine.js"></script>
@@ -718,8 +723,10 @@ html body .club-back{flex:none}
   }));
   $('startBtn').addEventListener('click', () => {
     const human = setup.color === 'r' ? (Math.random() < .5 ? 'w' : 'b') : setup.color;
+    // against the computer you meet one of the computer characters of that level (rc-characters.js)
+    const cpuName = (window.rcCharacters ? window.rcCharacters.pick(1, setup.level === 'medium' ? 'normal' : setup.level)[0] : 'Computer') + ` · ${cap(setup.level)}`;
     const names = setup.mode === 'ai'
-      ? { w: human === 'w' ? 'You' : `Computer · ${cap(setup.level)}`, b: human === 'b' ? 'You' : `Computer · ${cap(setup.level)}` }
+      ? { w: human === 'w' ? 'You' : cpuName, b: human === 'b' ? 'You' : cpuName }
       : { w: $('nameW').value.trim() || 'White', b: $('nameB').value.trim() || 'Black' };
     store.set(SETUP_KEY, { level: setup.level, color: setup.color, time: setup.time });
     startGame({ mode: setup.mode, level: setup.level, human: setup.mode === 'ai' ? human : null, names, sans: [], result: null, tc: TIME[setup.time] ? setup.time : null });
@@ -858,7 +865,7 @@ html body .club-back{flex:none}
     let id = null;
     let rv = null; try { rv = roomView; } catch (e) { /* not set up yet */ }
     if (game.mode === 'online' && rv && rv.colors) { const seat = rv.colors[color]; const sv = rv.seats && rv.seats[seat]; id = sv && sv.av; if (!id && seat === rv.you) id = A.mine(); }
-    else if (isComputer) id = 'a5';
+    else if (isComputer) { const c = window.rcCharacters && window.rcCharacters.byName(String(game.names[color] || '').split(' · ')[0]); id = c ? c.av : 'a5'; }
     else if (game.mode === 'ai' || (game.mode === 'local' && color === 'w')) id = A.mine();
     else id = 'p3';
     return id ? `<span class="bar-av">${A.svg(id, 34)}</span>` : letter;
@@ -966,6 +973,14 @@ html body .club-back{flex:none}
     if (r && !game.ended) {
       game.ended = true; save();
       revealAt = Date.now() + (r.reason === 'checkmate' ? 1800 : 1000);
+      { // a win: the losing king falls and a crown drops onto yours (rc-moments.js), then the result card
+        const wc = r.result === '1-0' ? 'w' : r.result === '0-1' ? 'b' : null;
+        if (wc && (game.mode === 'local' || wc === game.human) && window.rcMoment) {
+          const banner = game.mode === 'local' ? (wc === 'w' ? 'WHITE WINS' : 'BLACK WINS') : r.reason === 'checkmate' ? 'CHECKMATE' : 'YOU WIN';
+          setTimeout(() => window.rcMoment('chess', { banner }), 900);
+          revealAt += 2900;
+        }
+      }
       window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, revealAt + 1300);
       setTimeout(() => { if (game && result()) render(); }, revealAt - Date.now() + 20);
       gameOverEffects(r);
@@ -1036,9 +1051,31 @@ html body .club-back{flex:none}
     return !!m;
   }
   /** Everything that follows a move by either side: the clock, the sound, saving and redrawing. */
+  /* the computer character says something now and then, beside their name bar */
+  function cpuSay(event, force) {
+    if (game.mode !== 'ai' || !window.rcCharacters) return;
+    const color = game.human === 'w' ? 'b' : 'w', name = String(game.names[color] || '').split(' · ')[0];
+    const line = window.rcCharacters.say(name, event, force); if (!line) return;
+    setTimeout(() => {
+      const bar = document.querySelector('.bar[data-color="' + color + '"]'); if (!bar) return;
+      const r = bar.getBoundingClientRect(), b = document.createElement('div');
+      b.className = 'cpu-say' + (line.sticker ? ' stk' : '');
+      if (line.sticker) b.innerHTML = '<img src="/stickers/' + line.sticker + '.webp" alt="" width="64" height="64">'; else b.textContent = line.text;
+      document.body.appendChild(b);
+      const below = r.top < window.innerHeight * .5;
+      b.style.left = Math.max(8, Math.min(window.innerWidth - b.offsetWidth - 8, r.left + 16)) + 'px';
+      b.style.top = (below ? r.bottom + 8 : r.top - b.offsetHeight - 8) + 'px';
+      setTimeout(() => b.remove(), line.sticker ? 2800 : 3400);
+    }, 350);
+  }
   function afterMove(m) {
     hint = null; chargeClock(m.color); lastTick = -1;
     save(); render();
+    if (game.mode === 'ai' && !g.status().over) {
+      const big = m.captured === 'q' || m.captured === 'r';
+      if (m.color !== game.human) { if (m.san.includes('+')) cpuSay('check'); else if (big) cpuSay('capture'); }
+      else if (big) cpuSay('lostPiece');
+    }
     if (!g.status().over) sound.play(m.san.includes('+') ? 'check' : m.captured ? 'capture' : (m.flag === 'k' || m.flag === 'q' || /^O-O/.test(m.san)) ? 'castle' : 'move');
     else sound.play(m.captured ? 'capture' : 'move');
   }
@@ -1046,6 +1083,7 @@ html body .club-back{flex:none}
     const winner = r.result === '1-0' ? 'w' : r.result === '0-1' ? 'b' : null;
     const youWon = winner && (game.mode === 'local' || winner === game.human);
     if (window.rcReport) window.rcReport('chess', game.mode === 'local' ? 'done' : !winner ? 'draw' : youWon ? 'win' : 'lose', { online: game.mode === 'online' });
+    if (game.mode === 'ai' && winner) cpuSay(youWon ? 'youWin' : 'theyWin', true);
     setTimeout(() => sound.play(!winner ? 'draw' : youWon ? 'win' : 'lose'), 180);
     buzz(youWon ? [40, 60, 40, 60, 80] : 60);
     if (youWon) confetti();

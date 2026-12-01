@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
 import { openPage, pageHref } from "../lib/native";
+import { chatterMode, setChatterMode } from "../lib/characters";
 import { motionReduced, setMotionReduced } from "../lib/motion";
 import { SAVE_KEYS, chessInProgress, hasSavedGame, sudokuInProgress } from "../lib/localSave";
 import { useAccount } from "../auth/account";
@@ -142,11 +143,32 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
   });
 
   const ready = useWalletReady();
-  useEffect(() => { if (!ready) return; refreshDay(); const e = collectGames(); if (e.games) setEarned(e); }, [ready]);
+  /* the games just played: a level-up gets its moment first (rc-moments.js), then the rewards card */
+  const showEarned = (e: Earned) => {
+    if (e.coins > 0) window.dispatchEvent(new CustomEvent("rc:coins-hold", { detail: e.coins }));
+    const m = (window as unknown as { rcMoment?: (k: string, o: object) => number }).rcMoment;
+    const ms = e.levelUp && m ? m("level", { level: e.levelUp, banner: `LEVEL ${e.levelUp}` }) : 0;
+    if (ms) window.setTimeout(() => setEarned(e), ms); else setEarned(e);
+  };
+  useEffect(() => { if (!ready) return; refreshDay(); const e = collectGames(); if (e.games) showEarned(e); }, [ready]);
+  /* milestones: a 7-day streak (and every 7 days after), and each new badge, once */
+  const lastStreak = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const m = (window as unknown as { rcMoment?: (k: string, o: object) => number }).rcMoment;
+    const prev = lastStreak.current; lastStreak.current = w.streak;
+    if (m && prev != null && w.streak > prev && w.streak % 7 === 0) m("streak", { days: 7, banner: `${w.streak}-DAY STREAK` });
+    let seen: string[] | null = null;
+    try { const raw = window.localStorage.getItem("rc-badges-seen"); seen = raw ? JSON.parse(raw) : null; } catch { /* storage off */ }
+    const done = R.achievementView(w).filter(a => a.done);
+    if (!Array.isArray(seen)) { seen = done.map(a => a.id); }            // first time: the badges already earned stay quiet
+    else { const fresh = done.find(a => !seen!.includes(a.id)); if (fresh && m) { m("badge", { icon: "trophy", banner: `NEW BADGE · ${fresh.name.toUpperCase()}` }); seen.push(fresh.id); } }
+    try { window.localStorage.setItem("rc-badges-seen", JSON.stringify(seen)); } catch { /* storage off */ }
+  }, [ready, w.streak, w.life?.wins, w.life?.played, w.xp]);
   /* a game in the game layer just closed: count the games played there, as when Home opens */
   useEffect(() => {
     if (!ready) return;
-    const back = () => { refreshDay(); const e = collectGames(); if (e.games) setEarned(e); };
+    const back = () => { refreshDay(); const e = collectGames(); if (e.games) showEarned(e); };
     window.addEventListener("rc:layer-closed", back);
     return () => window.removeEventListener("rc:layer-closed", back);
   }, [ready]);
@@ -174,7 +196,11 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, profile }: AppShe
             <Icon name={n.icon} size={25} />{n.label}{n.id === "rewards" && <RewardsDot />}{n.id === "profile" && <BadgesDot />}
           </button>)}
     </nav>
-    {earned && <EarnedDialog e={earned} onClose={() => setEarned(null)} />}
+    {earned && <EarnedDialog e={earned} onClose={() => {
+      const ms = flyCoins(document.querySelector(".rx-earned .rx-pill")?.getBoundingClientRect() ?? null);
+      setEarned(null);
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent("rc:coins-release")), Math.max(0, ms - 350));
+    }} />}
     {picking && <AvatarPicker onClose={() => setPicking(false)} />}
     {welcome && ready && <Welcome onDone={play => {
       setWelcome(false);
@@ -259,7 +285,7 @@ function Hud({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => 
     <h1 className="rx-logo"><img src="/brand/ambaro-logo.webp" alt="Ambaro" width={960} height={326} /></h1>
     <div className="rx-hud-end">
       <button type="button" className="rx-coins" onClick={() => onTab("rewards")} aria-label={`${w.coins} coins. Earn more in Rewards`}>
-        <Coin size={24} /><span>{fmtCoins(w.coins)}</span>
+        <Coin size={24} /><CoinCount coins={w.coins} />
       </button>
       <button type="button" className="rx-gear" onClick={() => onTab("settings")} aria-label="Settings"><Icon name="gear" size={22} /></button>
     </div>
@@ -356,6 +382,47 @@ function MissionsRow({ onOpen }: { onOpen: () => void }) {
     </span>
     {waiting ? <span className="rx-mready">{waiting}</span> : <Icon name="chevron" size={18} />}
   </button>;
+}
+
+/* The wallet number at the top of Home. While a rewards card is open it holds back the coins just won
+   (rc:coins-hold); when they are collected they fly into the wallet and the number ticks up (rc:coins-release). */
+function CoinCount({ coins }: { coins: number }) {
+  const [hold, setHold] = useState(0);
+  useEffect(() => {
+    const h = (e: Event) => setHold(Math.max(0, Number((e as CustomEvent<number>).detail) || 0));
+    const r = () => setHold(0);
+    window.addEventListener("rc:coins-hold", h); window.addEventListener("rc:coins-release", r);
+    return () => { window.removeEventListener("rc:coins-hold", h); window.removeEventListener("rc:coins-release", r); };
+  }, []);
+  const target = Math.max(0, coins - hold);
+  const [shown, setShown] = useState(target);
+  const shownRef = useRef(shown); shownRef.current = shown;
+  useEffect(() => {
+    const from = shownRef.current;
+    if (target <= from || motionReduced()) { setShown(target); return; }
+    let raf = 0; const t0 = performance.now(), dur = 700;
+    const step = (now: number) => { const k = Math.min(1, (now - t0) / dur); setShown(Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return <span>{fmtCoins(shown)}</span>;
+}
+/** A handful of coins flies from `from` into the wallet at the top of Home. */
+function flyCoins(from: DOMRect | null) {
+  const to = document.querySelector(".rx-coins")?.getBoundingClientRect();
+  if (!from || !to || motionReduced()) return 0;
+  for (let i = 0; i < 6; i++) {
+    const c = document.createElement("img");
+    c.src = "/brand/coin.webp"; c.alt = ""; c.className = "rx-flycoin";
+    c.style.left = `${from.left + from.width / 2 - 13 + (i - 2.5) * 6}px`; c.style.top = `${from.top + from.height / 2 - 13}px`;
+    document.body.appendChild(c);
+    const dx = to.left + 12 - (from.left + from.width / 2 - 13 + (i - 2.5) * 6), dy = to.top + to.height / 2 - 13 - (from.top + from.height / 2 - 13);
+    const a = c.animate([{ transform: "translate(0,0) scale(1.3)", opacity: 1 }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) scale(1.1)`, opacity: 1, offset: .55 }, { transform: `translate(${dx}px,${dy}px) scale(.7)`, opacity: .9 }],
+      { duration: 650, delay: i * 70, easing: "cubic-bezier(.5,0,.4,1)", fill: "forwards" });
+    a.onfinish = () => c.remove();
+  }
+  try { navigator.vibrate?.(12); } catch { /* none */ }
+  return 650 + 5 * 70;
 }
 
 function EarnedDialog({ e, onClose }: { e: Earned; onClose: () => void }) {
@@ -725,6 +792,7 @@ function SettingsTab() {
   const [lessMotion, setLessMotion] = useState(motionReduced);
   const [music, setMusic] = useState(() => { try { return window.localStorage.getItem("rc-music") === "on"; } catch { return false; } });
   const [friendly, setFriendly] = useState(() => { try { return window.localStorage.getItem("rc-friendly") !== "off"; } catch { return true; } });
+  const [chatter, setChatter] = useState(chatterMode);
   const [version, setVersion] = useState("");
   useEffect(() => { NativeApp.getInfo().then(i => setVersion(`${i.version} (${i.build})`)).catch(() => {}); }, []);
   return <div className="rx-page rx-settings">
@@ -746,6 +814,11 @@ function SettingsTab() {
         const m = (window as unknown as { rcMusic?: { set: (on: boolean) => void } }).rcMusic;
         if (m) m.set(v); else try { if (v) window.localStorage.setItem("rc-music", "on"); else window.localStorage.removeItem("rc-music"); } catch { /* storage off */ }
       }} />
+      <div className="rx-row">
+        <div className="rx-row-text"><strong>Computer chatter</strong><span>What the computer players say at the table. Quiet: stickers only</span></div>
+        <div className="rx-seg3" role="radiogroup" aria-label="Computer chatter">{(["lively", "quiet", "off"] as const).map(m =>
+          <button key={m} type="button" role="radio" aria-checked={chatter === m} className={chatter === m ? "on" : ""} onClick={() => { setChatter(m); setChatterMode(m); }}>{m === "lively" ? "Lively" : m === "quiet" ? "Quiet" : "Off"}</button>)}</div>
+      </div>
       <Switch label="Friendly computer" sub="On Easy and Normal, the computer eases off a little after you lose a few games in a row" on={friendly} onChange={v => {
         setFriendly(v);
         try { if (v) window.localStorage.removeItem("rc-friendly"); else window.localStorage.setItem("rc-friendly", "off"); } catch { /* storage off */ }

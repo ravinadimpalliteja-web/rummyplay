@@ -35,7 +35,7 @@
     return t;
   }
   (function initTable() {
-    applyTable(store.get('ekahTable'));
+    applyTable(store.get('ekahTable') || 'emerald');   // Emerald matches the app; Royal Purple and Kesari stay in Look
     const box = document.getElementById('tableThemes');
     if (box) box.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-table]'); if (!b) return;
@@ -240,6 +240,7 @@
     if (!A) return esc(p.name.charAt(0).toUpperCase());
     let id = null;
     if (ctrl && ctrl.online && eyeRoom && eyeRoom.seats) { const s = eyeRoom.seats.find((x) => x && x.name === p.name); if (s && s.av) id = s.av; }
+    if (!id && p.isBot && window.rcCharacters) { const c = window.rcCharacters.byName(p.name); if (c) id = c.av; }
     if (!id) id = p.isBot || !(ctrl && ctrl.online) ? 'a' + ((i % 5) + 1) : 'p' + (i % 6);
     return '<span class="seat-av">' + A.svg(id, 40) + '</span>';
   }
@@ -467,7 +468,7 @@
   window.addEventListener('resize', () => { if (view) { arrangeHand(); layout(); placeChevrons(); } });
 
   // ---------- effects: flying cards, bubbles by the seats ----------
-  function flyCard(html, from, to, cw, done, delay, endScale) {
+  function flyCard(html, from, to, cw, done, delay, endScale, spin) {
     if (REDUCED || !from || !to) { if (done) done(); return; }
     const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     const w = cw, h = cw * 1.5;
@@ -477,7 +478,7 @@
     el.className = 'fly';
     el.style.setProperty('--cw', cw + 'px');
     el.innerHTML = html;
-    el.style.transform = 'translate(' + x0 + 'px,' + y0 + 'px) scale(.55) rotate(-14deg)';
+    el.style.transform = 'translate(' + x0 + 'px,' + y0 + 'px) scale(.55) rotate(' + (spin ? -200 : -14) + 'deg)';
     $('fx').appendChild(el);
     let fin = false;
     const end = () => { if (fin) return; fin = true; el.remove(); if (done) done(); };
@@ -512,7 +513,9 @@
       const pi = (dealer + 1 + k) % n;
       dealTimers.push(setTimeout(() => {
         if (!view) return;
-        flyCard(backHTML(), $('deck'), pi === view.you ? $('hand') : seatEl(pi), feltCw, null, 0, pi === view.you ? 1 : 0.5);
+        // your cards spin off the deck and land with a tiny tick; the others slide to their seats
+        flyCard(backHTML(), $('deck'), pi === view.you ? $('hand') : seatEl(pi), feltCw, null, 0, pi === view.you ? 1 : 0.5, pi === view.you);
+        if (pi === view.you) { try { navigator.vibrate && navigator.vibrate(6); } catch (e) { /* none */ } }
         if (k % 3 === 0) Sound.play('draw');
       }, k * step));
     }
@@ -549,6 +552,24 @@
       b.style.top = (below ? r.bottom + 6 : r.top - 6) + 'px';
       $('fx').appendChild(b);
       setTimeout(() => b.remove(), 2300);
+    }, delay || 0);
+  }
+  /* the computer characters react in their own way (rc-characters.js); games against the computer only */
+  function charSay(v, pi, event, delay, force) {
+    if (!window.rcCharacters || (ctrl && ctrl.online) || pi === v.you || !v.players[pi] || !v.players[pi].isBot) return;
+    const line = window.rcCharacters.say(v.players[pi].name, event, force);
+    if (!line) return;
+    if (line.text) { bubble(pi, line.text, 'talk', null, delay); return; }
+    setTimeout(() => {
+      const el = seatEl(pi);
+      if (!el || $('game').classList.contains('hidden')) return;
+      const r = el.getBoundingClientRect(), below = r.top < 90, b = document.createElement('div');
+      b.className = 'bubble stk' + (below ? ' below' : '');
+      b.innerHTML = '<img src="/stickers/' + line.sticker + '.webp" alt="" width="64" height="64">';
+      b.style.left = (r.left + r.width / 2) + 'px';
+      b.style.top = (below ? r.bottom + 6 : r.top - 6) + 'px';
+      $('fx').appendChild(b);
+      setTimeout(() => b.remove(), 2600);
     }, delay || 0);
   }
   const SOUND_FOR = { maya: 'maya', chakra: 'chakra', rin: 'rin', brahma: 'brahma', mahakal: 'mahakal' };
@@ -589,6 +610,10 @@
           for (let j = 0; j < ev.n; j++) flyCard(backHTML(), $('deck'), ev.pi === v.you ? $('hand') : seatEl(ev.pi), feltCw, null, AFTER + j * 110, 0.6);
           for (let j = 0; j < Math.min(ev.n, 4); j++) Sound.play('draw', (AFTER + j * 110) / 1000);
           bubble(ev.pi, '+' + ev.n + (ev.n === 1 ? ' card' : ' cards'), 'bad', null, AFTER);
+          if (ev.n >= 2 && lastPlayPi !== null && lastPlayPi !== ev.pi) {
+            if (ev.pi === v.you) charSay(v, lastPlayPi, 'hitYou', AFTER + 900);
+            else if (lastPlayPi === v.you) charSay(v, ev.pi, 'hitBy', AFTER + 900);
+          }
           if (ev.n >= 2) cap = (ev.pi === v.you ? 'You took ' : nm(ev.pi) + ' took ') + ev.n + ' cards';
           break;
         case 'skip':
@@ -707,11 +732,14 @@
     renderSeats(v); renderMe(v); layout();
     if (first || !prev || prev.phase !== 'play') { showResults(v, false); return; }
     celebrateTimers.push(setTimeout(() => celebrate(v), 500));
+    if (v.winner === v.you) { const bots = v.players.map((p, i) => (p.isBot ? i : -1)).filter((i) => i >= 0); if (bots.length) charSay(v, bots[Math.floor(Math.random() * bots.length)], 'youWin', 1300, true); }
+    else charSay(v, v.winner, 'theyWin', 1300, true);
     celebrateTimers.push(setTimeout(() => showResults(v, true), v.phase === 'matchOver' ? 4600 : 3600));
   }
   function celebrate(v) {
     const w = v.winner, match = v.phase === 'matchOver';
     Sound.play('win');
+    if (w === v.you && window.rcMoment) window.rcMoment('ekah', { banner: match ? 'MATCH WON' : 'ROUND WON · +' + v.roundPoints });
     const banner = document.createElement('div');
     banner.className = 'banner';
     banner.setAttribute('role', 'status');
@@ -1018,7 +1046,7 @@
       ', first to ' + g.target + ' points. Saved on this phone.';
   }
   function LocalGame(name, bots, target, restored, level, rules, rig) {
-    const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5).slice(0, bots);
+    const names = window.rcCharacters ? window.rcCharacters.pick(bots, level === 'easy' ? 'easy' : level === 'hard' ? 'hard' : 'normal') : BOT_NAMES.slice().sort(() => Math.random() - 0.5).slice(0, bots);
     const g = restored || E.createGame([{ name: name }].concat(names.map((n) => ({ name: n, isBot: true }))), { target: target, rules: rules });
     if (!restored) g.level = level;
     if (!restored && rig) rig(g);

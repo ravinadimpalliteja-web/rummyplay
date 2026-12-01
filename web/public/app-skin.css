@@ -353,3 +353,13 @@ html.rc-skin-chess .theme-card{overflow:hidden}
 html.rc-skin-chess .theme-preview{width:100%;max-width:100%;box-sizing:border-box}
 html.rc-skin-chess .theme-card.locked .piece-preview{filter:grayscale(.55) brightness(.85)}
 html.rc-skin-chess .theme-card.locked small{color:#B8862B !important;font-weight:800}
+
+/* Chess lobby fits one phone screen: compact Look cards (picture beside the name, as in EKAH) and a slimmer Learn row,
+   so nothing sits behind the Play button. */
+html.as-kit.rc-skin-chess #setup .as-look{flex-direction:row;gap:8px;padding:5px 8px;text-align:left;justify-content:flex-start}
+html.as-kit.rc-skin-chess #setup .as-look-th{width:44px;height:30px !important;flex:none;margin:0}
+html.as-kit.rc-skin-chess #setup .as-look-txt{align-items:flex-start}
+html.as-kit.rc-skin-chess #setup .as-learnrow{padding:5px 12px !important}
+html.as-kit.rc-skin-chess #setup{row-gap:5px}
+html.as-kit.rc-skin-chess #setup>.as-kicker{margin-top:2px}
+html.as-kit.rc-skin-chess #setup .as-look-txt{min-width:0;max-width:100%}html.as-kit.rc-skin-chess #setup .as-look-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

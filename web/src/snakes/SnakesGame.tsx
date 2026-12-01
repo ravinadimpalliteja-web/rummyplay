@@ -18,6 +18,7 @@ import { GameBar, IconButton, MoreMenu, TurnTimer } from "../ui/GameBar";
 import { isNativeApp } from "../lib/native";
 import { ClubBar, PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { Avatar, useMyAvatar } from "../app/avatar";
+import { characterAvatar, characterSays, pickCharacters, type CharMoment } from "../lib/characters";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
 import { gaitOf, rungPose, stepPose, voiceOf, type Gait } from "./motion";
@@ -55,7 +56,6 @@ function RuleChoice({ quick, onQuick }: { quick: boolean; onQuick: (on: boolean)
 /** Shows value `v` on a die face drawn with nine pip slots (used while the 2D die tumbles, without re-rendering). */
 const setPips = (face: Element | null, v: number) => { if (face) Array.from(face.children).forEach((p, i) => p.classList.toggle("on", PIPS[v].includes(i))); };
 const COLORS = ["#d23b45", "#2f6fd6", "#e3a21a", "#8a4fd0"];
-const BOTS = ["Maya", "Alex", "Jordan"];
 type SLSave = { game: SLGame; names: string[]; pieces: PieceId[] };
 const isSLSave = (d: unknown): d is SLSave => {
   const s = d as SLSave;
@@ -143,7 +143,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const [quick, setQuickState] = useState(() => readKey<"on" | "off">(QUICK_KEY, ["on", "off"], "off") === "on");
   const setQuick = (on: boolean) => { setQuickState(on); keep(QUICK_KEY, on ? "on" : "off"); };
   const [local, setLocal] = useState<SLGame | null>(null);
-  const [localNames, setLocalNames] = useState<string[]>(["You", ...BOTS]);
+  const [localNames, setLocalNames] = useState<string[]>(() => ["You", ...pickCharacters(3)]);
   const [saved, setSaved] = useState<SLSave | null>(() => loadGame(SAVE_KEYS.snakes, isSLSave));
   const [localPieces, setLocalPieces] = useState<PieceId[]>(() => { const mine = readKey<PieceId>(PIECE_KEY, PIECE_IDS, "pawn-gold"); return [mine, ...DEFAULT_PIECES.filter(p => p !== mine)]; });
   const [picking, setPicking] = useState(0);
@@ -257,6 +257,15 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     window.setTimeout(() => setBubbles(b => (b[seat]?.id === id ? Object.fromEntries(Object.entries(b).filter(([k]) => +k !== seat)) : b)), ms);
   };
   const chatText = (k: string, i: number) => (k === "e" ? CHAT_EMOJIS[i] : CHAT_PHRASES[i]) ?? "";
+  /* a computer character reacts in their own way (public/rc-characters.js) */
+  const charSay = (seat: number, ev: CharMoment, delay = 300, force = false) => {
+    const t = tableRef.current; if (!t || online || seat === t.you) return false;
+    const name = t.names[seat]; if (!characterAvatar(name)) return false;
+    const line = characterSays(name, ev, force); if (!line) return true;
+    window.setTimeout(() => { showBubble(seat, line.text ?? "", line.sticker, line.sticker ? 3000 : 3600); sfx.pop(); }, delay * pace);
+    return true;
+  };
+  const anyBot = () => { const t = tableRef.current; if (!t) return null; const b = t.order.filter(s => s !== t.you && !t.finished.includes(s)); return b.length ? b[Math.floor(Math.random() * b.length)] : null; };
   const botSay = (delay: number, options: [string, number][]) => {
     const t = tableRef.current; if (!t || online) return;
     const bots = t.order.filter(s => s !== t.you); if (!bots.length) return;
@@ -345,7 +354,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   /* ---------- practice ---------- */
   /** Practice: choose tokens first (every player, any collection, all different), then start. */
   const choosePracticeTokens = () => {
-    const names = ["You", ...BOTS.slice(0, bots)];
+    const names = ["You", ...pickCharacters(bots)];
     setLocalNames(names); setPicking(0); setLocal(null); setSub("tokens");
   };
   const pickLocal = (seat: number, id: PieceId) => {
@@ -367,7 +376,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   useEffect(() => {
     try { if (window.sessionStorage.getItem("rc-autostart") !== "snakes") return; window.sessionStorage.removeItem("rc-autostart"); } catch { return; }
     if (saved || joinCode) return;
-    const names = ["You", ...BOTS.slice(0, bots)];
+    const names = ["You", ...pickCharacters(bots)];
     setLocalNames(names); animatedN.current = null; disp.current = {}; overlay.current = {}; setBanner(null); setPanel("none");
     setLocal(newGame(names.map((_, i) => i), quick)); setMsg(quick ? "You go first. Quick game: any roll enters the board." : "You go first. Roll a 6 to enter the board.");
     setSub("table");
@@ -853,7 +862,14 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     chain.current = chain.current.then(() => play(l)).catch(() => undefined).then(() => {
       settle(); setAnimating(false); setRolling(null);
       const t = tableRef.current; if (t) setMsg(describe(l, t));
-      if (!online && l.seat === 0 && l.via === "snake" && Math.random() < .5) botSay(300, [["p", 3], ["p", 6], ["e", 1], ["e", 10]]);
+      if (!online && t) {
+        const b = anyBot();
+        if (l.seat === t.you && l.via === "snake") { if (b == null || !charSay(b, "youSnake")) { if (Math.random() < .5) botSay(300, [["p", 3], ["p", 6], ["e", 1], ["e", 10]]); } }
+        else if (l.seat !== t.you && l.via) charSay(l.seat, l.via === "ladder" ? "ladder" : "snake");
+        else if (l.seat === t.you && l.value === 6 && b != null) charSay(b, "youSix");
+        else if (l.seat !== t.you && l.to >= 94 && !l.win) charSay(l.seat, "nearHome");
+        if (l.win) { if (l.seat === t.you) { if (b != null) charSay(b, "youWin", 900, true); } else charSay(l.seat, "theyWin", 900, true); }
+      }
     });
   }, [table, sub]);
 
@@ -968,7 +984,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     return <li key={s} className={(now ? "turn " : "") + (r ? "done" : "")} aria-current={now ? "true" : undefined}>
       <span className="sl-avatar" style={{ borderColor: COLORS[s] }} {...(online && s === table.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}><img src={pieceUrl(table.pieces[s])} alt={pieceById(table.pieces[s]).name} />
         {/* the player's own avatar, small on the token portrait (rooms: their choice; computers: an animal) */}
-        <span className="sl-avbadge"><Avatar id={(online && view ? view.seats[s]?.av : null) || (s === table.you ? myAv : `a${(s % 5) + 1}`)} size={20} name={table.names[s]} /></span></span>
+        <span className="sl-avbadge"><Avatar id={(online && view ? view.seats[s]?.av : null) || (s === table.you ? myAv : characterAvatar(table.names[s]) ?? `a${(s % 5) + 1}`)} size={20} name={table.names[s]} /></span></span>
       <span className="sl-info">
         <span className="sl-name">{label(table.names[s])}{table.away[s] && <em> · away</em>}</span>
         <span className="sl-sq"><i className="sl-dot" style={{ background: COLORS[s] }} />{r ? `${MEDAL[r - 1]} ${PLACE[r - 1]}` : table.pos[s] ? table.pos[s] : "Start"}</span>

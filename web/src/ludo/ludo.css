@@ -791,3 +791,14 @@ html.rc-app .ld-screen .ld-status.ready{color:#FFE08A}
 .ld-set-sentry .ld-token{--lift:-48.5%;--lx:1.4%}
 .ld-set-peacock .ld-token{--lift:-45.2%;--lx:9.5%}
 .ld-set-chariot .ld-token{--lift:-45.2%;--lx:-4.6%}
+
+/* each step of a move: a little hop with a squash on landing, and a puff of dust on the square */
+.ld-token.moving.hop0{animation:ldStepA .16s ease-out}
+.ld-token.moving.hop1{animation:ldStepB .16s ease-out}
+@keyframes ldStepA{0%{translate:0 0}45%{translate:0 -26%}82%{translate:0 0;scale:1.1 .88}100%{scale:1 1}}
+@keyframes ldStepB{0%{translate:0 0}45%{translate:0 -26%}82%{translate:0 0;scale:1.1 .88}100%{scale:1 1}}
+.ld-dust{position:absolute;width:calc(100% / 15);height:calc(100% / 15 * .5);transform:translate(-50%,-10%);pointer-events:none;z-index:4}
+.ld-dust i{position:absolute;left:50%;bottom:0;width:22%;aspect-ratio:1;border-radius:50%;background:rgba(150,120,70,.55);opacity:0;animation:ldDust .42s ease-out forwards}
+.ld-dust i:nth-child(1){--dx:-150%}.ld-dust i:nth-child(2){--dx:0%;animation-delay:.03s}.ld-dust i:nth-child(3){--dx:150%}
+@keyframes ldDust{0%{opacity:.85;transform:translate(-50%,0) scale(.5)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-60%) scale(1.6)}}
+@media (prefers-reduced-motion:reduce){.ld-token.moving.hop0,.ld-token.moving.hop1{animation:none}.ld-dust{display:none}}

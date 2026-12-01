@@ -715,13 +715,15 @@ html body .brand .rc-el + span strong{display:none}
     window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + (reduced ? 0 : 900) + 1400);   // the coins card comes after the summary
     if (window.rcReport) window.rcReport('sudoku', game.daily ? 'daily' : 'win', { timeMs: game.elapsed });
     sound.play('win'); buzz([30, 60, 30]); confetti();
+    const momentMs = window.rcMoment ? window.rcMoment('sudoku', { time: fmt(t), banner: newBest && prevBest != null ? 'NEW BEST TIME' : game.daily ? 'DAILY SOLVED' : 'SOLVED' }) : 0;
+    if (momentMs) window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + momentMs + 1400);
     setTimeout(() => sheet(`
       <h2>${game.daily ? 'Daily puzzle solved!' : 'Puzzle solved!'}</h2>
       ${newBest && prevBest != null ? '<span class="new-best">New best time!</span>' : ''}
       <div class="row"><div><b>${fmt(t)}</b><small>Time</small></div><div><b>${game.mistakes}</b><small>Mistakes</small></div><div><b>${HINTS - game.hints}</b><small>Hints used</small></div></div>
       ${streakLine}
       <button class="btn primary" type="button" data-act="next">${game.daily ? 'Play another puzzle' : 'Next ' + S.LEVELS[game.level].name + ' puzzle'}</button>
-      <button class="btn ghost" type="button" data-act="menu">Back to menu</button>`, true), reduced ? 0 : 900);
+      <button class="btn ghost" type="button" data-act="menu">Back to menu</button>`, true), momentMs || (reduced ? 0 : 900));
   }
   function lose() {
     game.elapsed = elapsed(); game.lost = true; stopTimer(); store.set(GAME_KEY, game); if (window.rcReport) window.rcReport('sudoku', 'lose');

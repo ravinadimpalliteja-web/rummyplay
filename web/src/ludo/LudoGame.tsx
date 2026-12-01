@@ -22,6 +22,7 @@ import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./ludo.css";
 import { LudoArt } from "../home/GameArt";
 import { PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
+import { characterAvatar, characterSays, pickCharacters, type CharMoment } from "../lib/characters";
 import { Avatar, useMyAvatar } from "../app/avatar";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
@@ -30,7 +31,6 @@ import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 
 const ROOM_KEY = "rc-ludo-room";
-const BOTS = ["Maya", "Alex", "Jordan"];
 const COLOR_NAME: Record<Color, string> = { red: "Ruby", green: "Jade", yellow: "Saffron", blue: "Sapphire" };
 const PHRASES = ["🎲 Need a six!", "😈 Got you!", "😂 Back to home!", "🍀 Feeling lucky!", "🏃 Run for your life!", "👀 Watch your back!", "😡 Revenge is coming!", "🏆 Victory is mine!", "😎 Catch me if you can!", "👏 Well played."];
 const VICTIM = [6], HUNTER = [1, 2];   // what a computer player says when it is cut, or when it cuts
@@ -332,7 +332,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const [passNames, setPassNames] = useState(["Player 1", "Player 2", "Player 3", "Player 4"]);
   const [local, setLocal] = useState<Game | null>(null);
   const [localMode, setLocalMode] = useState<"practice" | "pass">("practice");
-  const [localNames, setLocalNames] = useState<string[]>(["You", ...BOTS]);
+  const [localNames, setLocalNames] = useState<string[]>(() => ["You", ...pickCharacters(3)]);
   const [saved, setSaved] = useState<LudoSave | null>(() => loadGame(SAVE_KEYS.ludo, isLudoSave));
   const [view, setView] = useState<LView | null>(null);
   const [net, setNet] = useState<NetStatus>("idle");
@@ -342,6 +342,8 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const [disp, setDisp] = useState<Record<number, Tok[]> | null>(null);
   const [animating, setAnimating] = useState(false);
   const [moving, setMoving] = useState<string | null>(null);
+  /* each step of a move: the token hops (hop0/hop1 restart the hop) and a puff of dust where it lands */
+  const [hop, setHop] = useState<{ n: number; x: number; y: number } | null>(null);
   const [hits, setHits] = useState<string[]>([]);
   const [duel, setDuel] = useState<{ atk: string; vic: string[] } | null>(null);
   const [lessMotion, setLessMotion] = useState(reduced);
@@ -394,22 +396,39 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     window.setTimeout(() => setBubbles(b => b.filter(x => x.id !== id)), ms);
   };
 
-  /* computer players chat now and then, like people at a table (never more than one line every few seconds) */
+  /* computer characters react at the table (public/rc-characters.js): each in their own way, now and then, never
+     while it's your move; old saved games with the earlier names fall back to the short phrases */
   const lastChat = useRef(0);
-  const chatter = (l: LudoEvent, t: Table) => {
-    if (Date.now() - lastChat.current < 6000) return;
-    const cpus = t.order.filter(s => t.bots[s] && !t.ranks.includes(s));
-    if (!cpus.length) return;
-    const someone = cpus[Math.floor(Math.random() * cpus.length)];
-    let say: [number, number] | null = null;
-    if (l.kind === "roll" && l.value === 6 && !t.bots[l.seat] && Math.random() < .15) say = [someone, 5];          // 👀 Watch your back!
-    else if (l.kind === "move" && l.home && !t.bots[l.seat] && Math.random() < .3) say = [someone, 9];             // 👏 Well played.
-    else if (l.kind === "move" && l.home && t.bots[l.seat] && Math.random() < .2) say = [l.seat, 8];               // 😎 Catch me if you can!
-    else if (l.kind === "roll" && l.value !== 6 && t.bots[l.seat] && Math.random() < .04) say = [l.seat, 0];       // 🎲 Need a six!
-    else if (l.kind === "roll" && l.outcome === "three-sixes" && t.bots[l.seat]) say = [l.seat, 3];               // 🍀 Feeling lucky!
-    if (!say) return;
+  const react = (t: Table, seat: number, ev: CharMoment, force = false) => {
+    const name = t.names[seat];
+    if (characterAvatar(name)) {
+      const line = characterSays(name, ev, force);
+      if (line) showBubble(seat, line.text ?? "", line.sticker, line.sticker ? 3000 : 3600);
+      return;
+    }
+    const OLD: Partial<Record<CharMoment, number[]>> = { cutBy: VICTIM, cutYou: HUNTER, youSix: [5], youHome: [9], theirHome: [8] };
+    const pool = OLD[ev]; if (!pool || (!force && Date.now() - lastChat.current < 6000)) return;
     lastChat.current = Date.now();
-    showBubble(say[0], PHRASES[say[1]]);
+    showBubble(seat, PHRASES[pool[Math.floor(Math.random() * pool.length)]]);
+  };
+  const someBot = (t: Table) => { const cpus = t.order.filter(s => t.bots[s] && !t.ranks.includes(s)); return cpus.length ? cpus[Math.floor(Math.random() * cpus.length)] : null; };
+  const chatter = (l: LudoEvent, t: Table) => {
+    const human = (s: number) => !t.bots[s];
+    if (l.kind === "move" && l.cuts.length) {
+      const victimBot = l.cuts.find(c => t.bots[c.seat]);
+      if (human(l.seat) && victimBot) react(t, victimBot.seat, "cutBy");
+      else if (t.bots[l.seat] && l.cuts.some(c => human(c.seat))) react(t, l.seat, "cutYou");
+      return;
+    }
+    if (l.kind === "roll" && l.value === 6 && l.outcome !== "three-sixes") {
+      if (human(l.seat)) { const b = someBot(t); if (b != null) react(t, b, "youSix"); }
+      else react(t, l.seat, "theirSix");
+      return;
+    }
+    if (l.kind === "move" && l.home) {
+      if (human(l.seat)) { const b = someBot(t); if (b != null) react(t, b, "youHome"); }
+      else react(t, l.seat, t.tokens[l.seat].filter(x => x.s !== "home").length === 1 ? "nearHome" : "theirHome");
+    }
   };
 
   /* ---------- room connection (same server as Spades and Snakes & Ladders; its own saved room on this device) ---------- */
@@ -483,7 +502,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
 
   /* ---------- games on this device ---------- */
   const startLocal = (mode: "practice" | "pass") => {
-    const names = mode === "practice" ? ["You", ...BOTS.slice(0, bots)] : passNames.slice(0, passCount).map((n, i) => n.trim() || `Player ${i + 1}`);
+    const names = mode === "practice" ? ["You", ...pickCharacters(bots)] : passNames.slice(0, passCount).map((n, i) => n.trim() || `Player ${i + 1}`);
     setLocalMode(mode); setLocalNames(names); animatedN.current = null; setDisp(null);
     setLocal(newGame(names.map((_, i) => i), mode === "practice" ? 0 : Math.floor(Math.random() * names.length), quick ? 2 : 4));
     setSub("table");
@@ -561,7 +580,12 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     const base = copyTokens(dispRef.current ?? t.tokens);
     if (base[l.seat]) base[l.seat][l.token] = { ...l.from };
     setMoving(`${l.seat}-${l.token}`);
-    for (const st of l.steps) { base[l.seat][l.token] = st; setDisp(copyTokens(base)); sStep(); await wait(ANIM.step); }
+    for (const st of l.steps) {
+      base[l.seat][l.token] = st; setDisp(copyTokens(base)); sStep();
+      if (!reduced) { const [x, y] = pointOf(t.colors[l.seat], st, l.token, base[l.seat].length); setHop(h => ({ n: (h?.n ?? 0) + 1, x, y })); }
+      await wait(ANIM.step);
+    }
+    setHop(null);
     const end = l.steps[l.steps.length - 1];
     if (end && end.s === "track" && end.r !== 0 && SAFE.has(absOf(t.colors[l.seat], end.r))) {   // not its own start square
       const sq = absOf(t.colors[l.seat], end.r);
@@ -611,11 +635,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       settle(); setAnimating(false);
       const t = tableRef.current; if (!t) return;
       const text = describe(l, t); if (text) setMsg(text);
-      if (l.kind === "move" && l.cuts.length && t.mode === "practice") {
-        const victim = l.cuts.find(c => t.bots[c.seat]);
-        if (victim && Math.random() < .6) showBubble(victim.seat, PHRASES[VICTIM[Math.floor(Math.random() * VICTIM.length)]]);
-        else if (t.bots[l.seat] && Math.random() < .4) showBubble(l.seat, PHRASES[HUNTER[Math.floor(Math.random() * HUNTER.length)]]);
-      } else if (t.mode === "practice") chatter(l, t);
+      if (t.mode === "practice") chatter(l, t);
     });
   }, [table, sub]);
 
@@ -664,6 +684,16 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     }
   }, [showEnd, t?.stage]);
   useEffect(() => { if (t && t.stage !== "gameEnd") { setUnlockedNow([]); setWinCounted(false); } }, [t?.stage]);
+  /* the end of a game against the computer: the winner cheers, or a computer player congratulates you */
+  useEffect(() => {
+    if (!t || t.stage !== "gameEnd" || t.mode !== "practice") return;
+    const w = t.ranks[0]; if (w == null) return;
+    const id = window.setTimeout(() => {
+      if (t.bots[w]) react(t, w, "theyWin", true);
+      else { const b = t.order.find(s => t.bots[s]); if (b != null) react(t, b, "youWin", true); }
+    }, 500);
+    return () => window.clearTimeout(id);
+  }, [t?.stage]);
 
   /* "Your turn" alert: a chime when the die becomes yours; in a room also a short buzz, and the tab title
      changes while the phone is on another app until you come back. */
@@ -773,7 +803,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     if (online) return online;
     if (t.mode !== "online" && t.names[seat] === "You") return myAv;
     if (t.mode === "pass") return seat === 0 ? myAv : `p${(seat + 2) % 6}`;
-    return t.bots[seat] ? ["a1", "a2", "a3", "a4", "a5"][seat % 5] : `p${seat % 6}`;
+    return t.bots[seat] ? (characterAvatar(t.names[seat]) ?? ["a1", "a2", "a3", "a4", "a5"][seat % 5]) : `p${seat % 6}`;
   };
   const seatCard = (ci: number) => {
     const { color, seat } = seatAt(ci);
@@ -836,13 +866,14 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
               {t.order.flatMap(s => [0, 1, 2, 3].map(i => {
                 const p = place[`${s}-${i}`]; if (!p) return null;
                 const id = `${s}-${i}`, mv = canMove(s, i);
-                return <button key={id} type="button" className={`ld-token${mv ? " movable" : ""}${moving === id ? " moving" : ""}${hits.includes(id) ? " hit" : ""}${hits.includes(id + "!back") ? " back" : ""}${duel?.atk === id ? " duel-atk" : ""}${duel?.vic.includes(id) ? " duel-vic" : ""}`}
+                return <button key={id} type="button" className={`ld-token${mv ? " movable" : ""}${moving === id ? " moving" + (hop ? " hop" + (hop.n % 2) : "") : ""}${hits.includes(id) ? " hit" : ""}${hits.includes(id + "!back") ? " back" : ""}${duel?.atk === id ? " duel-atk" : ""}${duel?.vic.includes(id) ? " duel-vic" : ""}`}
                   style={{ left: `${p.x / 15 * 100}%`, top: `${p.y / 15 * 100}%`, "--s": p.sc } as CSSProperties}
                   tabIndex={mv ? 0 : -1} aria-label={`${t.names[s]} token ${i + 1}${mv ? ", can move" : ""}`} onClick={() => doMove(s, i)}>
                   <Piece set={shownSet} color={t.colors[s]} />
                   {mv && <span className="ld-badge">{i + 1}</span>}
                 </button>;
               }))}
+              {hop && <span key={"dust" + hop.n} className="ld-dust" style={{ left: `${hop.x / 15 * 100}%`, top: `${hop.y / 15 * 100}%` }} aria-hidden="true"><i /><i /><i /></span>}
               {/* move preview: where each token you can move would land, and what happens there */}
               {t.stage === "move" && ready && forced == null && t.moves.map(i => {
                 const pv = previewMove(t.order, t.colors, t.tokens, t.ranks, t.turn, i, t.dice); if (!pv) return null;

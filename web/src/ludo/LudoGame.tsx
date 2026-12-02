@@ -282,9 +282,9 @@ const MiniBoard = ({ theme }: { theme: ThemeId }) => <span className={`ld-minib 
 /** Board, Tokens and Dice for the lobby's Look sheet and the in-game Settings sheet, laid out like Snakes & Ladders:
     one line each showing the current choice; tap a line to open its choices in place (one open at a time). */
 type LookKey = "board" | "tokens" | "dice";
-function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, onTheme, start }: { tokens: TokenSet; dice: DiceId; theme: ThemeId; wins: number; signedIn: boolean; onTokens: (t: TokenSet) => void; onDice: (d: DiceId) => void; onTheme: (t: ThemeId) => void; start?: LookKey | null }) {
+function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, onTheme, start, only }: { tokens: TokenSet; dice: DiceId; theme: ThemeId; wins: number; signedIn: boolean; onTokens: (t: TokenSet) => void; onDice: (d: DiceId) => void; onTheme: (t: ThemeId) => void; start?: LookKey | null; only?: LookKey | null }) {
   const w = useWallet(), walletReady = useWalletReady();
-  const [open, setOpen] = useState<LookKey | null>(start ?? null);
+  const [open, setOpen] = useState<LookKey | null>(only ?? start ?? null);
   const [ask, setAsk] = useState<TokenSet | null>(null);          // the locked set the player tapped
   const [bought, setBought] = useState("");
   const asking = ask ? TOKEN_SETS.find(x => x.id === ask) : null, price = ask ? tokenPrice(ask) : 0;
@@ -298,14 +298,16 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
     <button type="button" className="ld-acc-h" aria-expanded={open === k} onClick={() => toggle(k)}>
       <span className="ld-acc-th" aria-hidden="true">{thumb}</span><span className="ld-acc-t"><b>{label}</b><small>{value}</small></span><em aria-hidden="true">›</em>
     </button>;
-  return <div className="ld-set">
-    <div className={`ld-acc${open === "board" ? " open" : ""}`}>
+  /* the lobby's Look: the item the player tapped, on its own (its choices only, no other rows) */
+  const show = (k: LookKey) => !only || only === k;
+  return <div className={`ld-set${only ? " ld-set-only" : ""}`}>
+    {show("board") && <div className={`ld-acc${open === "board" ? " open" : ""}`}>
       {head("board", <MiniBoard theme={theme} />, "Board", THEMES.find(t => t.id === theme)?.name ?? "")}
       {open === "board" && <div className="ld-acc-in"><div className="ld-opts one">{THEMES.map(th => <button key={th.id} type="button" className={theme === th.id ? "on" : ""} aria-pressed={theme === th.id} onClick={() => onTheme(th.id)}>
         <MiniBoard theme={th.id} /><span><b>{th.name}</b><small>{th.note}</small></span>
       </button>)}</div></div>}
-    </div>
-    <div className={`ld-acc${open === "tokens" ? " open" : ""}`}>
+    </div>}
+    {show("tokens") && <div className={`ld-acc${open === "tokens" ? " open" : ""}`}>
       {head("tokens", <span className="ld-acc-tok">{COLORS.map(c => <Piece key={c} set={tokens} color={c} />)}</span>, "Tokens", TOKEN_SETS.find(t => t.id === tokens)?.name ?? "")}
       {open === "tokens" && <div className="ld-acc-in">
         <p className="ld-acc-note">Finish 1st in a room with a real player to unlock new tokens, or buy them with coins.</p>
@@ -325,13 +327,13 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
           </button>;
         })}</div>
       </div>}
-    </div>
-    <div className={`ld-acc${open === "dice" ? " open" : ""}`}>
+    </div>}
+    {show("dice") && <div className={`ld-acc${open === "dice" ? " open" : ""}`}>
       {head("dice", <span className={`ld-mini d-${dice}`}><span className="ld-face"><Face v={5} /></span></span>, "Dice", DICE.find(d => d.id === dice)?.name ?? "")}
       {open === "dice" && <div className="ld-acc-in"><div className="ld-opts">{DICE.map(d => <button key={d.id} type="button" className={dice === d.id ? "on" : ""} aria-pressed={dice === d.id} onClick={() => onDice(d.id)}>
         <span className={`ld-mini d-${d.id}`}><span className="ld-face"><Face v={5} /></span></span><span><b>{d.name}</b></span>
       </button>)}</div></div>}
-    </div>
+    </div>}
   </div>;
 }
 
@@ -760,7 +762,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
         { key: "dice", label: "Dice", value: DICE.find(d => d.id === dice)?.name ?? "", thumb: <span className={`ld-mini d-${dice}`}><span className="ld-face"><Face v={5} /></span></span> },
       ],
       dark: true,
-      content: (key: string) => <><PieceDefs /><StylePicker start={key as LookKey} tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} /></>,
+      content: (key: string) => <><PieceDefs /><StylePicker only={key as LookKey} tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} /></>,
     }}
     onBack={onHome}
     vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: () => startLocal("practice"), }}

@@ -207,7 +207,8 @@ const { botSeatForJoin } = require('./room-bots');
 /* ---------- room chat: short text messages and Ambaro elephant stickers, only between the players in one room ----------
    {t:'say', text} or {t:'say', sticker} (+ av: the sender's avatar id). The server checks and relays it to everyone in the
    room as {t:'say', seat, name, av, text|sticker, at}, and keeps the last 30 so a player who reconnects sees them. */
-const STICKERS = ['laugh', 'love', 'thumbsup', 'clap', 'cool', 'shock', 'think', 'angry', 'cry', 'party', 'wink', 'sleep', 'hug', 'namaste', 'hi'];
+const STICKERS = ['laugh', 'love', 'thumbsup', 'clap', 'cool', 'shock', 'think', 'angry', 'cry', 'party', 'wink', 'sleep', 'hug', 'namaste', 'hi',
+  'lucky6', 'winner', 'king', 'hurry', 'goodluck', 'gg', 'plotting', 'shy', 'oops', 'eyeroll', 'please', 'revenge', 'mindblown', 'kiss', 'dance'];
 const CHAT_MAX = 120, CHAT_KEEP = 30, CHAT_GAP_MS = 900, CHAT_BURST = 5, CHAT_BURST_MS = 10000;
 const BLOCKED = /\b(f+u+c+k+\w*|sh[i1]t+\w*|b[i1]tch\w*|bastard\w*|asshole\w*|dick\w*|c[u*]nt\w*|slut\w*|whore\w*|madarchod\w*|bhenchod\w*|behenchod\w*|chutiya\w*|chutiye\w*|gandu\w*|bhosdi\w*|harami\w*|randi\w*|kutta\w*|kutte\w*|saala|saale|mc|bc)\b/gi;
 function cleanChat(t) {

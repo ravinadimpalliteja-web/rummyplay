@@ -1,0 +1,284 @@
+/* Royal Ivory, the special theme (Settings › Look). Loaded by app-mode.js on every page when the player picks it;
+   everything here is under :root.rc-ivory, so other looks never see it.
+   The pattern everywhere, like Home today: a maroon band with the gold logo or title on top, ivory pages below, white
+   cards with a thin warm-gold edge, maroon text, and the same orange main buttons. Game art (boards, cards, pieces,
+   stickers, avatars) and the celebrations are not changed. */
+:root.rc-ivory{
+  --iv-bg:#FBF3E4; --iv-bg2:#F4E6CC; --iv-card:#FFFFFF; --iv-soft:#F6EAD3; --iv-line:rgba(176,122,30,.35);
+  --iv-ink:#3A1218; --iv-muted:rgba(74,10,20,.66); --iv-maroon:#7A1426; --iv-band:linear-gradient(180deg,#5A0612,#7A1426);
+  --iv-gold:#A8701A; --iv-gold-on-band:#FFE29A; --iv-shadow:0 3px 10px rgba(74,10,20,.08);
+}
+
+/* ---------- game lobbies (src/app/AppLobby.tsx, app-lobby.css) ---------- */
+:root.rc-ivory .al-page{--al-ivory:var(--iv-ink);--al-gold:var(--iv-gold);--al-line:var(--iv-line);
+  background:linear-gradient(180deg,var(--iv-bg) 0%,var(--iv-bg2) 100%);color:var(--iv-ink)}
+:root.rc-ivory .al-hero{background:#5A0612}
+:root.rc-ivory .al-hero-shade{background:linear-gradient(90deg,rgba(58,3,11,.55) 0%,rgba(58,3,11,.2) 52%,rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 70%,rgba(90,6,18,.85) 100%)}
+:root.rc-ivory .al-hero-title h1{color:var(--iv-gold-on-band)}
+:root.rc-ivory .al-hero-title p{color:#FFF3DC}
+:root.rc-ivory .al-round{color:var(--iv-gold-on-band);border-color:rgba(255,226,154,.55)}
+@media (max-width:599px){:root.rc-ivory .al-hero{border-radius:0 0 22px 22px;box-shadow:0 6px 16px rgba(90,6,18,.25)}}
+:root.rc-ivory .al-kicker{color:var(--iv-maroon)}
+:root.rc-ivory :is(.al-mode,.al-tile,.al-look,.al-box,.al-stats div){background:var(--iv-card);border-color:var(--iv-line);box-shadow:var(--iv-shadow);color:var(--iv-ink)}
+:root.rc-ivory :is(.al-mode.on,.al-tile.on){background:#FFF6E2;border-color:#D99A2B;box-shadow:0 0 0 2px rgba(233,196,106,.35),var(--iv-shadow)}
+:root.rc-ivory :is(.al-mode-ico,.al-tile-ico){background:var(--iv-soft);color:var(--iv-maroon)}
+:root.rc-ivory :is(.al-mode.on .al-mode-ico,.al-tile.on .al-tile-ico){background:#F28C28;color:#2A1605}
+:root.rc-ivory .al-look-th{background:var(--iv-soft)}
+:root.rc-ivory .al-look small,:root.rc-ivory .al-stats b{color:var(--iv-maroon)}
+:root.rc-ivory .al-stats small,:root.rc-ivory .al-note,:root.rc-ivory .al-or,:root.rc-ivory .al-page .rs-note{color:var(--iv-muted)}
+:root.rc-ivory :is(.al-seg,.al-pass .rs-chips){background:var(--iv-soft)}
+:root.rc-ivory :is(.al-seg button,.al-pass .rs-chips button){color:var(--iv-ink)}
+:root.rc-ivory .al-check{border-color:rgba(74,10,20,.3);color:#fff}
+:root.rc-ivory .al-join input{background:var(--iv-card);color:var(--iv-ink);border-color:var(--iv-line)}
+:root.rc-ivory .al-join input::placeholder{color:rgba(74,10,20,.4)}
+:root.rc-ivory .al-friends .rs-account{color:var(--iv-muted)}
+:root.rc-ivory .al-friends .rs-account b,:root.rc-ivory .al-friends .text-button{color:var(--iv-maroon)}
+:root.rc-ivory :is(.al-extra .rs-panel,.al-after .rs-panel,.al-after .ld-style-box){background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-ink);box-shadow:var(--iv-shadow)}
+:root.rc-ivory .al-page .rs-panel h2{color:var(--iv-maroon)}
+:root.rc-ivory .al-pass .ld-names label{background:var(--iv-card);color:var(--iv-maroon)}
+:root.rc-ivory .al-pass .ld-names input{background:var(--iv-soft);color:var(--iv-ink)}
+:root.rc-ivory .al-foot{background:linear-gradient(180deg,rgba(251,243,228,0),var(--iv-bg2) 45%)}
+:root.rc-ivory .al-msg{background:#FDECEA;border-color:#E2A39B;color:#8A1C12}
+/* the lobby's sheets (Look, How to play) */
+:root.rc-ivory .al-sheet-scrim{background:rgba(58,18,24,.45)}
+:root.rc-ivory .al-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));color:var(--iv-ink);border-color:#D9AC4C}
+:root.rc-ivory .al-sheet-head h2{color:var(--iv-maroon)}
+:root.rc-ivory .al-sheet .al-round{color:var(--iv-maroon);background:var(--iv-soft);border-color:var(--iv-line);box-shadow:none}
+
+/* ---------- every game's top bar (src/ui/GameBar.tsx): the maroon band with the game's name in gold ---------- */
+:root.rc-ivory .rc-bar{background:var(--iv-band);border-radius:0 0 18px 18px;box-shadow:0 6px 14px rgba(90,6,18,.22);
+  padding-top:6px;padding-bottom:8px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+:root.rc-ivory .rc-bar :is(.rc-bar-back,.rc-ibtn){background:rgba(0,0,0,.22);border-color:rgba(255,226,154,.5);color:var(--iv-gold-on-band);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+:root.rc-ivory .rc-bar .rc-bar-name strong{color:var(--iv-gold-on-band)}
+:root.rc-ivory .rc-bar .rc-bar-name small{color:#F3D6A8}
+:root.rc-ivory .rc-more-menu{background:#FFFDF8;border-color:var(--iv-line);color:var(--iv-ink)}
+
+/* ---------- the room chat bar under every table (public/rc-chat.js) ---------- */
+:root.rc-ivory .rcc-pill{background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-maroon);box-shadow:0 3px 0 rgba(74,10,20,.12)}
+
+/* ---------- Ludo (src/ludo) ---------- */
+:root.rc-app.rc-ivory .app-shell:has(.ld-screen),:root.rc-ivory .app-shell:has(.ld-screen){background:linear-gradient(180deg,var(--iv-bg),var(--iv-bg2)) fixed !important;color:var(--iv-ink)}
+:root.rc-ivory .ld-bar{margin:0 0 4px}
+:root.rc-app.rc-ivory .ld-bar :is(.rc-bar-back,.rc-ibtn){background:rgba(0,0,0,.22);border-color:rgba(255,226,154,.5);color:var(--iv-gold-on-band)}
+:root.rc-app.rc-ivory .ld-bar .rc-bar-name strong{color:var(--iv-gold-on-band)}
+:root.rc-app.rc-ivory .ld-seat{background:var(--iv-card);border-color:var(--iv-line);box-shadow:var(--iv-shadow)}
+:root.rc-app.rc-ivory .ld-seat.turn{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 14%,#fff),#fff 70%);border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 6px 16px -8px var(--c)}
+:root.rc-app.rc-ivory .ld-seat.off{background:transparent;border-color:var(--iv-line)}
+:root.rc-app.rc-ivory .ld-seat-txt strong{color:var(--iv-ink)}
+:root.rc-app.rc-ivory .ld-seat-txt small{color:var(--iv-muted)}
+:root.rc-ivory .ld-hint{color:var(--iv-muted)}
+:root.rc-ivory .ld-hint.ready{color:var(--iv-maroon)}
+/* Board · Tokens · Dice rows (the lobby's Look sheet and the in-game Settings sheet) */
+:root.rc-ivory :is(.ld-acc,.ld-set-row){background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-ivory .ld-acc.open{border-color:#D99A2B}
+:root.rc-ivory .ld-acc-h{color:var(--iv-ink)}
+:root.rc-ivory :is(.ld-acc-t small,.ld-acc-h em){color:var(--iv-gold)}
+:root.rc-ivory .ld-acc-note{color:var(--iv-muted)}
+:root.rc-ivory .ld-opts button{background:var(--iv-soft);border-color:transparent;color:var(--iv-ink)}
+:root.rc-ivory .ld-opts button.on{background:#FFF6E2;border-color:#D99A2B}
+:root.rc-ivory :is(.ld-opts small,.ld-opts button.locked small){color:var(--iv-muted)}
+:root.rc-ivory .ld-seg{background:var(--iv-soft)}
+:root.rc-ivory .ld-seg button{color:var(--iv-ink)}
+:root.rc-ivory .ld-screen .ld-sheet.ld-setsheet,:root.rc-ivory .ld-sheet.ld-setsheet,:root.rc-ivory .ld-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));border-color:#D9AC4C;color:var(--iv-ink)}
+:root.rc-ivory :is(.ld-set-title,.ld-style-title){color:var(--iv-maroon)}
+:root.rc-ivory .ld-set-ghost{border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-ivory .ld-buy{background:#FFF6E2;border-color:#D99A2B;color:var(--iv-ink)}
+:root.rc-ivory .ld-buy small{color:var(--iv-muted)}
+:root.rc-ivory .ld-buy-cancel{border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-ivory .ld-backdrop{background:rgba(58,18,24,.4)}
+:root.rc-app.rc-ivory .ld-screen .ld-hint{color:var(--iv-muted)}
+:root.rc-app.rc-ivory .ld-screen .ld-hint.ready{color:var(--iv-maroon)}
+:root.rc-app.rc-ivory .ld-screen .ld-msg{color:var(--iv-muted)}
+
+/* ---------- Snakes & Ladders (src/snakes): white cards on the light Champagne table, maroon text ---------- */
+:root.rc-app.rc-ivory .sl-screen{--sl-ink:var(--iv-ink);--sl-muted:var(--iv-muted);--sl-line:var(--iv-line);--sl-gold:var(--iv-gold);--sl-gold2:#D9AC4C;color:var(--iv-ink)}
+:root.rc-app.rc-ivory .sl-screen .sl-players li{background:var(--iv-card);border-color:var(--iv-line);box-shadow:var(--iv-shadow);color:var(--iv-ink)}
+:root.rc-app.rc-ivory .sl-screen .sl-players li.turn{background:linear-gradient(90deg,#FFF1CF,#fff 70%);border-color:#D99A2B;box-shadow:0 0 0 2px rgba(233,196,106,.35),var(--iv-shadow)}
+:root.rc-app.rc-ivory .sl-screen :is(.sl-name,.sl-players li.turn .sl-name){color:var(--iv-ink)}
+:root.rc-app.rc-ivory .sl-screen .sl-sq{color:var(--iv-muted)}
+:root.rc-app.rc-ivory .sl-screen .sl-last{background:var(--iv-card);border-color:var(--iv-line);box-shadow:var(--iv-shadow)}
+:root.rc-app.rc-ivory .sl-screen .sl-msg{color:var(--iv-ink)}
+:root.rc-app.rc-ivory .sl-screen .sl-act{background:none;color:var(--iv-maroon) !important}
+:root.rc-app.rc-ivory .sl-screen .sl-act svg{background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-maroon);box-shadow:0 3px 8px rgba(74,10,20,.1)}
+:root.rc-app.rc-ivory .sl-screen :is(.sl-roll-hint,.sl-small){color:var(--iv-muted)}
+:root.rc-app.rc-ivory .sl-screen .sl-roll-hint.ready{color:var(--iv-maroon)}
+/* Settings and Rules sheets */
+:root.rc-ivory .sl-backdrop{background:rgba(58,18,24,.4)}
+:root.rc-ivory .sl-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));border-color:#D9AC4C;color:var(--iv-ink)}
+:root.rc-ivory .sl-sheet>b{color:var(--iv-maroon)}
+:root.rc-ivory .sl-sheet :is(.sl-row,.sl-acc){background:var(--iv-card);border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-ivory .sl-sheet .sl-acc.open{border-color:#D99A2B}
+:root.rc-ivory .sl-sheet .sl-acc-h{color:var(--iv-ink)}
+:root.rc-ivory .sl-sheet :is(.sl-acc-h small,.sl-acc-h em,.sl-sub){color:var(--iv-gold)}
+:root.rc-ivory .sl-sheet :is(.sl-seg){background:var(--iv-soft)}
+:root.rc-ivory .sl-sheet .sl-seg button{color:var(--iv-ink)}
+:root.rc-ivory .sl-sheet .sl-opts button{background:var(--iv-soft);color:var(--iv-ink);border-color:transparent}
+:root.rc-ivory .sl-sheet .sl-opts button.on{background:#FFF6E2;border-color:#D99A2B}
+:root.rc-ivory .sl-sheet :is(.sl-hint,.sl-opts small){color:var(--iv-muted)}
+:root.rc-ivory .sl-sheet .ghost-button{color:var(--iv-maroon);border-color:var(--iv-line)}
+/* Snakes' Chat and Stickers buttons (the chat bar's pills, drawn as icon buttons beside your card) */
+:root.rc-ivory .sl-right>.rcc-pill{background:none;border:0;box-shadow:none;color:var(--iv-maroon) !important}
+:root.rc-ivory .sl-right>.rcc-pill>:is(svg,img){background:var(--iv-card);border-color:var(--iv-line);box-shadow:0 3px 8px rgba(74,10,20,.12);color:var(--iv-maroon)}
+
+/* =====================================================================================================================
+   EKAH, Chess, Sudoku and Word Puzzle (plain pages with the app skin, public/app-skin.css). Their rules use !important,
+   so these do too, with a stronger selector.
+   ===================================================================================================================== */
+:root.rc-ivory.rc-skin{--rx-mid:#FBF3E4 !important;--rx-dark:#F4E6CC !important;--rx-light:#FFFDF8 !important;
+  --as-ivory:#3A1218 !important;--as-glass:#FFFFFF !important;--as-line:rgba(176,122,30,.35) !important;--as-gold:#8A5A12 !important}
+/* the artwork header is the maroon band; its title stays gold */
+:root.rc-ivory.rc-skin .as-hero{background:#5A0612}
+:root.rc-ivory.rc-skin .as-shade{background:linear-gradient(90deg,rgba(58,3,11,.55) 0%,rgba(58,3,11,.2) 52%,rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 70%,rgba(90,6,18,.85) 100%)}
+@media (max-width:599px){:root.rc-ivory.rc-skin .as-hero{border-radius:0 0 22px 22px;box-shadow:0 6px 16px rgba(90,6,18,.25)}}
+:root.rc-ivory.rc-skin .as-name{color:#FFE29A}
+:root.rc-ivory.rc-skin .as-meta{color:#FFF3DC}
+:root.rc-ivory.rc-skin .as-round{color:#FFE29A;border-color:rgba(255,226,154,.55)}
+/* cards, rows, chips and small text */
+:root.rc-ivory.rc-skin :is(.as-mode,.as-row,.as-look,.as-stats div){box-shadow:var(--iv-shadow) !important;background:#fff !important}
+:root.rc-ivory.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]){background:#FFF6E2 !important;border-color:#D99A2B !important}
+:root.rc-ivory.rc-skin :is(.as-ico,.as-row-ico){background:var(--iv-soft);color:var(--iv-maroon)}
+:root.rc-ivory.rc-skin :is(.as-mode[aria-selected="true"] .as-ico,.as-mode[aria-pressed="true"] .as-ico){background:#F28C28;color:#2A1605}
+:root.rc-ivory.rc-skin :is(.as-txt>span,.as-txt>small,.as-stats small,.as-kicker span){color:var(--iv-muted) !important}
+:root.rc-ivory.rc-skin .as-check{border-color:rgba(74,10,20,.3)}
+:root.rc-ivory.rc-skin .as-look-th{background:var(--iv-soft)}
+:root.rc-ivory.rc-skin :is(.as-kicker,.as-row-go,.as-row-txt small,.as-look small,.as-stats b){color:var(--iv-maroon)}
+:root.rc-ivory.rc-skin .as-scrim{background:rgba(58,18,24,.45)}
+:root.rc-ivory.rc-skin .as-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg)) !important;color:var(--iv-ink) !important;border-color:#D9AC4C !important}
+:root.rc-ivory.rc-skin .as-sheet-head b{color:var(--iv-maroon)}
+/* EKAH start screen */
+:root.rc-ivory.rc-skin-ekah #home :is(.chips button,.btn:not(.primary)){background:var(--iv-soft) !important;color:var(--iv-ink) !important;border-color:var(--iv-line) !important}
+:root.rc-ivory.rc-skin-ekah #home :is(.chips button[aria-checked="true"],.chips button.on){background:linear-gradient(180deg,#FFE29A,#E9C46A) !important;color:#2A1605 !important}
+:root.rc-ivory.rc-skin-ekah #home :is(.note,.or){color:var(--iv-muted) !important}
+:root.rc-ivory.rc-skin-ekah #home .continue{background:#FFF6E2 !important;color:var(--iv-ink) !important}
+:root.rc-ivory.as-kit.rc-skin-ekah #home .tabs .as-howto{background:#fff;color:var(--iv-ink)}
+/* Chess and Sudoku start screens */
+:root.rc-ivory.rc-skin #setup .seg{background:var(--iv-soft) !important}
+:root.rc-ivory.rc-skin #setup .seg button{color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin #setup .seg button[aria-pressed="true"]{background:linear-gradient(180deg,#FFE29A,#E9C46A) !important;color:#2A1605 !important}
+:root.rc-ivory.rc-skin #setup input{background:#fff !important;color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin #setup input::placeholder{color:rgba(74,10,20,.4) !important}
+:root.rc-ivory.rc-skin #setup :is(.learn-card span,.level span,.level em,.race-card .sub,.note,.stat small){color:var(--iv-muted) !important}
+:root.rc-ivory.rc-skin :is(#setup .btn.ghost,#home .btn:not(.primary)),:root.rc-ivory.rc-skin-chess #resumeBtn{background:#fff !important;color:var(--iv-ink) !important;border-color:var(--iv-line) !important;box-shadow:var(--iv-shadow) !important}
+:root.rc-ivory.rc-skin-sudoku #setup .resume{background:#FFF6E2 !important}
+:root.rc-ivory.as-kit.rc-skin-chess #setup .as-learnrow{background:#fff !important;color:var(--iv-ink) !important}
+
+/* the in-game top bars of Chess, Sudoku and Word Puzzle: the maroon band */
+:root.rc-ivory:is(.rc-skin-chess,.rc-skin-sudoku,.rc-skin-words) .top{background:var(--iv-band);border-radius:0 0 18px 18px;box-shadow:0 6px 14px rgba(90,6,18,.22);padding-left:12px !important;padding-right:12px !important;margin-bottom:6px}
+:root.rc-ivory:is(.rc-skin-chess,.rc-skin-sudoku,.rc-skin-words) :is(.club-back,.top .iconbtn,.top button,.top .chip){background:rgba(0,0,0,.22) !important;border-color:rgba(255,226,154,.5) !important;color:#FFE29A !important}
+:root.rc-ivory:is(.rc-skin-chess,.rc-skin-sudoku) .brand :is(strong,small){color:#FFE29A !important}
+/* Chess and Sudoku game screens: ivory page, white cards */
+:root.rc-ivory:is(.rc-skin-chess,.rc-skin-sudoku) body{background:linear-gradient(180deg,var(--iv-bg),var(--iv-bg2)) fixed !important;color:var(--iv-ink) !important}
+:root.rc-ivory:is(.rc-skin-chess,.rc-skin-sudoku) .rc-watermark{opacity:.06 !important;filter:none}
+:root.rc-ivory.rc-skin-chess #game :is(.bar,#panel .moves),:root.rc-ivory.rc-skin-chess #room .rm-seats li,:root.rc-ivory.rc-skin-chess .multiplayer-panel{background:#fff !important;box-shadow:var(--iv-shadow) !important}
+:root.rc-ivory.rc-skin-chess #game :is(.moves .n,.who small,.status){color:var(--iv-muted) !important}
+:root.rc-ivory.rc-skin-chess #game .moves :is(.last,span.on){background:#FFF1CF !important;color:var(--iv-maroon) !important}
+:root.rc-ivory.rc-skin-chess #game .clock{background:var(--iv-soft) !important;color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin-chess #game .act{background:#fff !important;color:var(--iv-maroon) !important;border-color:var(--iv-line) !important;box-shadow:var(--iv-shadow) !important}
+:root.rc-ivory.rc-skin-chess #game .act.warn{background:linear-gradient(180deg,#E5383B,#B3201F) !important;color:#fff !important}
+:root.rc-ivory.rc-skin-chess #game .overlay{background:rgba(255,253,248,.97) !important;color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin-chess #game .overlay h2{color:var(--iv-maroon) !important}
+:root.rc-ivory.rc-skin-chess .ghost{background:#fff !important;color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin-chess :is(.multiplayer-heading span,.multiplayer-note,.mp-or,#room .lead,#room .note){color:var(--iv-muted) !important}
+:root.rc-ivory.rc-skin-chess .mp-join input{background:#fff !important;color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin-chess #room :is(h1,.lead b,h1 em){color:var(--iv-maroon) !important}
+:root.rc-ivory.rc-skin-chess #room .seg{background:var(--iv-soft) !important}
+:root.rc-ivory.rc-skin-chess #room .seg button{color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin-sudoku #game :is(.hud,.hud *,.msg,.race-strip){color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin-sudoku #game .hud #lvlName{color:var(--iv-maroon) !important}
+:root.rc-ivory.rc-skin-sudoku #game .tool{background:#fff !important;color:var(--iv-maroon) !important;box-shadow:var(--iv-shadow) !important}
+:root.rc-ivory.rc-skin-sudoku #game .pad button{background:#fff !important;color:var(--iv-ink) !important;box-shadow:var(--iv-shadow) !important}
+:root.rc-ivory.rc-skin-sudoku #game .pad button :is(small,span){color:var(--iv-gold) !important}
+:root.rc-ivory.rc-skin-sudoku #game .board{box-shadow:0 0 0 3px #D9AC4C,0 12px 28px rgba(74,10,20,.15) !important}
+:root.rc-ivory.rc-skin-sudoku #lobby :is(.room-card,.seats li){background:#fff !important;color:var(--iv-ink) !important}
+
+/* ---------- the app's own sheets (account, sign out, password, recovery email, gender, delete) ---------- */
+:root.rc-ivory .ax-scrim{background:rgba(58,18,24,.45)}
+:root.rc-ivory .ax-sheet{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));border-top-color:#D9AC4C;color:var(--iv-ink)}
+:root.rc-ivory .ax-sheet h3,:root.rc-ivory .ax-sheet p b,:root.rc-ivory .ax-save strong{color:var(--iv-maroon)}
+:root.rc-ivory .ax-sheet.danger h3,:root.rc-ivory .ax-danger-row strong{color:#B3261E}
+:root.rc-ivory :is(.ax-sheet p,.ax-form,.ax-save p,.ax-link){color:var(--iv-muted)}
+:root.rc-ivory :is(.ax-form input,.ax-sheet>label input){background:#fff;color:var(--iv-ink);border-color:var(--iv-line)}
+:root.rc-ivory .ax-ghost{background:#fff;color:var(--iv-maroon);border-color:var(--iv-line)}
+:root.rc-ivory .ax-red{background:#FDECEA;color:#B3261E;border-color:#E2A39B}
+:root.rc-ivory .ax-ic{background:var(--iv-soft);color:var(--iv-maroon)}
+:root.rc-ivory .ax-danger-row .ax-ic{background:#FDECEA;color:#B3261E}
+:root.rc-ivory .ax-chev{color:var(--iv-muted)}
+:root.rc-ivory .ax-chip{background:#E6F6E8;color:#1E6B2E}
+:root.rc-ivory .ax-chip.warn{background:#FFF0DC;color:#A85A0B}
+:root.rc-ivory :is(.ax-ok,.ax-meta){color:#1E7B34 !important}
+:root.rc-ivory .ax-err{color:#B3261E !important}
+:root.rc-ivory .ax-save{background:#fff;border-color:var(--iv-line);box-shadow:var(--iv-shadow)}
+:root.rc-ivory .rx-gen button{background:#fff;border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-ivory .rx-gen button.on{background:#FFF6E2;border-color:#D99A2B;color:var(--iv-maroon)}
+
+/* ---------- the result card after a game (public/rc-rewards.js); the celebration before it is unchanged ---------- */
+:root.rc-ivory .rcw-cel{background:rgba(58,18,24,.5)}
+:root.rc-ivory .rcw-card{background:linear-gradient(180deg,#FFFDF8,var(--iv-bg));border-color:#D9AC4C;color:var(--iv-ink);box-shadow:0 20px 50px rgba(58,18,24,.35)}
+:root.rc-ivory .rcw-card h2{color:var(--iv-maroon);text-shadow:none}
+:root.rc-ivory :is(.rcw-sub,.rcw-get small,.rcw-lv-top,.rcw-ms .n){color:var(--iv-muted)}
+:root.rc-ivory .rcw-get{background:#fff;border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-ivory .rcw-lv-top b,:root.rc-ivory .rcw-kick{color:var(--iv-maroon)}
+:root.rc-ivory .rcw-bar{background:var(--iv-soft);border-color:var(--iv-line)}
+:root.rc-ivory .rcw-ms li{background:#fff;box-shadow:inset 0 0 0 1px var(--iv-line)}
+:root.rc-ivory .rcw-ms li.fresh{background:#FFF6E2;box-shadow:inset 0 0 0 1.5px #D99A2B}
+:root.rc-ivory .rcw-ms .ck{border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-ivory .rcw-ms small,:root.rc-ivory .rcw-up{color:#B85D0B}
+
+/* ---------- Word Puzzle: the maroon band on top of the level map (the map itself is the game's own world) ---------- */
+:root.rc-ivory .mapTop{background:var(--iv-band);border-radius:0 0 18px 18px;box-shadow:0 6px 14px rgba(90,6,18,.25)}
+:root.rc-ivory .ax-who small{color:var(--iv-muted)}
+
+/* ---------- Snakes: choose your tokens (src/snakes/TokenPicker.tsx) ---------- */
+:root.rc-app.rc-ivory :is(.tp-player,.tp-token){background:#fff !important;border:1.5px solid var(--iv-line) !important;box-shadow:var(--iv-shadow) !important;color:var(--iv-ink) !important}
+:root.rc-app.rc-ivory :is(.tp-player.on,.tp-token.on){background:#FFF6E2 !important;border-color:#D99A2B !important;box-shadow:0 0 0 2px rgba(233,196,106,.35),var(--iv-shadow) !important}
+:root.rc-app.rc-ivory .tp-player-text :is(b,strong,span){color:var(--iv-ink) !important}
+:root.rc-app.rc-ivory .tp-player-text small,:root.rc-app.rc-ivory .tp-token small,:root.rc-app.rc-ivory .sl-tokens-app .tp-note{color:var(--iv-muted) !important}
+:root.rc-app.rc-ivory .tp-token :is(b,strong,span:not(.tp-check)){color:var(--iv-ink) !important}
+:root.rc-app.rc-ivory .tp-preview{background:radial-gradient(ellipse at 30% 50%,#A8323F 0%,#7A1426 60%,#5A0612 100%) !important;border:0 !important;box-shadow:0 8px 20px rgba(90,6,18,.25) !important}
+:root.rc-app.rc-ivory .tp-tabs{background:var(--iv-soft) !important;border-color:transparent !important}
+:root.rc-app.rc-ivory .tp-tabs button{color:var(--iv-muted) !important}
+:root.rc-app.rc-ivory .tp-tabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A) !important;color:#2A1605 !important}
+:root.rc-app.rc-ivory .tp-token em{color:#fff !important;background:#7A1426 !important}
+
+/* ---------- waiting rooms, Pass & Play names and the other "page" screens (styles.css: the app turns them dark) ---------- */
+:root.rc-app.rc-ivory .app-shell.theme-ivory:not(:has(.sl-screen,.ld-screen)):has(.mode-page){
+  --iv-bg:#FBF3E4;--iv-card:#FFFFFF;--iv-ink:#3A1218;--iv-muted:rgba(74,10,20,.66);--iv-soft:#F6EAD3;--iv-edge:rgba(176,122,30,.35);--iv-gold-text:#8A5A12;--iv-shadow:0 3px 10px rgba(74,10,20,.08);
+  background:linear-gradient(180deg,#FBF3E4,#F4E6CC) fixed;color:#3A1218}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .mode-page :is(h1,h2){color:var(--iv-maroon)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .mode-page :is(h1 em,.eyebrow){color:var(--iv-gold)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .mode-page .ghost-button{background:#fff;border-color:var(--iv-line);color:var(--iv-maroon)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .mode-page input{background:#fff;border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-club-back{background:var(--iv-band);border-color:rgba(255,226,154,.55);color:#FFE29A}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) :is(.rs-code,.rs-brand strong,.rs-head h1){color:var(--iv-maroon)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-chips button.on,:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-tabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A);border-color:#D99A2B;color:#2A1605;box-shadow:0 3px 0 #9a6c1e}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-avatar{background:var(--iv-maroon)}
+:root.rc-app.rc-ivory .app-shell:has(.mode-page) .rs-seats li.you{border-color:#D99A2B}
+
+/* ---------- Word Puzzle: the level map and the Today tab on ivory (the level screens keep their own look) ---------- */
+:root.rc-ivory #map.stage{background:repeating-conic-gradient(from 0deg at 50% -8%,rgba(168,112,26,.06) 0 6deg,transparent 6deg 15deg),linear-gradient(180deg,#FFFDF8 0%,#FBF3E4 45%,#F4E6CC 100%);color:var(--iv-ink)}
+:root.rc-ivory #map.stage::before{opacity:.05}
+:root.rc-ivory #map .mapTop{margin:0 0 6px}
+:root.rc-ivory #map .mapTop .where b{color:#FFE29A}
+:root.rc-ivory #map .mapTop .where span{color:#F3D6A8}
+:root.rc-ivory #map .mapTop :is(.gbtn,.coin){background:rgba(0,0,0,.22);color:#FFF3DC}
+:root.rc-ivory #map .wtabs{background:var(--iv-soft);box-shadow:inset 0 0 0 1.5px var(--iv-line)}
+:root.rc-ivory #map .wtabs button{color:var(--iv-ink)}
+:root.rc-ivory #map .wtabs button.on{color:#2A1605}
+:root.rc-ivory #map :is(.thead){color:var(--iv-maroon)}
+:root.rc-ivory #map .soon{color:var(--iv-muted)}
+:root.rc-ivory #map .node .nm{color:var(--iv-maroon);text-shadow:none}
+:root.rc-ivory #map .node{box-shadow:0 5px 0 #C9A260,0 8px 14px rgba(74,10,20,.15),inset 0 0 0 3px rgba(217,172,76,.85)}
+:root.rc-ivory #map .node.locked{background:radial-gradient(circle at 50% 32%,#FBF1DD,#E9D6B2);box-shadow:0 5px 0 #C9AE7C,inset 0 0 0 2px rgba(168,112,26,.3);color:transparent}
+:root.rc-ivory #map .node.locked svg{color:#9A7A45;fill:#9A7A45;opacity:.8}
+:root.rc-ivory #map .node.current{box-shadow:0 5px 0 #B85D0B,0 0 0 4px rgba(255,226,154,.95),0 0 22px rgba(242,140,40,.55)}
+:root.rc-ivory #map .wband{box-shadow:inset 0 0 0 2px rgba(217,172,76,.8),0 5px 0 rgba(74,10,20,.15)}
+:root.rc-ivory #map :is(.daily,.tcard){box-shadow:inset 0 0 0 2px #D9AC4C,0 5px 12px rgba(74,10,20,.12)}
+:root.rc-ivory #map .lbrow,:root.rc-ivory #map .lb-row{color:var(--iv-ink)}
+:root.rc-ivory #map .lbrow{background:#fff;box-shadow:inset 0 0 0 1.5px var(--iv-line),0 3px 8px rgba(74,10,20,.08);color:var(--iv-ink)}
+:root.rc-ivory #map .lbrow i{color:var(--iv-maroon)}
+:root.rc-ivory #map .lbtabs button{background:var(--iv-soft);color:var(--iv-ink)}
+:root.rc-ivory #map .lbtabs button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A);color:#2A1605}
+:root.rc-ivory #map .lblist li{background:#fff;color:var(--iv-ink);box-shadow:inset 0 0 0 1px var(--iv-line)}
+:root.rc-ivory #map .lblist li.me{background:#FFF6E2;box-shadow:inset 0 0 0 1.5px #D99A2B}
+:root.rc-ivory #map .lblist .sc{color:var(--iv-maroon)}
+:root.rc-ivory #map .tnote{color:var(--iv-muted)}

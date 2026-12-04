@@ -8,7 +8,7 @@ import {
   ANIM, COLORS, LANE, SAFE, SPOTS, START, TRACK, YARD, absOf, bestMove, cellKey, cutsWith, move, newGame, pointOf, previewMove, roll, rollDie, turnOf,
   type Color, type LudoEvent, type LudoGame as Game, type Tok,
 } from "./engine";
-import { isNativeApp } from "../lib/native";
+import { isAppView } from "../lib/native";
 import { DICE, Face, Piece, PieceDefs, TOKEN_SETS, isUnlocked, setPips, shopId, tokenPrice, unlockText, type DiceId, type TokenSet } from "./pieces";
 import { unlockLook, useWallet, useWalletReady } from "../economy/wallet";
 import { useRealWins } from "./realWins";
@@ -38,7 +38,7 @@ const TOKEN_KEY = "rc-ludo-tokens", DICE_KEY = "rc-ludo-dice";
 const readKey = <T extends string>(key: string, ok: readonly string[], dflt: T): T => { try { const v = window.localStorage.getItem(key); return v && ok.includes(v) ? (v as T) : dflt; } catch { return dflt; } };
 const keep = (key: string, v: string) => { try { window.localStorage.setItem(key, v); } catch { /* storage off: still works for this visit */ } };
 const ORD = ["1st", "2nd", "3rd", "4th"];
-const NATIVE_APP = isNativeApp();   // the app lobby shows Classic / Quick as a switch; the website keeps its panel
+const NATIVE_APP = isAppView();   // the app lobby shows Classic / Quick as a switch; the website keeps its panel
 /* A game on this device (vs computer or pass & play), saved after every move so it survives closing the app. */
 type LudoSave = { game: Game; mode: "practice" | "pass"; names: string[] };
 const isLudoSave = (d: unknown): d is LudoSave => {

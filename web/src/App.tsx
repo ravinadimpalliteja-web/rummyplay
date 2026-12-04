@@ -12,15 +12,16 @@ import ProfilePage from "./auth/ProfilePage";
 import ProtectPrompt from "./auth/ProtectPrompt";
 import { ROOM_SIGNIN_MSG, onRoomAuthError, roomAccount } from "./auth/account";
 import { RoomAccountLine } from "./room/RoomScreens";
-import { isNativeApp, onNativeBack, pageHref } from "./lib/native";
+import { isAppView, onNativeBack, pageHref } from "./lib/native";
 import AppShell, { RxDialog } from "./app/AppShell";
+import { AndroidAppBar, IosInstall } from "./app/InstallPrompt";
 import { SlideLayer } from "./ui/SlideLayer";
 import { App as NativeApp } from "@capacitor/app";
 import { takeJoinLink } from "./lib/share";
 import {botMove,glyph,goBlind,legal,newMatch,nextRound,playHuman,red,resumeAfterTrick,seeCards,submitBid,timeoutAction,type Card,type Match} from "./domain/spades";
 type Screen="home"|"lobby"|"room"|"table"|"snakes"|"ludo"|"profile"|"friends"|"rewards"|"settings"|"leaderboard";
 /* Inside the Android app the home, friends, profile and settings screens use the app layout (AppShell); games open full screen. */
-const NATIVE=isNativeApp();
+const NATIVE=isAppView();   // the app layout: the Android app, and iPhones / iPads in a browser
 const isTab=(s:Screen):s is "home"|"friends"|"rewards"|"profile"|"settings"|"leaderboard"=>s==="home"||s==="friends"||s==="rewards"||s==="profile"||s==="settings"||s==="leaderboard";
 /** Shown for the moment a game is loading: a gold shimmer on the felt, never a blank screen. */
 const GameLoading=()=><div className="rc-loading" role="status" aria-label="Loading"><span/><span/><span/></div>;
@@ -64,8 +65,9 @@ const[scrolled,setScrolled]=useState(false);
 useEffect(()=>{const on=()=>setScrolled(window.scrollY>4);on();window.addEventListener("scroll",on,{passive:true});return()=>window.removeEventListener("scroll",on)},[]);
 const navNow=screen==="home"?navSection:(["lobby","room","table","snakes","ludo"] as Screen[]).includes(screen)?"games":"";
 const goSection=(id:"home"|"games"|"learn"|"friends")=>{setNavSection(id);setScreen("home");window.setTimeout(()=>{const el=document.getElementById(id==="home"?"rc-top":id==="games"?"rc-games":id==="learn"?"rc-learn":"rc-friends");if(id==="home")window.scrollTo({top:0,behavior:"smooth"});else el?.scrollIntoView({behavior:"smooth",block:"start"})},60)};
-return <div className={`app-shell${screen!=="table"?" theme-ivory":""}`}>{!NATIVE&&<header className={`topbar${scrolled?" scrolled":""}`}><button className="brand" onClick={()=>setScreen("home")}><img className="brand-elephant brand-logo" src="/brand/ambaro-logo.webp" alt="Ambaro home" width={960} height={326}/></button><nav className="rc-nav" aria-label="Main">{([["home","Home"],["games","Games"],["learn","Learn"],["friends","Friends"]] as const).map(([id,label])=><button key={id} className={`rc-nav-item${navNow===id?" nav-active":""}`} aria-current={navNow===id?"page":undefined} onClick={()=>goSection(id)}>{label}</button>)}</nav><AuthPanel onProfile={()=>setScreen("profile")} /></header>}<main>
+return <div className={`app-shell${screen!=="table"?" theme-ivory":""}`}>{!NATIVE&&screen==="home"&&<AndroidAppBar/>}{!NATIVE&&<header className={`topbar${scrolled?" scrolled":""}`}><button className="brand" onClick={()=>setScreen("home")}><img className="brand-elephant brand-logo" src="/brand/ambaro-logo.webp" alt="Ambaro home" width={960} height={326}/></button><nav className="rc-nav" aria-label="Main">{([["home","Home"],["games","Games"],["learn","Learn"],["friends","Friends"]] as const).map(([id,label])=><button key={id} className={`rc-nav-item${navNow===id?" nav-active":""}`} aria-current={navNow===id?"page":undefined} onClick={()=>goSection(id)}>{label}</button>)}</nav><AuthPanel onProfile={()=>setScreen("profile")} /></header>}<main>
 {NATIVE&&(isTab(screen)||screen==="ludo"||screen==="snakes")&&<AppShell tab={isTab(screen)?screen:underTab} onTab={t=>{setJoinCode(undefined);setScreen(t)}} onOpen={openGame} onJoin={(g,c)=>{setJoinCode(c);setScreen(g)}} profile={<ProfilePage onBack={()=>setScreen("home")}/>}/>}
+{NATIVE&&isTab(screen)&&<IosInstall/>}
 {NATIVE&&<div className="ax-auth-host"><AuthPanel onProfile={()=>setScreen("profile")}/></div>}
 {NATIVE&&ask==="exit"&&<RxDialog tone="leave" title="Leave Ambaro?" text="Your games are saved. Come back soon for your daily gift!" yes="Close the app" no="STAY" onNo={()=>setAsk(null)} onYes={()=>{setAsk(null);void NativeApp.exitApp()}}/>}
 {NATIVE&&ask==="leave"&&<RxDialog tone="leave" title="Leave this game?" text="Games against the computer are saved, so you can continue later from Home." yes="Leave game" no="STAY & PLAY" onNo={()=>setAsk(null)} onYes={()=>{setAsk(null);setJoinCode(undefined);setScreen(screenRef.current==="table"?"lobby":(screenRef.current==="ludo"||screenRef.current==="snakes")?baseTab.current:"home")}}/>}

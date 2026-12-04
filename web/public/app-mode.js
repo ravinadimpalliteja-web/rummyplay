@@ -6,7 +6,27 @@
   try {
     var P = window.parent;
     if (P.rcLayer && P.Capacitor) { window.Capacitor = P.Capacitor; window.rcInLayer = true; }
+    else if (P.rcLayer && P.rcAppView) window.rcInLayer = true;   // iPhone / iPad: the same layer, without Capacitor
   } catch (e) { /* not our frame */ }
+})();
+/* iPhone and iPad (in Safari, Chrome or added to the Home Screen) get the app view too: the same app layout, lobbies
+   and pages as the Android app (Apple has no Capacitor app of ours, so it runs as a website). iPads that report
+   themselves as a Mac are known by their touch screen. Android browsers and computers keep the website.
+   window.rcIOS: an iPhone or iPad. window.rcAppView: the app layout is on (the Android app, or iOS).
+   window.rcStandalone: opened from the Home Screen icon (full screen, no browser bars).
+   For testing on a computer: localStorage rc-app-view = "ios" pretends to be an iPhone. */
+(function () {
+  var ua = navigator.userAgent || '', forced = false;
+  try { forced = window.localStorage.getItem('rc-app-view') === 'ios'; } catch (e) { /* storage off */ }
+  var ios = forced || /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+  var C = window.Capacitor, native = !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform());
+  var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  window.rcIOS = ios && !native;
+  window.rcAppView = native || window.rcIOS;
+  window.rcStandalone = !!standalone;
+  var root = document.documentElement;
+  if (window.rcIOS) root.classList.add('rc-ios');
+  if (window.rcStandalone) root.classList.add('rc-standalone');
 })();
 /* Royal Club inside the Android app (Capacitor): make the pages feel like an app, not a website.
    Loaded by every page; does nothing in a normal browser.
@@ -48,8 +68,14 @@
       var l = document.createElement('link'); l.id = 'rc-ivory-css'; l.rel = 'stylesheet'; l.href = '/rc-ivory.css';
       (document.head || root).appendChild(l);
     }
+    /* iPhone / iPad: the browser bars and the status bar strip take the theme's top colour (maroon in Royal Ivory) */
+    if (window.rcIOS) {
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', on ? '#5A0C1A' : '#0B3B2D');
+    }
   };
   apply();
+  document.addEventListener('DOMContentLoaded', apply);
   window.addEventListener('rc:theme', apply);
   window.addEventListener('storage', function (e) { if (!e.key || e.key === 'rc-app-bg') apply(); });
 })();
@@ -138,8 +164,8 @@ window.rcPractice = function (game, result, info) {
   send(1);
 };
 (function () {
-  var C = window.Capacitor;
-  if (!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return;
+  if (!window.rcAppView) return;
+  var C = window.Capacitor || {};   // on iPhone / iPad there are no app plugins: everything below checks before using one
   var root = document.documentElement;
   root.classList.add('rc-app');
   var inLayer = !!window.rcInLayer;

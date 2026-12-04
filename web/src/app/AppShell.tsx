@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
-import { openPage, pageHref } from "../lib/native";
+import { isIOSWeb, openPage, pageHref } from "../lib/native";
 import { chatterMode, setChatterMode } from "../lib/characters";
 import AccountSection, { AxSheet, SaveProgressCard } from "./AccountSection";
 import { motionReduced, setMotionReduced } from "../lib/motion";
@@ -20,7 +20,7 @@ import "./app-shell.css";
 import { Coin } from "../ui/Coin";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 
-/* The Android app's own layout, "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
+/* The app layout (Android app, and iPhones / iPads in a browser), "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
    a player bar (level, XP, coins, settings), the Game Stage home (swipe the big game card or tap a medallion),
    a bottom bar with a raised PLAY button, Rewards (daily calendar, free chest, missions, looks), Profile and
    Settings. Phones: bottom bar. Tablets (840px+): side rail. Only used inside the app; the website keeps its own
@@ -881,7 +881,7 @@ function SettingsTab() {
     <h2 className="rx-kicker">GAME</h2>
     <section className="rx-card-box rx-list" aria-label="Game settings">
       <Switch label="Sound" sub="Game sounds in every game (each game's speaker button still works)" on={sound} onChange={v => { setSound(v); writeSound(v); }} />
-      <Switch label="Vibration" sub="Buzz on dice rolls, cuts and wins" on={vibrate} onChange={v => { setVibrate(v); try { window.localStorage.setItem(VIBRATE_KEY, v ? "on" : "off"); } catch { /* storage off */ } }} />
+      {!isIOSWeb() && <Switch label="Vibration" sub="Buzz on dice rolls, cuts and wins" on={vibrate} onChange={v => { setVibrate(v); try { window.localStorage.setItem(VIBRATE_KEY, v ? "on" : "off"); } catch { /* storage off */ } }} />}
       <Switch label="Larger text" sub="Bigger labels, notes and chat on every screen" on={bigText} onChange={v => {
         setBigText(v);
         const w = window as unknown as { rcSetBigText?: (on: boolean) => void };

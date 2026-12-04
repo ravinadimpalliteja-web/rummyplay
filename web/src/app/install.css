@@ -1,0 +1,37 @@
+/* Install card and steps (iPhone / iPad) and the Android app bar (src/app/InstallPrompt.tsx). Ivory and maroon,
+   the same in both themes, so it reads as a note from Ambaro rather than part of the screen. */
+.ip-card{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:#FFFAF0;color:#2A1A04;
+  box-shadow:0 12px 28px rgba(0,0,0,.38),0 0 0 1px rgba(201,154,62,.45);animation:ip-up .35s cubic-bezier(.2,.8,.2,1) both}
+.ip-card img,.ip-bar img{flex:none;border-radius:10px}
+.ip-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.ip-text b{font-size:15px;font-weight:800}
+.ip-text span{font-size:12.5px;color:#6B5A3A}
+.ip-go{flex:none;border:0;border-radius:999px;padding:9px 16px;font:800 14px/1 inherit;font-family:inherit;color:#2A1605;text-decoration:none;
+  background:linear-gradient(180deg,#FFE29A,#F5C542 55%,#D99A1E);box-shadow:0 3px 0 #9A6A12;cursor:pointer}
+.ip-x{flex:none;align-self:flex-start;border:0;background:none;color:#9A8A6A;font-size:13px;padding:2px 2px 6px 4px;cursor:pointer}
+.ip-scrim{position:fixed;inset:0;z-index:2147482000;background:rgba(5,12,9,.6);display:flex;flex-direction:column;justify-content:flex-end;animation:ip-fade .2s both}
+.ip-sheet{position:relative;width:100%;max-width:520px;margin:0 auto;box-sizing:border-box;padding:10px 20px calc(18px + env(safe-area-inset-bottom,0px));
+  border-radius:26px 26px 0 0;background:#FFFAF0;color:#2A1A04;text-align:center;animation:ip-up .3s cubic-bezier(.2,.8,.2,1) both}
+.ip-grab{display:block;width:40px;height:5px;border-radius:3px;background:#DCCDB0;margin:0 auto 12px}
+.ip-icon{border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.ip-sheet h2{margin:10px 0 12px;font:700 20px/1.25 Cinzel,Georgia,serif;color:#5A1A0E}
+.ip-sheet ol{list-style:none;margin:0;padding:0;text-align:left}
+.ip-sheet li{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #EFE4CC;font-size:15px;line-height:1.4}
+.ip-n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#0B3B2D;color:#fff;font-size:13px;font-weight:800}
+.ip-pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:7px;background:#EFE4CC;white-space:nowrap;color:#2A1A04}
+.ip-note{margin:10px 0 14px;font-size:12.5px;color:#7A6A4A}
+.ip-got{width:100%;height:50px;border:0;border-radius:18px;font:800 17px/1 inherit;font-family:inherit;letter-spacing:.04em;color:#2A1605;cursor:pointer;
+  background:linear-gradient(180deg,#FFE29A,#F5C542 55%,#D99A1E);box-shadow:0 4px 0 #9A6A12}
+/* an arrow pointing at the Share button: top right in Chrome, bottom middle in Safari */
+.ip-point{position:fixed;z-index:1;width:0;height:0;border:12px solid transparent;filter:drop-shadow(0 0 6px rgba(255,226,154,.9));animation:ip-bob 1s ease-in-out infinite alternate}
+.ip-point.top{top:6px;right:22px;border-bottom:18px solid #FFE29A;border-top:0}
+.ip-point.bottom{bottom:6px;left:50%;margin-left:-12px;border-top:18px solid #FFE29A;border-bottom:0}
+.ip-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#FFFAF0;color:#2A1A04;border-bottom:1px solid #E9DCC0}
+@keyframes ip-up{from{transform:translateY(24px);opacity:0}}
+@keyframes ip-fade{from{opacity:0}}
+@keyframes ip-bob{to{translate:0 6px}}
+.ip-point.top{animation-name:ip-bob-up}@keyframes ip-bob-up{to{translate:0 -4px}}
+@media (prefers-reduced-motion:reduce){.ip-card,.ip-sheet,.ip-scrim,.ip-point{animation:none}}
+/* iPad: the tabs are a side rail, so the card sits at the bottom */
+@media (min-width:840px){.ip-card{bottom:calc(20px + env(safe-area-inset-bottom,0px))}}

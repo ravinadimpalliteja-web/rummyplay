@@ -4,6 +4,17 @@ import { App as NativeApp } from "@capacitor/app";
 /** True when Royal Club runs inside the Android/iOS app instead of a browser. */
 export const isNativeApp = (): boolean => Capacitor.isNativePlatform();
 
+/** An iPhone or iPad in a browser (Safari, Chrome, or added to the Home Screen). Set by public/app-mode.js. */
+export const isIOSWeb = (): boolean => !!(window as unknown as { rcIOS?: boolean }).rcIOS;
+
+/** Opened from the Home Screen icon on iPhone / iPad: full screen, no browser bars. */
+export const isStandalone = (): boolean => !!(window as unknown as { rcStandalone?: boolean }).rcStandalone;
+
+/** The app layout (AppShell, app lobbies, Profile, Settings, Rewards): the Android app and iPhones / iPads.
+    Android browsers and computers keep the website. Things that need the Android app itself (its plugins, the back
+    button, saved passwords) still check isNativeApp(). */
+export const isAppView = (): boolean => isNativeApp() || isIOSWeb();
+
 /** Android back button inside the app. `onBack` returns true when it handled the press
     (for example, going from a game back to the home screen); otherwise the app closes. */
 export function onNativeBack(onBack: () => boolean): () => void {

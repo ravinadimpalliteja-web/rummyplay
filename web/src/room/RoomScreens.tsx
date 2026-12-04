@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import "./room.css";
 import { openAuth, useAccount } from "../auth/account";
 import { copyText, shareOnWhatsApp } from "../lib/share";
-import { isNativeApp } from "../lib/native";
+import { isAppView } from "../lib/native";
 import AppLobby from "../app/AppLobby";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 
@@ -74,7 +74,7 @@ const TAB_KEY = (game: string) => `rc-tab-${game.toLowerCase().replace(/[^a-z]+/
 
 /** The start screen. In the Android app: the app-style lobby (AppLobby). On the website: laid out like EKAH's, with tabs
     (Vs Computer / With Friends; Online once it is ready), one panel at a time. */
-const NATIVE = isNativeApp();
+const NATIVE = isAppView();
 export type CpuLevel = "easy" | "normal" | "hard";
 export const CPU_LEVELS: { id: CpuLevel; name: string; note: string }[] = [
   { id: "easy", name: "Easy", note: "Relaxed" }, { id: "normal", name: "Normal", note: "Fair fight" }, { id: "hard", name: "Hard", note: "No mercy" },

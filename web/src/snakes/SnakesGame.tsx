@@ -15,7 +15,7 @@ import { Coin } from "../ui/Coin";
 import { SHOP } from "../economy/rules";
 import "../app/app-lobby.css";
 import { GameBar, IconButton, MoreMenu, TurnTimer } from "../ui/GameBar";
-import { isNativeApp } from "../lib/native";
+import { isAppView } from "../lib/native";
 import { ClubBar, PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { Avatar, useMyAvatar } from "../app/avatar";
 import { characterAvatar, characterSays, pickCharacters, type CharMoment } from "../lib/characters";
@@ -162,7 +162,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
      use before it cost coins stays (public/rc-rewards.js rcLooks.keep). */
   const wallet = useWallet();
   const looks = (window as unknown as { rcLooks?: { item: (id: string) => { price: number } | null; owned: (id: string) => boolean; keep: (id: string) => void } }).rcLooks;
-  const modelLocked = (m: ModelId) => !!(isNativeApp() && SHOP.some(x => x.id === `snakes-${m}`) && !wallet.owned.includes(`snakes-${m}`) && looks?.owned(`snakes-${m}`) === false);
+  const modelLocked = (m: ModelId) => !!(isAppView() && SHOP.some(x => x.id === `snakes-${m}`) && !wallet.owned.includes(`snakes-${m}`) && looks?.owned(`snakes-${m}`) === false);
   const [askModel, setAskModel] = useState<ModelId | null>(null);
   useEffect(() => { if (modelLocked(model)) looks?.keep(`snakes-${model}`); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [theme, setTheme] = useState<ThemeId>(() => readKey(THEME_KEY, THEME_IDS, "ivory"));
@@ -929,11 +929,11 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       : pending ? <div className="rs-panel sl-continue"><h2>Continue your game</h2>
         <p className="rs-note">You vs {pending.names.length - 1} computer player{pending.names.length > 2 ? "s" : ""}. Saved on this phone.</p>
         <button className="gold-button rs-wide" onClick={() => resumePractice(pending)}>Continue →</button></div> : undefined}
-    after={isNativeApp() ? undefined : <div className="rs-panel"><RuleChoice quick={quick} onQuick={setQuick} /></div>}
+    after={isAppView() ? undefined : <div className="rs-panel"><RuleChoice quick={quick} onQuick={setQuick} /></div>}
     rules={<ul><li>Classic: roll a 6 to enter the board. Quick game: any roll enters.</li><li>A 6 rolls again.</li><li>Three 6s in a row cancel the turn.</li><li>Land exactly on 100. Play goes on for 1st, 2nd and 3rd.</li></ul>} />;
   if (sub === "lobby" || (sub === "room" && !view)) return startScreen;
 
-  if (sub === "tokens" && isNativeApp()) return <section className="al-page sl-mode sl-tokens-app">
+  if (sub === "tokens" && isAppView()) return <section className="al-page sl-mode sl-tokens-app">
     <div className="al-scroll">
       <GameBar game="Snakes & Ladders" where="Choose your tokens" onBack={() => setSub("lobby")} backLabel="Back to the lobby" dark className="sl-head sl-tok-bar" />
       <div className="sl-tok-body">

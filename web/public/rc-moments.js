@@ -71,7 +71,7 @@
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var SUIT = ['#E8641E', '#2F63C4', '#1F9A5C', '#8a4fd0'];
   var art = {
-    chess: function () { return '<span class="rcm-k lose">♚</span><span class="rcm-k win">♚</span><span class="rcm-crown">👑</span>'; },
+    chess: function () { return '<span class="rcm-k lose">♚</span><span class="rcm-k win">♚</span><span class="rcm-crown">' + (window.rcIcon ? window.rcIcon('crown', 76) : '') + '</span>'; },
     ekah: function () {
       var v = ['7', '4', '9', '2', '+2', '5', 'W'], h = '';
       v.forEach(function (x, i) { h += '<i style="--i:' + i + ';background:' + (i === 6 ? '#222' : SUIT[i % 4]) + '">' + x + '</i>'; });
@@ -92,7 +92,7 @@
     streak: function (o) {
       var n = Math.max(1, Math.min(7, o.days || 7)), d = '';
       for (var i = 0; i < 7; i++) d += i < n ? '<i style="--i:' + i + '"></i>' : '<i style="animation:none"></i>';
-      return '<span class="rcm-flame">🔥</span><div class="rcm-dots">' + d + '</div>';
+      return '<span class="rcm-flame">' + (window.rcIcon ? window.rcIcon('flame', 110) : '') + '</span><div class="rcm-dots">' + d + '</div>';
     },
     badge: function (o) { return '<div class="rcm-medal">' + (o.icon && window.rcIcon ? window.rcIcon(o.icon, 70) : '🏆') + '</div>'; },
   };

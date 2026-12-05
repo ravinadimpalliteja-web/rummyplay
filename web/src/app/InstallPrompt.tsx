@@ -22,8 +22,10 @@ const inChrome = () => /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 const ShareIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>;
 const PlusIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M12 8v8M8 12h8" /></svg>;
 
+const onboarded = () => { try { return !!window.localStorage.getItem("rc-onboarded"); } catch { return true; } };
 export function IosInstall() {
-  const [hidden, setHidden] = useState(() => !isIOSWeb() || isStandalone() || hiddenNow());
+  // not over the welcome screens on the very first launch
+  const [hidden, setHidden] = useState(() => !isIOSWeb() || isStandalone() || hiddenNow() || !onboarded());
   const [steps, setSteps] = useState(false);
   if (hidden && !steps) return null;
   const hide = () => { try { window.localStorage.setItem(HIDE_KEY, String(Date.now())); } catch { /* storage off */ } setHidden(true); };

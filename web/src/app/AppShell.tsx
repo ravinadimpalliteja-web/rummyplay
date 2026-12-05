@@ -273,7 +273,7 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
         {!gender && <p className="rx-wl-need">Choose your gender to continue</p>}
       </>}
       {step === 2 && <>
-        <span className="rx-wl-gift" aria-hidden="true">🎁</span>
+        <span className="rx-wl-gift" aria-hidden="true"><Coin size={72} /></span>
         <h2 id="rx-wl-t">{gift ? `+${fmtCoins(gift)} coins!` : "Your first gift"}</h2>
         <p>{gift ? "Come back tomorrow for the next gift. Now let's play a quick game of Ludo against the computer." : "A gift is waiting for you every day. Collect today's one now."}</p>
         {!gift && !daily.done

@@ -1,4 +1,5 @@
 import { reportGame } from "../lib/report";
+import { AmbaroIcon } from "../ui/AmbaroIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RoomClient, clearLastRoom, deviceToken, lastRoom, randomPasscode, saveLastRoom, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
 import { BOARD_VERSION, CHAT_EMOJIS, CHAT_PHRASES, RARE_LADDERS, SNAKES, TIMING, newGame, roll, rollDie, rungsOf, snakeSlideMs, turnOf, type LastRoll, type SLGame } from "./engine";
@@ -63,7 +64,7 @@ const isSLSave = (d: unknown): d is SLSave => {
     && Array.isArray(s.game.order) && s.game.order.length === s.names.length && typeof s.game.pos === "object" && s.game.phase === "playing";
 };
 const PIPS: Record<number, number[]> = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const PLACE = ["1st", "2nd", "3rd", "4th"], MEDAL = ["🥇", "🥈", "🥉", "🎖️"];
+const PLACE = ["1st", "2nd", "3rd", "4th"], MEDAL = ["medal1", "medal2", "medal3"] as const;   // enamel medals (rc-icons.js); 4th place has none
 let reduced = motionReduced();
 let pace = paceFor(reduced);
 const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace = paceFor(on); };
@@ -738,6 +739,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   /* Plays one roll on the board. Its length matches the server's pause (TIMING in engine.ts). */
   const play = async (l: LastRoll) => {
     await throwDie(l.seat, l.value);
+    if (l.value === 6 && l.outcome !== "three-sixes") sfx.six();
     setDieValue(l.value); setLastDie(d => ({ ...d, [l.seat]: l.value }));
     await wait(TIMING.settle);
     const seat = l.seat, here = () => disp.current[seat] ?? OFF;
@@ -837,7 +839,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         setChamp(c => (c && c.id === id ? null : c));
       } else {
         celebrate(false); sfx.finish(l.rank);
-        setBanner({ text: `${MEDAL[l.rank - 1]} ${who === "You" ? "You finished" : who + " finished"} ${PLACE[l.rank - 1]}!`, big });
+        setBanner({ text: `${who === "You" ? "You finished" : who + " finished"} ${PLACE[l.rank - 1]}!`, big });
         await wait(TIMING.finishN);
         setBanner(null);
       }
@@ -875,6 +877,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
 
   /* ---------- actions ---------- */
   const myTurn = !!table && table.phase === "playing" && table.turn === table.you && !animating && !glBusy && !(online && view?.moving) && (!table.last || table.last.n === animatedN.current);
+  /* "Your turn": the three-note call when the turn comes back to you from another player (not after a six). */
+  const turnIsMine = !!table && table.phase === "playing" && table.turn === table.you;
+  const hadTurn = useRef(true);
+  useEffect(() => { if (turnIsMine && !hadTurn.current) sfx.turn(); hadTurn.current = turnIsMine; }, [turnIsMine]);
   const doRoll = () => {
     if (!myTurn) return;
     unlock();
@@ -987,7 +993,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         <span className="sl-avbadge"><Avatar id={(online && view ? view.seats[s]?.av : null) || (s === table.you ? myAv : characterAvatar(table.names[s]) ?? `a${(s % 5) + 1}`)} size={20} name={table.names[s]} /></span></span>
       <span className="sl-info">
         <span className="sl-name">{label(table.names[s])}{table.away[s] && <em> · away</em>}</span>
-        <span className="sl-sq"><i className="sl-dot" style={{ background: COLORS[s] }} />{r ? `${MEDAL[r - 1]} ${PLACE[r - 1]}` : table.pos[s] ? table.pos[s] : "Start"}</span>
+        <span className="sl-sq"><i className="sl-dot" style={{ background: COLORS[s] }} />{r ? <>{MEDAL[r - 1] && <AmbaroIcon name={MEDAL[r - 1]} size={16} />} {PLACE[r - 1]}</> : table.pos[s] ? table.pos[s] : "Start"}</span>
       </span>
       {now && <span className="sl-turn-tag">{s === table.you ? "Your turn" : "Turn"}</span>}
       {/* each player's die: yours glows on your turn and is the roll button (or press Space / Enter) */}
@@ -1035,7 +1041,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       {showEnd && <div className="sl-win">
         {table.finished[0] != null && <div className="sl-win-hero" aria-hidden="true"><span className="sl-win-rays" /><img src={pieceUrl(table.pieces[table.finished[0]])} alt="" /><Crown /></div>}
         <span className="eyebrow">FINAL STANDINGS</span>
-        <ol className="sl-standings">{table.finished.map((s, i) => <li key={s} className={i === 0 ? "first" : ""}><span className="medal">{MEDAL[i]}</span><span className="sl-avatar" style={{ borderColor: COLORS[s] }}><img src={pieceUrl(table.pieces[s])} alt="" /></span><b>{label(table.names[s])}</b><span>{PLACE[i]}</span></li>)}</ol>
+        <ol className="sl-standings">{table.finished.map((s, i) => <li key={s} className={i === 0 ? "first" : ""}><span className="medal">{MEDAL[i] ? <AmbaroIcon name={MEDAL[i]} size={26} /> : i + 1}</span><span className="sl-avatar" style={{ borderColor: COLORS[s] }}><img src={pieceUrl(table.pieces[s])} alt="" /></span><b>{label(table.names[s])}</b><span>{PLACE[i]}</span></li>)}</ol>
         <div className="sl-win-actions">
           {online ? (view?.host ? <button className="gold-button" onClick={() => send({ t: "again" })}>Rematch</button> : <p className="sl-small">Waiting for the host to start a new game.</p>)
             : <button className="gold-button" onClick={startPractice}>Rematch</button>}
@@ -1064,7 +1070,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       </div>
       <p className="sl-champ-kicker">{champ.seat === table.you ? "VICTORY" : "WINNER"}</p>
       <h2 className="sl-champ-title">{champ.seat === table.you ? "You reached 100!" : `${label(table.names[champ.seat])} reached 100!`}</h2>
-      <p className="sl-champ-sub">🥇 First to finish{table.order.length > 2 ? " · the game goes on for 2nd and 3rd" : ""}</p>
+      <p className="sl-champ-sub">First to finish{table.order.length > 2 ? " · the game goes on for 2nd and 3rd" : ""}</p>
     </div>}
     {panel !== "none" && <div className="sl-backdrop" onClick={() => setPanel("none")} />}
     {panel === "settings" && <div className="sl-sheet sl-set" role="dialog" aria-label="Settings">

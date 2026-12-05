@@ -23,11 +23,11 @@
 /* Today's Word in the Starry Night style: a night sky with a moon, a palace skyline and shooting stars; tiles glow
    emerald (right spot) or marigold (in the word); stars show tries left and the streak. */
 :root{
-  --bg1:#1b1438; --bg2:#0e0b22; --plum:#3a1f5e;
+  --bg1:#0f4a39; --bg2:#06261d; --plum:#14523f;
   --gold:#ffc46b; --gold2:#ffd88a; --goldDeep:#c9852a;
   --saffron:#ff9f3a; --saffronDeep:#e07a18;
-  --hit:#10a06a; --hitDeep:#0a6d48; --miss:#2a2444; --missDeep:#1f1a36;
-  --ink:#efe6ff; --muted:#a99cc9; --rim:rgba(255,196,107,.28); --glass:rgba(255,255,255,.05);
+  --hit:#10a06a; --hitDeep:#0a6d48; --miss:#173b30; --missDeep:#11302a;
+  --ink:#F6EFE0; --muted:#b9c9bf; --rim:rgba(255,196,107,.28); --glass:rgba(255,255,255,.05);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -35,8 +35,10 @@ body{font-family:Poppins,system-ui,sans-serif;color:var(--ink);
   background:radial-gradient(90% 55% at 50% 100%,var(--plum) 0%,var(--bg1) 45%,var(--bg2) 100%);
   display:flex;justify-content:center;overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-/* the night sky: twinkling stars, shooting stars, a moon and a palace skyline (behind everything) */
-body::before{content:"";position:fixed;inset:0;pointer-events:none;
+/* the green felt of the app, with its faint gold dots (the night sky of the first version is switched off) */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgba(233,196,106,.07) 1px,transparent 1.4px);background-size:18px 18px}
+.shoot,.moon{display:none!important}
+body::before{display:none;content:"";position:fixed;inset:0;pointer-events:none;
   background-image:radial-gradient(1px 1px at 20% 12%,#fff9,transparent),radial-gradient(1px 1px at 70% 8%,#fff7,transparent),radial-gradient(1.5px 1.5px at 85% 22%,#ffd88aaa,transparent),radial-gradient(1px 1px at 40% 30%,#fff6,transparent),radial-gradient(1px 1px at 10% 40%,#fff5,transparent),radial-gradient(1px 1px at 58% 18%,#fff8,transparent),radial-gradient(1px 1px at 92% 44%,#fff5,transparent),radial-gradient(1px 1px at 30% 55%,#fff4,transparent),radial-gradient(1px 1px at 76% 60%,#fff4,transparent);
   animation:twinkle 3s ease-in-out infinite alternate}
 @keyframes twinkle{to{opacity:.55}}
@@ -53,10 +55,10 @@ button{font-family:inherit}
 .ttl small{display:flex;align-items:center;gap:3px;font:500 10.5px Poppins;color:var(--muted);white-space:nowrap;overflow:hidden}
 .ttl small b{color:var(--gold2);font-weight:700}
 .menu{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.mi{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(169,156,201,.18);background:var(--glass);color:var(--ink);font:600 14px Poppins;cursor:pointer;text-align:left}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(185,201,191,.18);background:var(--glass);color:var(--ink);font:600 14px Poppins;cursor:pointer;text-align:left}
 .mi .ic{width:26px;text-align:center;font-size:18px}
-.mi .sw{margin-left:auto;width:40px;height:22px;border-radius:99px;background:#3b3358;position:relative;transition:.2s}
-.mi .sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cfc4ef;transition:.2s}
+.mi .sw{margin-left:auto;width:40px;height:22px;border-radius:99px;background:#1f4a3b;position:relative;transition:.2s}
+.mi .sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#d9e6dd;transition:.2s}
 .mi[aria-checked="true"] .sw{background:var(--hit)}
 .mi[aria-checked="true"] .sw::after{left:21px;background:#fff}
 /* back button: the same as EKAH, Sudoku and Chess (36px, gold arrow) */
@@ -76,7 +78,7 @@ button{font-family:inherit}
 .chip b{color:var(--gold2)}
 .chip.bump{animation:pop .35s}
 /* the Ambaro coin: gold with the lotus */
-.coin{width:24px;height:24px;border-radius:50%;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%235a3d06'%3E%3Cpath d='M12 5.6c1.5 1.6 2.1 3.6 0 7.4-2.1-3.8-1.5-5.8 0-7.4z'/%3E%3Cpath d='M6.6 8.9c2.1.2 3.8 1.5 5 4.6-3.2-.6-4.6-2.3-5-4.6z'/%3E%3Cpath d='M17.4 8.9c-.4 2.3-1.8 4-5 4.6 1.2-3.1 2.9-4.4 5-4.6z'/%3E%3Cpath d='M6.8 14.2c1.6 1.4 3.3 1.9 5.2 1.9s3.6-.5 5.2-1.9c-.9 2-2.8 3.2-5.2 3.2s-4.3-1.2-5.2-3.2z'/%3E%3C/g%3E%3C/svg%3E") center/82% no-repeat,radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 50%,var(--goldDeep));
+.coin{width:24px;height:24px;border-radius:50%;flex:none;background:url("/brand/coin.webp") center/contain no-repeat;
   display:grid;place-items:center;font:800 11px Cinzel;color:#5a3d06;box-shadow:0 2px 0 #6b4c0e}
 .coin.s{width:16px;height:16px;font-size:8px;box-shadow:none}
 /* clue bar */
@@ -94,22 +96,22 @@ button{font-family:inherit}
 .tries-row{position:relative;margin:8px 0 0}
 .tries{display:flex;justify-content:center;gap:9px}
 .star{width:14px;height:14px;background:radial-gradient(circle at 50% 45%,#fff6d8,var(--gold2) 55%,#ffb43a);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 4px #ffd88a);animation:starPulse 1.6s ease-in-out infinite alternate}
-.star.out{background:#3b3358;filter:none;animation:none}
+.star.out{background:#1f4a3b;filter:none;animation:none}
 .star.go{animation:starOut .5s ease forwards}
 @keyframes starPulse{to{transform:scale(.86);opacity:.85}}
-@keyframes starOut{50%{transform:scale(1.5)}100%{transform:scale(1);background:#3b3358;filter:none}}
+@keyframes starOut{50%{transform:scale(1.5)}100%{transform:scale(1);background:#1f4a3b;filter:none}}
 /* board */
 .boardwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 12px;min-height:0;position:relative}
 .board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;height:100%;max-height:380px}
 .row{display:grid;gap:6px}
 .tile{position:relative;perspective:600px}
 .tile .in{position:absolute;inset:0;border-radius:11px;display:grid;place-items:center;font:700 clamp(20px,6.5vw,32px) Cinzel,serif;text-transform:uppercase;
-  background:rgba(255,255,255,.04);border:1.5px solid rgba(169,156,201,.25)}
+  background:rgba(255,255,255,.04);border:1.5px solid rgba(185,201,191,.25)}
 .tile.ghost .in{color:rgba(111,227,180,.45)}
 .tile.filled .in{border-color:var(--gold);background:rgba(255,196,107,.08);color:#fff2d6;box-shadow:0 0 12px rgba(255,196,107,.35);animation:pop .12s}
 .tile.hit .in{background:radial-gradient(circle at 50% 35%,#5ef2b5,var(--hit) 70%);border-color:#8ff7cf;box-shadow:0 0 16px rgba(46,220,150,.55);color:#04281a}
 .tile.near .in{background:radial-gradient(circle at 50% 35%,#ffe08a,var(--saffron) 75%);border-color:#ffe7ae;color:#3a1a00;box-shadow:0 0 16px rgba(255,170,60,.6)}
-.tile.miss .in{background:var(--miss);border-color:#352d55;color:#7d73a0;box-shadow:none}
+.tile.miss .in{background:var(--miss);border-color:#2a5a48;color:#7f9a8d;box-shadow:none}
 .spark{position:absolute;left:50%;top:20%;width:4px;height:4px;border-radius:50%;background:#e9fff4;box-shadow:0 0 6px #5ef2b5;pointer-events:none;z-index:2;animation:spark 1.1s ease-out forwards}
 @keyframes spark{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),-46px)}}
 .tile.flip .in{animation:flip .5s ease forwards}
@@ -123,23 +125,23 @@ button{font-family:inherit}
 /* keyboard */
 .kb{padding:4px 5px 10px;display:flex;flex-direction:column;gap:6px;user-select:none}
 .kr{display:flex;gap:5px;justify-content:center}
-.kb{background:rgba(10,8,26,.55);border-top:1px solid rgba(169,156,201,.15);padding-top:7px}
-.key{flex:1;max-width:44px;height:52px;border-radius:10px;border:1px solid rgba(169,156,201,.18);cursor:pointer;font:600 15px Poppins;color:#e6defc;text-transform:uppercase;
+.kb{background:rgba(4,24,18,.55);border-top:1px solid rgba(185,201,191,.15);padding-top:7px}
+.key{flex:1;max-width:44px;height:52px;border-radius:10px;border:1px solid rgba(185,201,191,.18);cursor:pointer;font:600 15px Poppins;color:#F1EBDD;text-transform:uppercase;
   background:rgba(255,255,255,.07)}
 .key:active{transform:translateY(2px);background:rgba(255,255,255,.14)}
 .key.wide{max-width:70px;flex:1.5;font-size:12px}
 .key.enter{background:linear-gradient(180deg,#ffcf7a,var(--saffron));color:#3a1a00;border:0;box-shadow:0 0 12px rgba(255,159,58,.4)}
 .key.hit{background:var(--hit);color:#04281a;border-color:transparent}
 .key.near{background:var(--saffron);color:#3a1a00;border-color:transparent}
-.key.miss{background:rgba(255,255,255,.02);color:#4c4470;border-color:transparent}
+.key.miss{background:rgba(255,255,255,.02);color:#4f6b5f;border-color:transparent}
 .toast{position:absolute;top:150px;left:50%;transform:translateX(-50%) translateY(-10px);opacity:0;pointer-events:none;
-  background:#fff7e6;color:#2a1a3e;font:600 14px Poppins;padding:10px 16px;border-radius:12px;transition:.2s;z-index:60;white-space:nowrap}
+  background:#fff7e6;color:#10301f;font:600 14px Poppins;padding:10px 16px;border-radius:12px;transition:.2s;z-index:60;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* sheets */
-.scrim{position:fixed;inset:0;background:rgba(8,5,22,.74);display:none;align-items:flex-end;justify-content:center;z-index:40}
+.scrim{position:fixed;inset:0;background:rgba(3,18,13,.74);display:none;align-items:flex-end;justify-content:center;z-index:40}
 .scrim.show{display:flex}
 @media(min-width:600px){.scrim{align-items:center}}
-.sheet{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#2a1c52,#140f2e);
+.sheet{width:100%;max-width:440px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#124a39,#082c22);
   border:1px solid rgba(255,196,107,.45);box-shadow:0 -10px 30px rgba(255,159,58,.2);border-radius:22px 22px 0 0;padding:20px 18px 24px;position:relative;animation:up .25s ease}
 @media(min-width:600px){.sheet{border-radius:22px}}
 .sheet h2{font-family:Cinzel,serif;color:var(--gold2);text-align:center;margin:4px 0 6px;letter-spacing:2px;font-size:22px}
@@ -147,19 +149,19 @@ button{font-family:inherit}
 .sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 12px}
 .sec{font:600 11.5px Poppins;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 /* word card */
-.wcard{border-radius:18px;padding:14px 16px;background:radial-gradient(120% 90% at 100% 0%,rgba(255,159,58,.22),transparent 60%),#1d1640;color:var(--ink);position:relative;overflow:hidden;border:1px solid rgba(255,196,107,.35)}
+.wcard{border-radius:18px;padding:14px 16px;background:radial-gradient(120% 90% at 100% 0%,rgba(255,159,58,.22),transparent 60%),#0e3e30;color:var(--ink);position:relative;overflow:hidden;border:1px solid rgba(255,196,107,.35)}
 .wcard::after{content:none}
 .wcard .tag{display:inline-block;font:600 10px Poppins;letter-spacing:1px;text-transform:uppercase;background:var(--hit);color:#04281a;padding:3px 8px;border-radius:999px}
 .wcard h3{font:800 28px Cinzel,serif;letter-spacing:4px;margin:8px 0 2px;color:var(--gold2);display:flex;align-items:center;gap:10px}
 .say{border:0;background:var(--saffron);color:#3a1a00;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px}
 .wcard p{margin:6px 0 0;font-size:13.5px;line-height:1.5}
-.wcard .ex{font-style:italic;color:#cfc4ef}
+.wcard .ex{font-style:italic;color:#d9e6dd}
 .mini{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:10px}
 .mini div{display:flex;gap:3px}
-.mini i{width:12px;height:12px;border-radius:3px;background:#3b3358}
+.mini i{width:12px;height:12px;border-radius:3px;background:#1f4a3b}
 .mini i.hit{background:var(--hit)}.mini i.near{background:var(--saffron)}
 /* streak stars: seven a row, a chest of coins on day 7 */
-.week{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--glass);border:1px solid rgba(169,156,201,.18)}
+.week{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--glass);border:1px solid rgba(185,201,191,.18)}
 .week .hd{display:flex;justify-content:space-between;gap:8px;font:600 12px Poppins;color:var(--gold2)}
 .week .hd span{color:var(--muted);font-weight:500;text-align:right}
 .days{display:grid;grid-template-columns:repeat(7,1fr);margin-top:10px;text-align:center;font:500 9.5px Poppins;color:var(--muted)}
@@ -175,7 +177,7 @@ button{font-family:inherit}
 .stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:12px}
 .bar i{font-style:normal;width:10px;color:var(--muted)}
-.bar div{height:19px;min-width:22px;border-radius:6px;background:#3b3358;text-align:right;padding:0 7px;font-weight:600;line-height:19px}
+.bar div{height:19px;min-width:22px;border-radius:6px;background:#1f4a3b;text-align:right;padding:0 7px;font-weight:600;line-height:19px}
 .bar div.me{background:linear-gradient(90deg,var(--hitDeep),var(--hit))}
 .lb{display:flex;flex-direction:column;gap:5px}
 .lbrow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;background:rgba(0,0,0,.2);font-size:13px}
@@ -197,7 +199,7 @@ button{font-family:inherit}
 .btn.more{display:block;width:100%;margin-top:12px;min-height:52px;font-size:17px;font-weight:800}
 /* word book */
 .level{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,196,107,.35)}
-.badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 50% 35%,#ffe08a,var(--saffron) 80%);flex:none;box-shadow:0 0 14px rgba(255,170,60,.45)}
+.badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:rgba(0,0,0,.25);border:1px solid rgba(255,196,107,.35);flex:none;box-shadow:0 0 14px rgba(255,170,60,.45)}
 .level b{font:700 16px Cinzel;color:var(--gold2)}
 .prog{height:8px;border-radius:99px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
 .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--saffron),var(--gold2));border-radius:99px}
@@ -208,16 +210,16 @@ button{font-family:inherit}
 .witem{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);cursor:pointer}
 .witem b{font:700 15px Cinzel;letter-spacing:2px;color:var(--gold2)}
 .witem small{float:right;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-top:3px}
-.witem p{margin:3px 0 0;font-size:12.5px;color:#e6defc}
+.witem p{margin:3px 0 0;font-size:12.5px;color:#F1EBDD}
 .witem .ex{display:none;font-style:italic;color:var(--muted)}
 .witem.open .ex{display:block}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:20px}
-.howto p{font-size:13px;line-height:1.55;margin:0 0 10px;color:#e6defc}
+.howto p{font-size:13px;line-height:1.55;margin:0 0 10px;color:#F1EBDD}
 .ex2{display:flex;gap:5px;margin:6px 0 4px}
-.ex2 .t{width:34px;height:36px;border-radius:8px;display:grid;place-items:center;font:700 17px Cinzel;border:1.5px solid rgba(169,156,201,.25);background:rgba(255,255,255,.04)}
+.ex2 .t{width:34px;height:36px;border-radius:8px;display:grid;place-items:center;font:700 17px Cinzel;border:1.5px solid rgba(185,201,191,.25);background:rgba(255,255,255,.04)}
 .ex2 .t.hit{background:radial-gradient(circle at 50% 35%,#5ef2b5,var(--hit) 70%);border-color:#8ff7cf;color:#04281a;box-shadow:0 0 10px rgba(46,220,150,.5)}
 .ex2 .t.near{background:radial-gradient(circle at 50% 35%,#ffe08a,var(--saffron) 75%);color:#3a1a00;border-color:#ffe7ae;box-shadow:0 0 10px rgba(255,170,60,.5)}
-.ex2 .t.miss{background:var(--miss);border-color:#352d55;color:#7d73a0}
+.ex2 .t.miss{background:var(--miss);border-color:#2a5a48;color:#7f9a8d}
 .link{font-size:11px;color:var(--muted);background:none;border:0;text-decoration:underline;cursor:pointer;display:block;margin:14px auto 0}
 /* win: a rangoli turns behind the board and fireworks go off */
 .rangoli{position:absolute;left:50%;top:50%;width:min(86vw,380px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;
@@ -233,8 +235,10 @@ button{font-family:inherit}
 .owl .oav{width:46px;height:46px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5));animation:bob 2.4s ease-in-out infinite}
 .owl .oav svg{width:100%;height:100%;display:block}
 @keyframes bob{50%{transform:translateY(-3px) rotate(-3deg)}}
-.owl .bub{max-width:230px;background:#fff7e6;color:#2a1a3e;font:600 12px/1.35 Poppins;padding:7px 10px;border-radius:12px 12px 12px 3px;margin-bottom:26px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.owl .bub{max-width:230px;background:#fff7e6;color:#10301f;font:600 12px/1.35 Poppins;padding:7px 10px;border-radius:12px 12px 12px 3px;margin-bottom:26px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){body::before,.shoot,.star,.owl .oav,.rangoli,.fw,.spark{animation:none!important}.shoot,.rangoli,.fw,.spark{display:none}}
+.lic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+.mi .ic{color:var(--gold);display:grid;place-items:center}
 .lenpick{display:none;gap:4px}
 .lenpick.show{display:flex}
 .lenpick button{border:1px solid rgba(255,196,107,.35);background:rgba(0,0,0,.2);color:var(--muted);border-radius:8px;padding:4px 8px;font:600 11px Poppins;cursor:pointer}
@@ -253,7 +257,7 @@ a.iconbtn{text-decoration:none}
 </head>
 <body>
 <div class="sky" aria-hidden="true"><i class="shoot" style="left:78%;top:9%"></i><i class="shoot" style="left:60%;top:20%;animation-delay:3s"></i><i class="shoot" style="left:95%;top:34%;animation-delay:6s"></i>
-  <svg class="skyline" viewBox="0 0 300 70" preserveAspectRatio="none"><path fill="#0a0820" d="M0 70V52h14v-8h6v8h10V40l8-10 8 10v12h12V46h20V30c0-8 8-14 14-18 6 4 14 10 14 18v16h8V36h4v-6h4v6h4v24h16V44l10-8 10 8v8h12V28c0-6 6-11 10-14 4 3 10 8 10 14v24h14V48h8v-6h6v6h10v22z"/></svg></div>
+  <svg class="skyline" viewBox="0 0 300 70" preserveAspectRatio="none"><path fill="#04221a" d="M0 70V52h14v-8h6v8h10V40l8-10 8 10v12h12V46h20V30c0-8 8-14 14-18 6 4 14 10 14 18v16h8V36h4v-6h4v6h4v24h16V44l10-8 10 8v8h12V28c0-6 6-11 10-14 4 3 10 8 10 14v24h14V48h8v-6h6v6h10v22z"/></svg></div>
 <div class="app">
   <header class="top">
     <a class="club-back" id="backBtn" href="../" aria-label="Back to Word Puzzle">←</a>
@@ -271,8 +275,8 @@ a.iconbtn{text-decoration:none}
   <div class="cluebar">
     <div class="theme"><span id="themeLbl">Theme</span><b id="themeTxt">—</b></div>
     <div class="lenpick" id="lenPick"><button data-len="4">4</button><button data-len="5" class="on">5</button></div>
-    <button class="hint" id="hintMeaning" title="Show the meaning" aria-label="Meaning, 15 coins">💡 <span class="hl">Meaning</span> <span class="coin" aria-hidden="true"></span>15</button>
-    <button class="hint" id="hintLetter" title="Reveal one letter" aria-label="Letter, 25 coins">🔤 <span class="hl">Letter</span> <span class="coin" aria-hidden="true"></span>25</button>
+    <button class="hint" id="hintMeaning" title="Show the meaning" aria-label="Meaning, 15 coins"><svg class="lic" width="15" height="15" aria-hidden="true"><use href="#i-bulb"/></svg> <span class="hl">Meaning</span> <span class="coin" aria-hidden="true"></span>15</button>
+    <button class="hint" id="hintLetter" title="Reveal one letter" aria-label="Letter, 25 coins"><svg class="lic" width="15" height="15" aria-hidden="true"><use href="#i-letter"/></svg> <span class="hl">Letter</span> <span class="coin" aria-hidden="true"></span>25</button>
   </div>
   <div class="meaning" id="meaningBox"></div>
   <div class="tries-row"><div class="tries" id="tries" role="img" aria-label="Tries left"></div><div class="moon" aria-hidden="true"></div></div>
@@ -282,16 +286,27 @@ a.iconbtn{text-decoration:none}
   <div class="toast" id="toast"></div>
 </div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-letter" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8.5 16.5l3.5-9 3.5 9M9.8 13.3h4.4"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4c0 3 1.3 4.6 3.4 5M17 6h3c0 3-1.3 4.6-3.4 5M12 14v4M8 21h8M9.5 18h5"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3-8.7 8.7z"/><circle cx="8" cy="8" r="1.4"/></symbol>
+<symbol id="i-speak" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5C10.5 4 6.5 4.5 7.5 7c.4 1 2.4 1.5 4.5 1.5zM12 8.5c1.5-4.5 5.5-4 4.5-1.5-.4 1-2.4 1.5-4.5 1.5z"/></symbol>
+</defs></svg>
 <!-- more menu -->
 <div class="scrim" id="menuModal"><div class="sheet">
   <button class="iconbtn x" data-close aria-label="Close">✕</button>
   <h2>More</h2>
   <div class="menu">
-    <button class="mi" id="bookBtn" data-close><span class="ic">📖</span>Word Book</button>
-    <button class="mi" id="lbBtn" data-close><span class="ic">🏆</span>Family Board</button>
-    <button class="mi" id="statsBtn" data-close><span class="ic">📊</span>Your Stats</button>
-    <button class="mi" id="helpBtn2" data-close><span class="ic">❓</span>How to play</button>
-    <button class="mi" id="owlToggle" role="switch" aria-checked="true"><span class="ic">🦉</span>Tips from Uluka<span class="sw" aria-hidden="true"></span></button>
+    <button class="mi" id="bookBtn" data-close><span class="ic"><svg class="lic" width="20" height="20" aria-hidden="true"><use href="#i-book"/></svg></span>Word Book</button>
+    <button class="mi" id="lbBtn" data-close><span class="ic"><svg class="lic" width="20" height="20" aria-hidden="true"><use href="#i-trophy"/></svg></span>Family Board</button>
+    <button class="mi" id="statsBtn" data-close><span class="ic"><svg class="lic" width="20" height="20" aria-hidden="true"><use href="#i-chart"/></svg></span>Your Stats</button>
+    <button class="mi" id="helpBtn2" data-close><span class="ic"><svg class="lic" width="20" height="20" aria-hidden="true"><use href="#i-help"/></svg></span>How to play</button>
+    <button class="mi" id="owlToggle" role="switch" aria-checked="true"><span class="ic" id="owlMenuAv"></span>Tips from Uluka<span class="sw" aria-hidden="true"></span></button>
   </div>
 </div></div>
 
@@ -357,12 +372,12 @@ a.iconbtn{text-decoration:none}
   <p><b style="color:var(--saffron)">Marigold</b>: the letter is in the word, but in a different spot.</p>
   <div class="ex2"><div class="t">T</div><div class="t">I</div><div class="t">G</div><div class="t miss">E</div><div class="t">R</div></div>
   <p><b style="color:#a99cc9">Grey</b>: the letter is not in the word.</p>
-  <p>The six ⭐ stars under the theme are your tries; one fades with each guess. Uluka the owl 🦉 gives a short tip after each guess (turn him off in ⋯).</p>
+  <p>The six stars under the theme are your tries; one fades with each guess. Uluka the owl gives a short tip after each guess (turn him off in ⋯).</p>
   <div class="sec">Modes</div>
   <p><b>Easy · 4</b>: a new 4-letter word every day. Great for kids and beginners.<br><b>Classic · 5</b>: the main daily 5-letter word.<br><b>Unlimited ∞</b>: as many words as you like, any time of day, in 4 or 5 letters. Each solve earns coins; your daily streak is not affected.</p>
   <div class="sec">Clues & learning</div>
-  <p>The <b>Theme</b> (Food, Animals, Sports…) is a free clue. Stuck? Spend coins on 💡 <b>Meaning</b> or 🔤 <b>Letter</b>.</p>
-  <p>After every round you get a <b>Word Card</b> with the meaning and an example sentence, saved to your 📖 <b>Word Book</b>.</p>
+  <p>The <b>Theme</b> (Food, Animals, Sports…) is a free clue. Stuck? Spend coins on <b>Meaning</b> or <b>Letter</b>.</p>
+  <p>After every round you get a <b>Word Card</b> with the meaning and an example sentence, saved to your <b>Word Book</b>.</p>
   <div class="sec">Rewards</div>
   <p>Solve the daily word for coins and XP, and come back every day to grow your <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="vertical-align:-.18em"><path d="M12 2.8c.6 3.2 4.2 5 5.4 8.4 1.5 4.3-1.2 9.5-5.4 9.5s-6.9-3.6-6.1-7.4c.4-2.1 1.8-3.4 2.6-4.6.2 1.6.9 2.6 1.8 3.1-.3-3.4.4-6.6 1.7-9z" fill="#F07A1E" stroke="#F5D06A" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 12.2c.4 1.7 2.5 2.6 2.5 4.6 0 1.6-1.1 2.7-2.5 2.7s-2.5-1.1-2.5-2.6c0-1.5 1.5-2.5 2.5-4.7z" fill="#FFD36B"/></svg> streak. Every 7th day in a row opens the streak chest: <b>+100 coins</b>. Sign in to keep your streak on every phone and to see your family's scores on the Family Board.</p>
 </div></div>
@@ -386,7 +401,7 @@ a.iconbtn{text-decoration:none}
   const istDay = (t = Date.now()) => Math.floor((t + IST) / DAY);
   const dayNo = () => istDay() - EPOCH;
   const isoOf = (d) => new Date(d * DAY).toISOString().slice(0, 10);
-  const CAT_ICON = { 'Food': '🍲', 'Animals': '🐯', 'Nature': '🌿', 'Feelings': '💛', 'Fun & Games': '🎲', 'Sports': '🏏', 'Science': '🔬', 'Home': '🏠', 'Places': '🗺️', 'Actions': '🏃', 'Everyday': '☀️' };
+  const CAT_ICON = {};   // themes show as words (no emoji)
   const decode = (s) => { try { return decodeURIComponent(escape(atob(s))).split('').reverse().join('').split(' '); } catch { return []; } };
   const SCHED = { 4: decode(D.s4), 5: decode(D.s5) };
   const VALID = { 4: new Set(D.v4.split(' ')), 5: new Set(D.v5.split(' ')) };
@@ -613,7 +628,7 @@ a.iconbtn{text-decoration:none}
     $('hintMeaning').disabled = over || !!hints.meaning;
     $('hintLetter').disabled = over || openSpots().length <= 1 || hints.letters.length >= 2;
     const mb = $('meaningBox');
-    if (hints.meaning) { mb.innerHTML = '<b>💡 Meaning:</b> ' + esc(hints.meaning); mb.classList.add('show'); } else mb.classList.remove('show');
+    if (hints.meaning) { mb.innerHTML = '<b>Meaning:</b> ' + esc(hints.meaning); mb.classList.add('show'); } else mb.classList.remove('show');
   }
   $('hintMeaning').addEventListener('click', async () => {
     if (over || hints.meaning || busy) return;
@@ -664,7 +679,7 @@ a.iconbtn{text-decoration:none}
   }
   function wordCardHTML(e, isNew) {
     return (isNew ? '<span class="new">+ NEW WORD</span>' : '') + '<span class="tag">' + (CAT_ICON[e.cat] || '') + ' ' + esc(e.cat) + '</span>'
-      + '<h3>' + esc(e.w.toUpperCase()) + (canSpeak ? ' <button class="say" data-say="' + esc(e.w) + '" aria-label="Hear it">🔊</button>' : '') + '</h3>'
+      + '<h3>' + esc(e.w.toUpperCase()) + (canSpeak ? ' <button class="say" data-say="' + esc(e.w) + '" aria-label="Hear it"><svg class="lic" width="16" height="16" aria-hidden="true"><use href="#i-speak"/></svg></button>' : '') + '</h3>'
       + '<p>' + esc(e.mean) + '.</p><p class="ex">“' + esc(e.ex) + '”</p>'
       + (rows.length ? '<div class="mini" aria-label="Your guesses">' + rows.map((r) => '<div>' + r.sc.map((x) => '<i class="' + esc(x) + '"></i>').join('') + '</div>').join('') + '</div>' : '');
   }
@@ -676,7 +691,7 @@ a.iconbtn{text-decoration:none}
     let paid = !!store.get(key, false);
     if (fresh && solved && pos === 7 && !paid) { earn(100); store.set(key, true); paid = true; setTimeout(() => toast('Streak chest opened: +100 coins!'), 400); chime(1175, 0.07); }
     el.innerHTML = '<div class="hd">Streak ' + n + ' day' + (n === 1 ? '' : 's') + '<span>' + (pos === 7 ? 'Chest opened! +100 coins' : (7 - pos) + ' more day' + (7 - pos === 1 ? '' : 's') + ' for the chest') + '</span></div><div class="days">'
-      + [1, 2, 3, 4, 5, 6, 7].map((d) => '<div>' + (d === 7 ? '<span class="chest' + (pos === 7 ? ' open' : '') + '">🎁</span>' : '<i class="star' + (d <= pos ? '' : ' out') + '"></i>') + '<span>Day ' + d + '</span></div>').join('') + '</div>';
+      + [1, 2, 3, 4, 5, 6, 7].map((d) => '<div>' + (d === 7 ? '<span class="chest' + (pos === 7 ? ' open' : '') + '">' + '<svg class="lic" width="22" height="22" aria-hidden="true"><use href="#i-gift"/></svg>' + '</span>' : '<i class="star' + (d <= pos ? '' : ' out') + '"></i>') + '<span>Day ' + d + '</span></div>').join('') + '</div>';
   }
   document.addEventListener('click', (e) => { const s = e.target.closest('[data-say]'); if (s) { e.stopPropagation(); speak(s.dataset.say); } });
 
@@ -728,7 +743,7 @@ a.iconbtn{text-decoration:none}
     try {
       const list = await rpc('word_weekly_crown', { p_mode: mode === 'easy' ? 'easy' : 'classic' });
       if (!Array.isArray(list) || list.length < 2) return;
-      el.innerHTML = '<div class="sec">This week\'s top player</div><div class="lb">' + list.slice(0, 5).map((p, i) => '<div class="lbrow"><span style="width:16px;color:var(--muted);font-weight:700">' + (i === 0 ? '🏆' : i + 1) + '</span><span class="nm">' + esc(p.name) + '</span><span class="sc">' + p.total + '</span></div>').join('') + '</div><div class="demo-note">Fewest guesses over the last 7 days (an unsolved day counts 7).</div>';
+      el.innerHTML = '<div class="sec">This week\'s top player</div><div class="lb">' + list.slice(0, 5).map((p, i) => '<div class="lbrow"><span style="width:16px;color:var(--muted);font-weight:700">' + (i === 0 ? (window.rcIcon ? window.rcIcon('trophy', 16) : '1') : i + 1) + '</span><span class="nm">' + esc(p.name) + '</span><span class="sc">' + p.total + '</span></div>').join('') + '</div><div class="demo-note">Fewest guesses over the last 7 days (an unsolved day counts 7).</div>';
     } catch { /* offline */ }
   }
   async function loadFriends() {
@@ -772,7 +787,7 @@ a.iconbtn{text-decoration:none}
   }
 
   /* ---------- Word Book ---------- */
-  const LEVELS = [[0, 'Word Seeker', '🌱'], [5, 'Word Explorer', '🧭'], [15, 'Word Wizard', '🪄'], [40, 'Word Master', '🏆'], [100, 'Word Legend', '🌟']];
+  const LEVELS = [[0, 'Word Seeker', 'medal3'], [5, 'Word Explorer', 'medal2'], [15, 'Word Wizard', 'medal1'], [40, 'Word Master', 'trophy'], [100, 'Word Legend', 'crown']];
   let bookFilter = 'All';
   async function renderBook() {
     const book = Object.assign({}, S.book);
@@ -782,12 +797,12 @@ a.iconbtn{text-decoration:none}
     const words = Object.keys(book).filter((w) => LOOKUP[w]).sort((a, b) => book[b].d - book[a].d), n = words.length;
     let li = 0; LEVELS.forEach((l, i) => { if (n >= l[0]) li = i; });
     const L = LEVELS[li], N = LEVELS[li + 1];
-    $('levelBox').innerHTML = '<div class="badge">' + L[2] + '</div><div style="flex:1"><b>' + L[1] + '</b><div style="font-size:12px;color:var(--muted)">' + n + ' word' + (n === 1 ? '' : 's') + ' learned' + (N ? ' · ' + (N[0] - n) + ' more to <b style="font:600 12px Poppins;color:var(--saffron)">' + N[1] + '</b>' : '') + '</div><div class="prog"><i style="width:' + (N ? Math.round((n - L[0]) / (N[0] - L[0]) * 100) : 100) + '%"></i></div></div>';
+    $('levelBox').innerHTML = '<div class="badge">' + (window.rcIcon ? window.rcIcon(L[2], 34) : '') + '</div><div style="flex:1"><b>' + L[1] + '</b><div style="font-size:12px;color:var(--muted)">' + n + ' word' + (n === 1 ? '' : 's') + ' learned' + (N ? ' · ' + (N[0] - n) + ' more to <b style="font:600 12px Poppins;color:var(--saffron)">' + N[1] + '</b>' : '') + '</div><div class="prog"><i style="width:' + (N ? Math.round((n - L[0]) / (N[0] - L[0]) * 100) : 100) + '%"></i></div></div>';
     const cats = ['All', ...new Set(words.map((w) => LOOKUP[w].cat))]; if (!cats.includes(bookFilter)) bookFilter = 'All';
     $('filters').innerHTML = cats.map((c) => '<button class="' + (c === bookFilter ? 'on' : '') + '" data-f="' + esc(c) + '">' + (c === 'All' ? 'All' : (CAT_ICON[c] || '') + ' ' + esc(c)) + '</button>').join('');
     const list = words.filter((w) => bookFilter === 'All' || LOOKUP[w].cat === bookFilter);
-    $('wlist').innerHTML = list.length ? list.map((w) => { const e = LOOKUP[w]; return '<div class="witem"><small>' + (book[w].solved ? '✓ solved' : 'learned') + '</small><b>' + esc(w.toUpperCase()) + '</b>' + (canSpeak ? ' <button class="say" data-say="' + esc(w) + '" style="width:24px;height:24px;font-size:11px;vertical-align:middle;background:rgba(255,255,255,.12)" aria-label="Hear it">🔊</button>' : '') + '<p>' + esc(e.mean) + '.</p><p class="ex">“' + esc(e.ex) + '”</p></div>'; }).join('')
-      : '<div class="empty">No words yet. Play a round and your first word card lands here 📖</div>';
+    $('wlist').innerHTML = list.length ? list.map((w) => { const e = LOOKUP[w]; return '<div class="witem"><small>' + (book[w].solved ? '✓ solved' : 'learned') + '</small><b>' + esc(w.toUpperCase()) + '</b>' + (canSpeak ? ' <button class="say" data-say="' + esc(w) + '" style="width:24px;height:24px;font-size:11px;vertical-align:middle;background:rgba(255,255,255,.12)" aria-label="Hear it"><svg class="lic" width="16" height="16" aria-hidden="true"><use href="#i-speak"/></svg></button>' : '') + '<p>' + esc(e.mean) + '.</p><p class="ex">“' + esc(e.ex) + '”</p></div>'; }).join('')
+      : '<div class="empty">No words yet. Play a round and your first word card lands here.</div>';
   }
   $('filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { bookFilter = b.dataset.f; renderBook(); } });
   $('wlist').addEventListener('click', (e) => { const it = e.target.closest('.witem'); if (it && !e.target.closest('[data-say]')) it.classList.toggle('open'); });
@@ -824,7 +839,7 @@ a.iconbtn{text-decoration:none}
   document.querySelectorAll('.scrim').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) s.classList.remove('show'); }));
   $('helpBtn').onclick = () => { close('statsModal'); open('helpModal'); };
   $('statsBtn').onclick = () => { fillStats(); open('statsModal'); };
-  $('menuBtn').onclick = () => { $('owlToggle').setAttribute('aria-checked', String(store.get('owl', true) !== false)); open('menuModal'); };
+  $('menuBtn').onclick = () => { if (window.rcAvatars && !$('owlMenuAv').firstChild) $('owlMenuAv').innerHTML = window.rcAvatars.svg('a5', 24); $('owlToggle').setAttribute('aria-checked', String(store.get('owl', true) !== false)); open('menuModal'); };
   $('helpBtn2').onclick = () => open('helpModal');
   $('owlToggle').onclick = () => { const on = store.get('owl', true) === false; store.set('owl', on); $('owlToggle').setAttribute('aria-checked', String(on)); if (on) owlSay('Hoo! I\'m back. I\'ll help after each guess.'); else owlSay(''); };
   $('bookBtn').onclick = () => { renderBook(); open('bookModal'); };
@@ -870,7 +885,7 @@ a.iconbtn{text-decoration:none}
     buildBoard();
   }
   function header() {
-    $('themeTxt').textContent = (CAT_ICON[theme] || '') + ' ' + theme;
+    $('themeTxt').textContent = theme;
     $('themeLbl').textContent = festival ? festival[1] + ' ' + festival[0] + ' special' : 'Theme';
     const date = new Date(istDay() * DAY).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' });
     $('puzzleNo').textContent = mode === 'practice' ? 'Unlimited · ' + len + ' letters'

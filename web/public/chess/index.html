@@ -358,7 +358,7 @@ html body .club-back{flex:none}
 
 <div class="app" id="app">
   <header class="top">
-    <span class="lead-group"><a class="club-back" id="clubLink" href="/" hidden aria-label="Back to Ambaro">←</a>
+    <span class="lead-group"><a class="club-back" id="clubLink" href="/" hidden aria-label="Back to Ambaro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
     <button class="brand" id="homeBtn" type="button" aria-label="Ambaro Chess home">
       <span class="brand-mark rc-el" id="brandMark"><img src="../brand/badge-logo-small.webp" alt="" width="320" height="269"></span>
       <span><strong>AMBARO</strong><small>CHESS</small></span>
@@ -605,8 +605,13 @@ html body .club-back{flex:none}
       o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
     }
     const NOTES = { C4: 261.6, Eb4: 311.1, G4: 392, C5: 523.3, E5: 659.3, G5: 784, C6: 1046.5, A5: 880, D6: 1174.7 };
+    /* The wooden recordings the owner picked (rc-sfx.js); the made-up sounds below play while those load. */
+    const REC = { move: 'chess-move', capture: 'chess-capture', check: 'chess-check', castle: 'chess-castle', mate: 'chess-mate', start: 'chess-start' };
     function play(name) {
-      if (!on) return; const c = ac(); if (!c) return; const t = c.currentTime + .01;
+      if (!on) return;
+      try { if (REC[name] && window.rcSfx && window.rcSfx.play(REC[name])) return; } catch (e) { /* made-up sound */ }
+      if (name === 'mate') name = 'check';
+      const c = ac(); if (!c) return; const t = c.currentTime + .01;
       if (name === 'move') knock(c, t, 720, .55);
       else if (name === 'capture') { knock(c, t, 900, .45); knock(c, t + .07, 640, .7); }
       else if (name === 'castle') { knock(c, t, 720, .5); knock(c, t + .14, 680, .45); }
@@ -1077,14 +1082,14 @@ html body .club-back{flex:none}
       else if (big) cpuSay('lostPiece');
     }
     if (!g.status().over) sound.play(m.san.includes('+') ? 'check' : m.captured ? 'capture' : (m.flag === 'k' || m.flag === 'q' || /^O-O/.test(m.san)) ? 'castle' : 'move');
-    else sound.play(m.captured ? 'capture' : 'move');
+    else sound.play(m.san.includes('#') ? 'mate' : m.captured ? 'capture' : 'move');
   }
   function gameOverEffects(r) {
     const winner = r.result === '1-0' ? 'w' : r.result === '0-1' ? 'b' : null;
     const youWon = winner && (game.mode === 'local' || winner === game.human);
     if (window.rcReport) window.rcReport('chess', game.mode === 'local' ? 'done' : !winner ? 'draw' : youWon ? 'win' : 'lose', { online: game.mode === 'online' });
     if (game.mode === 'ai' && winner) cpuSay(youWon ? 'youWin' : 'theyWin', true);
-    setTimeout(() => sound.play(!winner ? 'draw' : youWon ? 'win' : 'lose'), 180);
+    setTimeout(() => sound.play(!winner ? 'draw' : youWon ? 'win' : 'lose'), r.reason === 'checkmate' ? 950 : 180);   // after the checkmate sound
     buzz(youWon ? [40, 60, 40, 60, 80] : 60);
     if (youWon) confetti();
   }
@@ -1301,7 +1306,7 @@ html body .club-back{flex:none}
       if (v.sans.length < mine.length) g.undo();                     // my move was refused: take it back
       let last = null;
       for (const san of v.sans.slice(g.history().length)) { last = g.move(san); if (!last) { game = null; enterOnline(v); return; } }
-      if (last) { sound.play(last.san.includes('+') ? 'check' : last.captured ? 'capture' : 'move'); buzz(g.inCheck() ? [30, 40, 30] : 15); }
+      if (last) { sound.play(last.san.includes('#') ? 'mate' : last.san.includes('+') ? 'check' : last.captured ? 'capture' : /^O-O/.test(last.san) ? 'castle' : 'move'); buzz(g.inCheck() ? [30, 40, 30] : 15); }
     }
     game.names = names; game.isHost = v.host; game.skew = v.now - Date.now();
     game.drawOffer = v.drawOffer; game.abandon = v.abandon;

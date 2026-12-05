@@ -18,6 +18,7 @@ import { Avatar, AvatarPicker, GENDERS, GenderChips, NO_AVATAR, avatarList, myGe
 import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
 import { Coin } from "../ui/Coin";
+import { uiSfx } from "../lib/sfx";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 /* The app layout (Android app, and iPhones / iPads in a browser), "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
@@ -272,11 +273,11 @@ function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
         {!gender && <p className="rx-wl-need">Choose your gender to continue</p>}
       </>}
       {step === 2 && <>
-        <span className="rx-wl-gift" aria-hidden="true">🎁</span>
+        <span className="rx-wl-gift" aria-hidden="true"><Coin size={72} /></span>
         <h2 id="rx-wl-t">{gift ? `+${fmtCoins(gift)} coins!` : "Your first gift"}</h2>
         <p>{gift ? "Come back tomorrow for the next gift. Now let's play a quick game of Ludo against the computer." : "A gift is waiting for you every day. Collect today's one now."}</p>
         {!gift && !daily.done
-          ? <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { const c = claimDaily(); setGift(c || 1); buzz(20); }}>COLLECT {fmtCoins(daily.coins)}</button>
+          ? <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { const c = claimDaily(); setGift(c || 1); buzz(20); uiSfx("gift"); }}>COLLECT {fmtCoins(daily.coins)}</button>
           : signedIn ? <button type="button" className="rx-btn rx-green rx-wide" onClick={() => onDone(true)}><Icon name="play" size={20} />PLAY LUDO</button>
             : <button type="button" className="rx-btn rx-saffron rx-wide" onClick={next}>NEXT</button>}
       </>}
@@ -496,6 +497,7 @@ function flyCoins(from: DOMRect | null) {
       { duration: 650, delay: i * 70, easing: "cubic-bezier(.5,0,.4,1)", fill: "forwards" });
     a.onfinish = () => c.remove();
   }
+  uiSfx("coins", { delay: .45 });   // as the first coins reach the wallet
   try { navigator.vibrate?.(12); } catch { /* none */ }
   return 650 + 5 * 70;
 }
@@ -546,7 +548,7 @@ function RewardsTab() {
       </ol>
       {daily.done
         ? <p className="rx-small">Collected today. Streak: {w.streak} day{w.streak === 1 ? "" : "s"}. Come back tomorrow!</p>
-        : <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => earn(claimDaily(), `day ${daily.index + 1} gift`)}>COLLECT DAY {daily.index + 1} · {daily.coins}</button>}
+        : <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { uiSfx("gift"); earn(claimDaily(), `day ${daily.index + 1} gift`); }}>COLLECT DAY {daily.index + 1} · {daily.coins}</button>}
       {daily.shield && !daily.done && <p className="rx-small">You missed a day, but your weekly streak shield keeps your streak.</p>}
     </section>
 
@@ -555,7 +557,7 @@ function RewardsTab() {
       <span className="rx-chest-ico"><Icon name="gift" size={34} /></span>
       <div><strong>{chest.ready ? `${chest.ready} free gift${chest.ready > 1 ? "s" : ""} ready` : "Next free gift"}</strong>
         <small>{chest.ready ? `${R.CHEST_COINS} coins in each. A new one every 4 hours.` : chest.nextAt ? `Opens in ${left(chest.nextAt - now)}` : ""}</small></div>
-      <button type="button" className="rx-btn rx-saffron" disabled={!chest.ready} onClick={() => earn(claimChest(), "free gift")}>OPEN</button>
+      <button type="button" className="rx-btn rx-saffron" disabled={!chest.ready} onClick={() => { uiSfx("gift"); earn(claimChest(), "free gift"); }}>OPEN</button>
     </section>
 
     <h2 className="rx-kicker">TODAY'S MISSIONS</h2>

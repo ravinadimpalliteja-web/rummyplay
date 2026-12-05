@@ -488,9 +488,25 @@ window.rcPractice = function (game, result, info) {
   }
 })();
 
+/* Recorded game sounds (rc-sfx.js: dice, pieces, cards, coins, clicks), on every page. */
+(function () {
+  if (window.rcSfx || document.querySelector('script[src="/rc-sfx.js"]')) return;
+  var s = document.createElement('script'); s.src = '/rc-sfx.js'; s.async = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
 /* Celebration moments for wins and milestones (rc-moments.js), on every page. */
 (function () {
   if (window.rcMoment || document.querySelector('script[src="/rc-moments.js"]')) return;
   var m = document.createElement('script'); m.src = '/rc-moments.js'; m.async = true;
   (document.head || document.documentElement).appendChild(m);
+})();
+/* A soft click when a button is pressed (Settings › Sound turns it off). Buttons marked data-nosfx stay quiet. */
+(function () {
+  if (window.rcTapSfx) return; window.rcTapSfx = true;
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    var b = e.target && e.target.closest ? e.target.closest('button,[role="button"],a.btn,.btn') : null;
+    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true' || b.closest('[data-nosfx]')) return;
+    try { if (window.rcSfx) window.rcSfx.ui('tap', { vol: 0.55 }); } catch (x) { /* none */ }
+  }, { passive: true, capture: true });
 })();

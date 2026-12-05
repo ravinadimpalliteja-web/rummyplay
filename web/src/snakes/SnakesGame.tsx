@@ -738,6 +738,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   /* Plays one roll on the board. Its length matches the server's pause (TIMING in engine.ts). */
   const play = async (l: LastRoll) => {
     await throwDie(l.seat, l.value);
+    if (l.value === 6 && l.outcome !== "three-sixes") sfx.six();
     setDieValue(l.value); setLastDie(d => ({ ...d, [l.seat]: l.value }));
     await wait(TIMING.settle);
     const seat = l.seat, here = () => disp.current[seat] ?? OFF;
@@ -875,6 +876,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
 
   /* ---------- actions ---------- */
   const myTurn = !!table && table.phase === "playing" && table.turn === table.you && !animating && !glBusy && !(online && view?.moving) && (!table.last || table.last.n === animatedN.current);
+  /* "Your turn": the three-note call when the turn comes back to you from another player (not after a six). */
+  const turnIsMine = !!table && table.phase === "playing" && table.turn === table.you;
+  const hadTurn = useRef(true);
+  useEffect(() => { if (turnIsMine && !hadTurn.current) sfx.turn(); hadTurn.current = turnIsMine; }, [turnIsMine]);
   const doRoll = () => {
     if (!myTurn) return;
     unlock();

@@ -414,6 +414,8 @@ const report=r=>{if(window.rcReport)window.rcReport('words',r);else pushEvent({g
 
 /* ---------- sound ---------- */
 const quiet=()=>raw.get('rc-sound')==='off';
+/* the recorded sounds the owner picked (rc-sfx.js); the made-up tones play while those load */
+const rec=(n,o)=>{if(quiet())return true;try{return !!(window.rcSfx&&window.rcSfx.play(n,o))}catch(e){return false}};
 let ac;const NOTES=[523.25,587.33,659.25,783.99,880,1046.5,1174.66];
 function ctx(){if(quiet())return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
 function tone(f,d=.25,v=.08,type='sine'){const a=ctx();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d)}
@@ -538,7 +540,7 @@ function drawTrail(){
   const b=$('bub');b.className='';b.innerHTML=sel.map(i=>`<b>${letters[i]}</b>`).join('');
 }
 function add(i){if(i<0)return;const k=sel.indexOf(i);
-  if(k===-1){sel.push(i);tone(NOTES[Math.min(sel.length-1,6)],.3,.08,'triangle');buzz(8)}
+  if(k===-1){sel.push(i);if(!rec('letter',{rate:1+Math.min(sel.length-1,6)*.06}))tone(NOTES[Math.min(sel.length-1,6)],.3,.08,'triangle');buzz(8)}
   else if(k===sel.length-2){sel.pop();tone(392,.12,.04)}
   drawTrail()}
 const plate=$('plate');
@@ -581,8 +583,8 @@ function flyTo(tiles,targets,after){
     setTimeout(()=>f.remove(),480+k*45)});
   $('bub').innerHTML='';setTimeout(after,420);
 }
-function landWord(t){cellsOf(t).forEach(([r,c],k)=>{const e=cellEl(r,c);setTimeout(()=>{e.classList.remove('hint');e.classList.add('on','glow');tone(NOTES[Math.min(k,6)]*2,.22,.05);setTimeout(()=>e.classList.remove('glow'),650)},k*60)});
-  setTimeout(()=>arp([523.25,659.25,783.99],70),60);buzz(20)}
+function landWord(t){const r1=rec('word');cellsOf(t).forEach(([r,c],k)=>{const e=cellEl(r,c);setTimeout(()=>{e.classList.remove('hint');e.classList.add('on','glow');if(!r1)tone(NOTES[Math.min(k,6)]*2,.22,.05);setTimeout(()=>e.classList.remove('glow'),650)},k*60)});
+  if(!r1)setTimeout(()=>arp([523.25,659.25,783.99],70),60);buzz(20)}
 function praise(txt){const d=document.createElement('div');d.className='praise';d.textContent=txt;$('trayWrap').appendChild(d);setTimeout(()=>d.remove(),1150)}
 function updProg(){const n=cur.l.words.length;$('prog').innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<found.size?'on':''}"></i>`).join('')+`<span>${found.size} of ${n} words</span>`}
 function updPot(){$('potN').textContent=P.jar;$('potFill').style.height=P.jar*(100/POT_SIZE)+'%'}

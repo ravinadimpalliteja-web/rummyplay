@@ -149,9 +149,19 @@
         [1047, 1319, 1568].forEach((f) => tone(c, f, t + 0.55, 0.9, 'sine', 0.08));
       }
     };
+    /* The recorded card sounds (rc-sfx.js) the owner picked; the made-up ones below play while those load. */
+    const REC = { play: 'card-play', draw: 'card-draw' };
+    let dealN = 0;
+    function rec(name, delay, vol) {
+      try { return !!(window.rcSfx && window.rcSfx.play(name, { delay: delay || 0, vol: vol })); } catch (e) { return false; }
+    }
     return {
+      /* one dealt card: the five card-slide recordings in turn */
+      deal(delay) { if (muted) return; if (!rec('deal' + (dealN++ % 5 + 1), delay, 0.8)) this.play('draw', delay); },
+      shuffle(delay) { if (!muted) rec('shuffle', delay, 0.9); },
       play(name, delay) {
         if (muted) return;
+        if (REC[name] && rec(REC[name], delay)) return;
         const c = ac();
         if (!c || !FX[name]) return;
         try { FX[name](c, c.currentTime + 0.01 + (delay || 0)); } catch (e) {}
@@ -519,7 +529,10 @@
     dealing = true;
     $('hand').classList.add('undealt');
     $('pile').classList.add('undealt');
-    const dealMs = total * step + 450;
+    /* the deck is shuffled first (sound), then the cards go out */
+    const SHUF = 700;
+    Sound.shuffle();
+    const dealMs = SHUF + total * step + 450;
     dealUntil = Date.now() + dealMs + 900;
     for (let k = 0; k < total; k++) {
       const pi = (dealer + 1 + k) % n;
@@ -528,8 +541,8 @@
         // your cards spin off the deck and land with a tiny tick; the others slide to their seats
         flyCard(backHTML(), $('deck'), pi === view.you ? $('hand') : seatEl(pi), feltCw, null, 0, pi === view.you ? 1 : 0.5, pi === view.you);
         if (pi === view.you) { try { navigator.vibrate && navigator.vibrate(6); } catch (e) { /* none */ } }
-        if (k % 3 === 0) Sound.play('draw');
-      }, k * step));
+        if (k % 2 === 0) Sound.deal();
+      }, SHUF + k * step));
     }
     dealTimers.push(setTimeout(() => {
       dealing = false;
@@ -690,6 +703,7 @@
           break;
         case 'reshuffle':
           cap = 'Pile shuffled back into the deck';
+          Sound.shuffle(AFTER / 1000);
           break;
         case 'round':
           cap = 'Round ' + ev.round;

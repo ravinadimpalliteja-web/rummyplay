@@ -1,5 +1,6 @@
 /* Gentle game sounds, made with the Web Audio API (no sound files). Browsers allow sound only after the player
    has tapped something, so `unlock()` runs on the first tap. On/off is remembered on this device. */
+import { sfx as recorded } from "../lib/sfx";
 const KEY = "rc-snakes-sound";
 let ctx: AudioContext | null = null, master: GainNode | null = null;
 let on = (() => { try { return window.localStorage.getItem(KEY) !== "off"; } catch { return true; } })();
@@ -130,7 +131,18 @@ function cry(voice: string, mood: "fear" | "joy", at: number) {
   }
 }
 
+/* Recorded sounds (public/rc-sfx.js, picked by the owner): dice, a game piece set down on each square, the fall
+   down a snake, the climb up a ladder, a sparkle for a six and the call when it's your turn. rec() returns false
+   while they load (or with sound off), and the generated sound plays instead. */
+let stepN = 0;
+const rec = (name: string, at = 0) => on && recorded(name, { delay: at });
 export const sfx = {
+  /** A six: a little rising sparkle. */
+  six() { if (!rec("six")) tone(988, 0, .14, "triangle", .08); },
+  /** It became your turn (after another player's). */
+  turn() { rec("turn"); },
+  /** A tap that isn't allowed right now. */
+  nope() { rec("nope"); },
   /** A snake's warning hiss. */
   hiss(at = 0, dur = .5, gain = .14) { noise(at, dur, 5200, .8, gain, 3800); noise(at + .02, dur * .9, 2600, 1.5, gain * .35, 2000); },
   /** Jaws snapping shut on nothing. */
@@ -144,14 +156,16 @@ export const sfx = {
   },
   /** Dice thrown across the board: a rattle, then knocks that get softer with each bounce. */
   dice(ms: number) {
+    if (rec("dice")) return;                                              // the recorded shake and throw
     const s = ms / 1000;
     for (let i = 0; i < 7; i++) noise(i * .045, .03, 3200 + Math.random() * 1500, 4, .18);
     [.2, .6, .86, .97].forEach((k, i) => knock(k * s, 1 - i * .22));
   },
   /** One soft tap per square. */
-  hop() { tone(520, 0, .06, "sine", .05); noise(0, .025, 1800, 2, .06); },
+  hop() { stepN = (stepN + 1) % 3; if (rec(`step${stepN + 1}`)) return; tone(520, 0, .06, "sine", .05); noise(0, .025, 1800, 2, .06); },
   /** Climbing: a rising note on every rung, then a bright arrival chime. */
   ladder(rungs: number, rungMs: number, startMs: number) {
+    if (rec("ladder", startMs / 1000)) return;                           // the recorded rising power-up
     const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1568, 1760, 2093];
     for (let i = 0; i < rungs; i++) tone(scale[Math.min(scale.length - 1, i)], (startMs + i * rungMs) / 1000, .16, "triangle", .1);
     const end = (startMs + rungs * rungMs) / 1000;
@@ -163,6 +177,7 @@ export const sfx = {
     sfx.hiss(0, m * .75, .16);                                            // the hiss as it strikes
     cry(voice, "fear", m * .55);                                          // the token's cry as the jaws close
     tone(260, m * .7, .16, "sine", .14, .01, 150);                       // gulp
+    if (rec("snake", m)) return;                                          // the recorded fall down the snake
     noise(m, s, 1400, 1.4, .12, 380);                                     // whoosh down the body
     tone(660, m, s, "sine", .05, .05, 330);                               // a soft slide whistle
     tone(988, m + s, .45, "sine", .09); tone(1319, m + s + .08, .55, "sine", .07);

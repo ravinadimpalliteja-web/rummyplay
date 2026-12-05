@@ -9,6 +9,7 @@ import {
   type Color, type LudoEvent, type LudoGame as Game, type Tok,
 } from "./engine";
 import { isAppView } from "../lib/native";
+import { sfx } from "../lib/sfx";
 import { DICE, Face, Piece, PieceDefs, TOKEN_SETS, isUnlocked, setPips, shopId, tokenPrice, unlockText, type DiceId, type TokenSet } from "./pieces";
 import { unlockLook, useWallet, useWalletReady } from "../economy/wallet";
 import { useRealWins } from "./realWins";
@@ -121,8 +122,15 @@ function tone(f: number, dur: number, type: OscillatorType = "triangle", vol = .
     o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
   } catch { /* no audio */ }
 }
-const sDice = () => { for (let i = 0; i < 6; i++) tone(180 + Math.random() * 260, .04, "square", .03, i * .075); };
-const sStep = () => tone(620, .05, "triangle", .045);
+/* Recorded sounds (lib/sfx.ts) with the older generated ones as a fall-back while they load: dice shaken and thrown,
+   a game piece set down on every square, a sparkle for a six, a three-note call when it becomes your turn, a piece
+   and chime as a token reaches home, and a soft "no" when a token can't move. */
+const sDice = () => { if (!audioOn()) return; if (sfx("dice")) return; for (let i = 0; i < 6; i++) tone(180 + Math.random() * 260, .04, "square", .03, i * .075); };
+let stepN = 0;
+const sStep = () => { if (!audioOn()) return; stepN = (stepN + 1) % 3; if (sfx(`step${stepN + 1}`)) return; tone(620, .05, "triangle", .045); };
+const sSix = () => { if (!audioOn()) return; if (sfx("six")) return; tone(988, .12, "triangle", .05); };
+const sTurn = () => { if (audioOn()) sfx("turn"); };
+const sNope = () => { if (audioOn()) sfx("nope"); };
 const sCut = () => tone(520, .35, "sawtooth", .055, 0, 90);
 /* Recorded animal calls for the capture duels (public/sounds/animals/): the elephant's trumpet and the tiger's roar are
    real recordings (also used by Snakes & Ladders); the horse's whinny and the peacock's call are made for Ambaro. They are
@@ -203,7 +211,7 @@ const sSafe = (star: boolean) => {
   ([[1, .11, 1.6], [2, .047, 1.1], [2.76, .033, .8], [5.4, .013, .4]] as const).forEach(([m, v, d]) => tone(f * m, d, "sine", v));
   hiss(.03, f * 3.4, .027);
 };
-const sHome = () => arrival(audioOn());            // war-trumpet arrival call (lib/fanfare.ts)
+const sHome = () => { if (!audioOn()) return; if (!sfx("home")) arrival(true); };   // a piece set down and a chime (the war-trumpet call while loading)
 const sWin = () => victory(audioOn());             // joyful winner tune, kept soft
 /** A small temple bell, as on the safe squares. */
 const bell = (f: number, when = 0, vol = 1) => ([[1, .11, 1.6], [2, .047, 1.1], [2.76, .033, .8], [5.4, .013, .4]] as const).forEach(([m, v, d]) => tone(f * m, d, "sine", v * vol, when));
@@ -589,7 +597,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       setRollingSeat(l.seat);
       await throwDie(l.seat, l.value);
       setLastDie(d => ({ ...d, [l.seat]: l.value })); setRollingSeat(null);
-      if (l.value === 6) tone(988, .12, "triangle", .05);
+      if (l.value === 6) sSix();
       setMsg(describe(l, t));
       if (l.outcome !== "choose") await wait(ANIM.pass - 60);
       return;
@@ -662,9 +670,14 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const ready = holdsTurn && !animating && !(online && view?.moving);
   const canRoll = ready && t!.stage === "roll";
   const forced = t?.last?.kind === "roll" ? t.last.forced : null;
+  /* "Your turn": a three-note call when the turn comes back to you from another player (not in Pass & Play, where
+     every turn is someone's on this phone, and not again after rolling a six). */
+  const mineNow = holdsTurn && t?.mode !== "pass";
+  const hadTurn = useRef(true);
+  useEffect(() => { if (mineNow && !hadTurn.current && t?.stage === "roll") sTurn(); hadTurn.current = mineNow; }, [mineNow]);   // eslint-disable-line react-hooks/exhaustive-deps
   const canMove = (seat: number, i: number) => ready && t!.stage === "move" && seat === t!.turn && forced == null && t!.moves.includes(i);
   const doRoll = () => { if (!canRoll) return; if (online) send({ t: "roll" }); else setLocal(g => (g ? roll(g, turnOf(g), rollDie()) : g)); };
-  const doMove = (seat: number, i: number) => { if (!canMove(seat, i)) return; if (online) send({ t: "move", token: i }); else setLocal(g => (g ? move(g, turnOf(g), i) : g)); };
+  const doMove = (seat: number, i: number) => { if (!canMove(seat, i)) { if (t && ready && t.stage === "move" && seat === t.turn && forced == null) sNope(); return; } if (online) send({ t: "move", token: i }); else setLocal(g => (g ? move(g, turnOf(g), i) : g)); };
   useEffect(() => {
     if (sub !== "table") return;
     const k = (e: KeyboardEvent) => {

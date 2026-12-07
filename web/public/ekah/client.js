@@ -43,7 +43,9 @@
     });
   })();
   /* Card styles: the same cards in six finishes (style.css, :root[data-cards]). */
-  const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani']];
+  const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani'], ['mayura', 'Mayura']];
+  /* Coin looks that stay open while we test them (they still show in the shop with their price) */
+  const OPEN_FOR_TESTING = ['mayura'];
   function applyCards(name) {
     const k = CARD_STYLES.some((x) => x[0] === name) ? name : 'classic';
     if (k === 'classic') delete document.documentElement.dataset.cards; else document.documentElement.dataset.cards = k;
@@ -61,7 +63,7 @@
     tag = tag || 'div'; attrs = attrs || '';
     if (!c) return '';
     const name = E.cardName(c);
-    let cls = 'card', inner = '';
+    let cls = 'card t-' + c.type, inner = '';
     if (c.type === 'num') {
       cls += ' s-' + c.suit;
       inner = '<span class="disc"></span><span class="corner">' + c.value + '</span><span class="big">' + c.value + '</span><span class="pill">' + c.suit + '</span>';
@@ -1520,7 +1522,7 @@
     const box = $('cardThemes'); if (!box) return;
     const sample = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'rin', suit: 'JAL' }, { type: 'mahakal', suit: null }];
     // In the app some card styles are bought with coins (/rc-rewards.js rcLooks; prices in src/economy/rules.ts SHOP "ekah-…")
-    const L = window.rcLooks, locked = (k) => !!(L && L.item('ekah-' + k) && !L.owned('ekah-' + k));
+    const L = window.rcLooks, locked = (k) => OPEN_FOR_TESTING.indexOf(k) < 0 && !!(L && L.item('ekah-' + k) && !L.owned('ekah-' + k));
     const using = store.get('ekahCards');
     if (L && using && locked(using)) L.keep('ekah-' + using);       // a style already in use before it cost coins stays
     box.innerHTML = CARD_STYLES.map(([k, n]) => '<button type="button" data-cards="' + k + '" aria-pressed="false"' + (locked(k) ? ' class="locked"' : '') + '><span class="cs-prev" data-cards-prev="' + k + '">' + sample.map((c) => cardHTML(c)).join('') + backHTML() + '</span>' + n

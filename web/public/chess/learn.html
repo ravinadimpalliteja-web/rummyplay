@@ -37,6 +37,17 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .pill{font-size:12px;font-weight:800;color:var(--gold-text);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 11px;box-shadow:var(--shadow);white-space:nowrap}
 
 /* ---------- class list ---------- */
+.daily{background:var(--emerald);color:#fff;border-radius:18px;padding:14px;display:grid;gap:10px;box-shadow:var(--shadow)}
+.daily-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.daily-head b{display:block;font-size:17px}.daily-head small{display:block;color:#cfe6dc;font-size:12.5px}
+.daily-streak{font-weight:800;font-size:12px;color:#3b2406;background:var(--gold);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11.5px;font-weight:700}
+.cal i{font-style:normal;color:#cfe6dc;font-size:10.5px;letter-spacing:.04em}
+.cal button{border:0;border-radius:8px;padding:6px 0;background:rgba(0,0,0,.22);color:#fff;font:inherit;cursor:pointer}
+.cal button:disabled{opacity:.35;cursor:default}
+.cal button.done{background:#2c8a63}.cal button.done::after{content:" ✓"}
+.cal button.today{background:var(--gold);color:#3b2406}.cal button.today.done{background:#2c8a63;color:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
+.daily .gold{width:100%;background:var(--gold);color:#3b2406;border-color:var(--gold)}
 .home{flex:1;min-height:0;overflow-y:auto;padding:6px 0 28px}
 .home-inner{max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .eyebrow{font-size:10px;font-weight:800;letter-spacing:.25em;color:var(--gold-text);text-transform:uppercase;margin:0}
@@ -173,6 +184,7 @@ html body .brand .rc-el + span strong{display:none}
         <h1>Learn chess, one class at a time.</h1>
         <p class="lead">Short interactive classes on a real board: learn an idea, try it yourself, then solve puzzles. The first three classes are free.</p>
       </div>
+      <section class="daily" id="daily" hidden aria-labelledby="dailyTitle"></section>
       <div class="progress"><div class="progress-row">Your progress <span id="progText">0 of 52 classes</span></div><div class="bar"><i id="progBar" style="width:0"></i></div></div>
       <div id="levels"></div>
       <p class="note">Progress is saved on this device.</p>
@@ -202,6 +214,7 @@ html body .brand .rc-el + span strong{display:none}
 <script src="learn-core.js"></script>
 <script src="lessons.js"></script>
 <script src="puzzles.js"></script>
+<script src="daily-puzzles.js"></script>
 <script>
 (function () {
   'use strict';
@@ -243,7 +256,58 @@ html body .brand .rc-el + span strong{display:none}
   const ALL = LEVELS.flatMap((lv) => lv.classes.map((c) => Object.assign(c, { level: lv.n })));
   const isOpen = (c) => !c.soon && (c.free || unlocked);
   const starsHTML = (n) => '★★★'.split('').map((s, i) => `<span class="${i < n ? '' : 'off'}">${s}</span>`).join('');
+  /* ---------- daily puzzle: one a day for everyone, easy Monday to hard Sunday (daily-puzzles.js, made by
+     tools/puzzles/daily.py from the Lichess puzzle database, CC0). Solved days are kept on this device. ---------- */
+  const DAILY = self.RoyalChessDaily, DAILY_KEY = 'rc-chess-daily';
+  const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const DAY_LEVEL = ['easy', 'easy', 'medium', 'medium', 'medium', 'hard', 'hardest'];
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const keyOf = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  const todayKey = () => keyOf(new Date());
+  const utcOf = (k) => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
+  const addDays = (k, n) => { const d = new Date(utcOf(k) + n * 864e5); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); };
+  const weekdayOf = (k) => (new Date(utcOf(k)).getUTCDay() + 6) % 7;          // 0 = Monday
+  const dayLabel = (k) => new Date(utcOf(k)).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const dailyRec = () => store.get(DAILY_KEY) || {};
+  function dailyFor(k) {
+    if (!DAILY || k < DAILY.start || k > todayKey()) return null;
+    const band = weekdayOf(k), list = DAILY.bands[band]; if (!list || !list.length) return null;
+    const week = Math.floor((utcOf(k) - utcOf(DAILY.start)) / (7 * 864e5));
+    const p = list[week % list.length];
+    return Object.assign({}, p, { tier: band < 2 ? 'warm' : band < 5 ? 'standard' : 'hard', dayName: DAY_NAMES[band] + ' · ' + DAY_LEVEL[band] });
+  }
+  function dailyStreak() {
+    const rec = dailyRec(); let k = todayKey(), n = 0;
+    if (!rec[k]) k = addDays(k, -1);
+    while (rec[k]) { n++; k = addDays(k, -1); }
+    return n;
+  }
+  function dailySolved(k, first) {
+    const rec = dailyRec(); if (rec[k]) return;
+    rec[k] = { first: !!first, at: Date.now() }; store.set(DAILY_KEY, rec);
+    if (k === todayKey() && window.rcReport) window.rcReport('chess', 'daily', { puzzle: true });   // coins for today's puzzle only
+  }
+  function openDaily(k) {
+    const p = dailyFor(k); if (!p) return;
+    cls = { id: 'daily', title: 'Daily puzzle', daily: k, steps: [{ kind: 'puzzle', p, text: '' }], solved: 0 };
+    idx = 0; mistakes = 0;
+    $('home').hidden = true; $('lesson').hidden = false;
+    $('lsKicker').textContent = 'Daily puzzle · ' + dayLabel(k); $('lsTitle').textContent = DAY_NAMES[weekdayOf(k)] + ': ' + DAY_LEVEL[weekdayOf(k)];
+    startStep();
+  }
+  function renderDaily() {
+    const box = $('daily'); if (!DAILY) { box.hidden = true; return; }
+    const t = todayKey(), rec = dailyRec(), streak = dailyStreak(), wd = weekdayOf(t), monday = addDays(t, -wd - 7);
+    const days = Array.from({ length: 14 }, (_, i) => addDays(monday, i));
+    box.hidden = false;
+    box.innerHTML = `<div class="daily-head"><div><b id="dailyTitle">Daily puzzle · ${dayLabel(t)}</b><small>${DAY_NAMES[wd]}: ${DAY_LEVEL[wd]}. Easy on Monday, hardest on Sunday.</small></div><span class="daily-streak">🔥 ${streak} day${streak === 1 ? '' : 's'}</span></div>
+      <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<i>${d}</i>`).join('')}${days.map((k) => `<button type="button" data-day="${k}" class="${rec[k] ? 'done' : ''}${k === t ? ' today' : ''}"${dailyFor(k) ? '' : ' disabled'} aria-label="${dayLabel(k)}${rec[k] ? ', solved' : ''}">${+k.slice(8)}</button>`).join('')}</div>
+      <button class="gold" type="button" data-day="${t}">${rec[t] ? 'Play today\'s puzzle again' : 'Solve today\'s puzzle'}</button>`;
+  }
+  $('daily').addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (b && !b.disabled) openDaily(b.dataset.day); });
+
   function renderHome() {
+    renderDaily();
     const done = ALL.filter((c) => progress[c.id]).length, stars = Object.values(progress).reduce((a, b) => a + b, 0);
     $('progText').textContent = `${done} of ${ALL.length} classes`;
     $('progBar').style.width = (100 * done / ALL.length) + '%';
@@ -390,7 +454,7 @@ html body .brand .rc-el + span strong{display:none}
   const uciMove = (u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
   function puzzleText(withSource) {
     const p = st.s.p, me = st.me === 'w' ? 'White' : 'Black';
-    st.s.text = `<span class="meta"><span class="tier ${p.tier}">${TIER[p.tier]}</span><span class="rating">Puzzle rating ${p.rating}</span></span><b>${me} to play.</b> Find the best move${p.moves.length > 3 ? 's' : ''}.`;
+    st.s.text = `<span class="meta"><span class="tier ${p.tier}">${p.dayName || TIER[p.tier]}</span><span class="rating">Puzzle rating ${p.rating}</span></span><b>${me} to play.</b> Find the best move${p.moves.length > 3 ? 's' : ''}.`;
     return st.s.text + (withSource ? `<br><span class="src">From a real game · <a href="${p.url}" target="_blank" rel="noopener">see the game ↗</a></span>` : '');
   }
   function startPuzzle(s, lastLabel) {
@@ -426,6 +490,7 @@ html body .brand .rc-el + span strong{display:none}
       cls.solved++;
       const got = new Set(practice[cls.id] || []); got.add(p.id); practice[cls.id] = [...got]; store.set(PRACTICE_KEY, practice);
     }
+    if (cls.daily) dailySolved(cls.daily, st.firstTry);
     st.done = true; st.sel = null;
     coach(puzzleText(true), st.firstTry ? 'Solved on the first try! ✓' : 'Solved. Try for a first-try solve next time.', 'good');
     setButtons({ alt: false, next: true, nextLabel: st.nextLabel });
@@ -542,6 +607,13 @@ html body .brand .rc-el + span strong{display:none}
     finish();
   });
   function finish() {
+    if (cls.daily) {
+      const d = cls.daily, rec = dailyRec()[d];
+      return showSheet(`<p class="eyebrow">Daily puzzle · ${dayLabel(d)}</p><h2>${rec ? (rec.first ? 'Solved on the first try!' : 'Solved') : 'Puzzle finished'}</h2>
+        <div class="big-stars">🔥 ${dailyStreak()}</div><p>${dailyStreak() === 1 ? 'Day one of your streak.' : 'Days in a row.'} A new puzzle every day: easy on Monday, hardest on Sunday.</p>
+        <p class="src">From a real game, from the free Lichess puzzle database.</p>
+        <div class="row"><button class="gold" type="button" data-go="home">Done</button></div>`);
+    }
     if (cls.practice) {
       const total = cls.steps.length, all = (practice[cls.id] || []).length;
       return showSheet(`<p class="eyebrow">Practice complete</p><h2>${cls.title}</h2><div class="big-stars">🧩 ${cls.solved}/${total}</div>
@@ -564,6 +636,7 @@ html body .brand .rc-el + span strong{display:none}
   renderHome();
   const want = new URLSearchParams(location.search).get('class');
   if (want) { const c = ALL.find((x) => x.id === want || String(x.n) === want); if (c && isOpen(c)) openClass(c); }
+  if (new URLSearchParams(location.search).has('daily')) openDaily(todayKey());
   const wantP = new URLSearchParams(location.search).get('practice');
   if (wantP) { const c = ALL.find((x) => x.id === wantP); if (c && isOpen(c)) openPractice(c); }
 })();

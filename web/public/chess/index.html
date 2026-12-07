@@ -275,7 +275,7 @@ body:has(#game[hidden]) .end-card { display: none; }
 .theme-card small{color:#e1c77d;font-size:10px}
 .theme-preview{display:block;aspect-ratio:1.5;border-radius:7px;border:1px solid #d5d8d2;background-size:25% 25%;background-image:linear-gradient(45deg,#327b5a 25%,transparent 25%,transparent 75%,#327b5a 75%),linear-gradient(45deg,#327b5a 25%,#e1eee2 25%,#e1eee2 75%,#327b5a 75%);background-position:0 0,12.5% 12.5%}
 .tournament-preview{background-image:linear-gradient(45deg,#769656 25%,transparent 25%,transparent 75%,#769656 75%),linear-gradient(45deg,#769656 25%,#eeeed2 25%,#eeeed2 75%,#769656 75%)}
-.theme-dialog[data-show="board"] .pieces-head,.theme-dialog[data-show="board"] #pieceCards,.theme-dialog[data-show="pieces"] .board-head,.theme-dialog[data-show="pieces"] #boardCards,.theme-dialog[data-show="board"] .theme-dialog-copy,.theme-dialog[data-show="pieces"] .theme-dialog-copy{display:none}
+.theme-dialog[data-show="board"] .board-head,.theme-dialog[data-show="pieces"] .pieces-head,.theme-dialog[data-show="board"] .pieces-head,.theme-dialog[data-show="board"] #pieceCards,.theme-dialog[data-show="pieces"] .board-head,.theme-dialog[data-show="pieces"] #boardCards,.theme-dialog[data-show="board"] .theme-dialog-copy,.theme-dialog[data-show="pieces"] .theme-dialog-copy{display:none}
 .look-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .look-btn{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border-radius:12px;border:1.5px solid rgba(233,196,106,.45);background:rgba(0,0,0,.18);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .look-btn b{display:block;font-size:14px}.look-btn small{display:block;font-size:12px;opacity:.75}
@@ -337,6 +337,7 @@ html body .theme-card{background:#FFFFFF;border:1.5px solid transparent;color:#1
 html body .theme-card[aria-pressed=true]{border:2px solid var(--iv-emerald);box-shadow:var(--iv-shadow)}
 html body .theme-card small{color:#7A5A1C}
 html body .learn-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#0F4D3A,#16664c);color:#FBF7EE;text-decoration:none;box-shadow:0 8px 20px rgba(15,77,58,.25)}
+html body .daily-card{margin-top:8px;background:linear-gradient(135deg,#6b4a10,#8a6418)}
 html body .learn-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.12);border:1px solid rgba(233,200,119,.6);color:#F0D99D;font-size:24px}
 html body .learn-txt{flex:1;min-width:0;display:grid;gap:2px}
 html body .learn-txt b{font:700 16px/1.15 var(--font-display);letter-spacing:.04em;color:#F7E7BC}
@@ -386,6 +387,7 @@ html body .club-back{flex:none}
       <button class="mode mode-wide" type="button" data-mode="multiplayer" aria-pressed="false"><span class="ico">♟</span><b>Play with Friends</b><span>Create a room or join a friend's with a code.</span></button>
     </div>
     <a class="learn-card" href="learn.html" id="learnLink"><span class="learn-ico" aria-hidden="true"><svg viewBox="0 0 45 45" width="26" height="26"><g fill="#FFF8EA" stroke="#3a2a14" stroke-width="1.8" stroke-linejoin="round"><path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/><path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/></g></svg></span><span class="learn-txt"><b>Learn Chess</b><span>52 interactive classes, from first moves to tournaments. First 3 free.</span></span><span class="learn-go" aria-hidden="true">→</span></a>
+    <a class="learn-card daily-card" href="learn.html?daily=1" id="dailyLink"><span class="learn-ico" aria-hidden="true">♞</span><span class="learn-txt"><b>Daily puzzle</b><span id="dailySub">A new puzzle every day: easy Monday, hard Sunday.</span></span><span class="learn-go" aria-hidden="true">→</span></a>
     <section class="multiplayer-panel" id="multiplayerPanel" hidden aria-labelledby="multiplayerTitle">
       <div class="multiplayer-heading"><b id="multiplayerTitle">Play with friends</b><span id="mpWho"></span></div>
       <button class="gold mp-wide" id="mpCreate" type="button">Create a room</button>
@@ -534,6 +536,11 @@ html body .club-back{flex:none}
     if (event.key === 'Escape' && !themeDialog.hidden) closeThemeDialog();
   });
   applyTheme(initialTheme);
+  (function dailyLine() {                                  // the Daily puzzle card says whether today's is done
+    const rec = store.get('rc-chess-daily') || {}, d = new Date(), p = (n) => String(n).padStart(2, '0');
+    const k = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    if (rec[k]) $('dailySub').textContent = "Today's puzzle solved. Come back tomorrow for a new one.";
+  })();
   document.querySelectorAll('.theme-card[data-theme]').forEach((button) => {
     button.addEventListener('click', () => {
       applyTheme(button.dataset.theme);

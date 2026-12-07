@@ -562,3 +562,16 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-wl-lbl b{color:#FFB15C;letter-spacing:.04em;text-transform:none}
 .rx-wl-need{margin:6px 0 0 !important;font-size:12px !important;color:#FFB15C}
 .rx-btn:disabled{opacity:.45;filter:grayscale(.5);cursor:not-allowed}
+/* first launch on one screen */
+.rx-wl-one{padding-top:18px}
+.rx-wl-one .rx-wl-logo{width:30%}
+.rx-wl-one h2{margin-bottom:4px}
+.rx-wl-strip{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,62px);grid-auto-columns:62px;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:6px 4px 10px;margin:4px -4px 12px;scrollbar-width:none}
+.rx-wl-strip::-webkit-scrollbar{display:none}
+.rx-wl-strip button{width:62px;height:62px;padding:3px;border:0;border-radius:50%;background:none;cursor:pointer;scroll-snap-align:start}
+.rx-wl-strip button.on{box-shadow:0 0 0 3px #0b241b,0 0 0 6px #ffd27a}
+.rx-wl-go{display:flex;align-items:center;justify-content:center;gap:6px}
+.rx-wl-one .ax-link{margin-top:8px}
+.ax-pw{position:relative;display:block}
+.ax-pw input{width:100%;box-sizing:border-box;padding-right:66px}
+.ax-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:38px;padding:0 10px;border:0;background:none;color:#FFE29A;font:700 14px 'Baloo 2',sans-serif;cursor:pointer}

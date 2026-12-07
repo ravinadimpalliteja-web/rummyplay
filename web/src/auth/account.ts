@@ -133,6 +133,27 @@ export async function claimUsername(name: string): Promise<string> {
   return "";
 }
 
+/** Make a username account and sign in to it (a guest's session is swapped for it). Returns an error message, or "". */
+export async function createAccount(name: string, password: string): Promise<string> {
+  const c = supabase, u = name.trim();
+  if (!c) return "Accounts are not available right now.";
+  if (!USERNAME_RE.test(u)) return `Usernames are ${USERNAME_HINT}.`;
+  if (rudeName(u)) return RUDE_NAME;
+  if (password.length < 6) return "Use a password with at least 6 characters.";
+  if (await usernameAvailable(u) === false) return "That username is taken. Try another one.";
+  try {
+    if (state.guest) await c.auth.signOut();
+    const { data, error } = await c.auth.signUp({ email: usernameEmail(u), password, options: { data: { username: u } } });
+    if (error) {
+      if (/already registered|already exists/i.test(error.message)) return "That username is taken. Try another one.";
+      if (/rate limit|too many/i.test(error.message)) return "Too many tries. Please wait a minute and try again.";
+      return "Could not create the account. Please try again.";
+    }
+    if (!data.session) return "Account created, but sign-in is waiting for email confirmation.";
+    return await claimUsername(u);
+  } catch { return "Could not create the account. Please try again."; }
+}
+
 export type AuthReason = "signin" | "signup" | "rooms" | "username";
 /** Open the sign-in dialog (the header listens for this). */
 export function openAuth(reason: AuthReason = "signin") {

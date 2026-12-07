@@ -673,8 +673,10 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   /* "Your turn": a three-note call when the turn comes back to you from another player (not in Pass & Play, where
      every turn is someone's on this phone, and not again after rolling a six). */
   const mineNow = holdsTurn && t?.mode !== "pass";
-  const hadTurn = useRef(true);
-  useEffect(() => { if (mineNow && !hadTurn.current && t?.stage === "roll") sTurn(); hadTurn.current = mineNow; }, [mineNow]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const hadTurn = useRef(true), owedTurn = useRef(false);
+  useEffect(() => { owedTurn.current = mineNow && (owedTurn.current || !hadTurn.current); hadTurn.current = mineNow; }, [mineNow]);
+  /* …but only once the other player's move has finished on screen */
+  useEffect(() => { if (owedTurn.current && ready && t?.stage === "roll") { owedTurn.current = false; sTurn(); } });
   const canMove = (seat: number, i: number) => ready && t!.stage === "move" && seat === t!.turn && forced == null && t!.moves.includes(i);
   const doRoll = () => { if (!canRoll) return; if (online) send({ t: "roll" }); else setLocal(g => (g ? roll(g, turnOf(g), rollDie()) : g)); };
   const doMove = (seat: number, i: number) => { if (!canMove(seat, i)) { if (t && ready && t.stage === "move" && seat === t.turn && forced == null) sNope(); return; } if (online) send({ t: "move", token: i }); else setLocal(g => (g ? move(g, turnOf(g), i) : g)); };

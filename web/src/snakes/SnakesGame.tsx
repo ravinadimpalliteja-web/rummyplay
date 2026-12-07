@@ -879,8 +879,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const myTurn = !!table && table.phase === "playing" && table.turn === table.you && !animating && !glBusy && !(online && view?.moving) && (!table.last || table.last.n === animatedN.current);
   /* "Your turn": the three-note call when the turn comes back to you from another player (not after a six). */
   const turnIsMine = !!table && table.phase === "playing" && table.turn === table.you;
-  const hadTurn = useRef(true);
-  useEffect(() => { if (turnIsMine && !hadTurn.current) sfx.turn(); hadTurn.current = turnIsMine; }, [turnIsMine]);
+  const hadTurn = useRef(true), owedTurn = useRef(false);
+  useEffect(() => { owedTurn.current = turnIsMine && (owedTurn.current || !hadTurn.current); hadTurn.current = turnIsMine; }, [turnIsMine]);
+  /* …but only once the other player's roll and move have finished on screen */
+  useEffect(() => { if (owedTurn.current && myTurn) { owedTurn.current = false; sfx.turn(); } });
   const doRoll = () => {
     if (!myTurn) return;
     unlock();

@@ -10,8 +10,8 @@
 (function () {
   if (window.rcSfx) return;
   try { if (window.parent !== window && window.parent.rcSfx) { window.rcSfx = window.parent.rcSfx; return; } } catch (e) { /* other site */ }
-  var NAMES = ['dice', 'step1', 'step2', 'step3', 'six', 'turn', 'home', 'snake', 'ladder',
-    'deal1', 'deal2', 'deal3', 'deal4', 'deal5', 'card-play', 'card-draw', 'shuffle',
+  var NAMES = ['dice', 'step1', 'step2', 'step3', 'six', 'turn', 'home', 'snake',
+    'slide', 'deal1', 'deal2', 'deal3', 'deal4', 'deal5', 'card-play', 'card-draw', 'shuffle',
     'chess-move', 'chess-capture', 'chess-check', 'chess-castle', 'chess-mate', 'chess-start',
     'letter', 'word', 'coins', 'gift', 'tap', 'chat', 'tick', 'nope'];
   var ctx = null, bufs = {}, asked = false;

@@ -7,6 +7,7 @@
    render per frame, nothing that needs layout or repaint), and the glide eases out exponentially, so it does not
    stutter on ordinary Android phones. With "Less motion" (Settings) or the phone's "reduce motion", cards jump
    straight to their place. */
+import { uiSfx } from "../lib/sfx";
 import { useEffect, useLayoutEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { motionReduced } from "../lib/motion";
 
@@ -34,8 +35,12 @@ export default function Glider<T extends string>({ items, selected, onSelect, on
     return best;
   };
 
+  /* a soft whoosh each time a new game reaches the middle, in step with the finger (Settings › Sound) */
+  const centreAt = useRef(start);
   const layout = () => {
     const s = st.current, w = s.w;
+    const c = mod(Math.round(s.pos));
+    if (c !== centreAt.current) { centreAt.current = c; uiSfx("slide", { vol: 0.5 }); }
     cards.current.forEach((el, j) => {
       if (!el) return;
       const d = mod(j - s.pos + n / 2) - n / 2;                  // -n/2 … n/2: the short way round

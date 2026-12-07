@@ -1457,7 +1457,7 @@
   /* Number wheels (like an alarm clock): spin a column up or down, the number in the gold window is picked.
      They drive the hidden selects, so the rest of the page reads the choice the same way as before. */
   function wheel(box, items, current, onPick) {
-    const H = 44;
+    const W = 56;                                                    // width of one item in the sideways strip (style.css .wheel-it)
     box.innerHTML = items.map((it) => '<div class="wheel-it" role="option" data-v="' + it.v + '" aria-label="' + esc(it.label) + '">' + it.html + '</div>').join('');
     const its = Array.from(box.children);
     let at = Math.max(0, items.findIndex((it) => String(it.v) === String(current))), timer = 0;
@@ -1466,14 +1466,14 @@
       its.forEach((x, j) => { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', String(j === i)); });
       if (i !== at || quiet === 'first') { if (i !== at && !quiet) try { window.rcSfx && window.rcSfx.ui('tick', { vol: 0.45 }); } catch (e) { /* no sound */ } at = i; onPick(String(items[i].v)); }
     };
-    const go = (i, smooth) => box.scrollTo({ top: Math.max(0, Math.min(items.length - 1, i)) * H, behavior: smooth ? 'smooth' : 'auto' });
+    const go = (i, smooth) => box.scrollTo({ left: Math.max(0, Math.min(items.length - 1, i)) * W, behavior: smooth ? 'smooth' : 'auto' });
     requestAnimationFrame(() => { go(at); });
     mark(at, 'first');
-    box.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(() => mark(Math.round(box.scrollTop / H)), 70); }, { passive: true });
+    box.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(() => mark(Math.round(box.scrollLeft / W)), 70); }, { passive: true });
     its.forEach((x, j) => x.addEventListener('click', () => go(j, true)));
     box.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-      e.preventDefault(); go(at + (e.key === 'ArrowDown' ? 1 : -1), true);
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+      e.preventDefault(); go(at + d, true);
     });
     return { reveal: () => go(at) };
   }

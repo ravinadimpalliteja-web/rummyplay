@@ -155,6 +155,23 @@ body[data-board-theme="sandstone"] { --light-sq:#f5ead5; --dark-sq:#cbb58f; --bo
 body[data-board-theme="ocean"] { --light-sq:#e1eaf2; --dark-sq:#547493; --board-edge:#7793ad; --sq-light-image:linear-gradient(145deg,#f4f8fc,#d9e5f0 65%,#c5d6e5); --sq-dark-image:linear-gradient(145deg,#7797b7,#547493 65%,#3d5d7d); }
 body[data-board-theme="tournament"] { --light-sq:#eeeed2; --dark-sq:#769656; --board-edge:#5d7a45; --sq-light-image:#eeeed2; --sq-dark-image:#769656; }
 body[data-board-theme="tournament"] .sq { box-shadow: none; }
+/* Marble (coins in the app): painted ivory and black marble squares (marble/*.webp, made with ChatGPT for Ambaro),
+   each square showing a different part of the stone, on a navy page with gold-edged cards. */
+body[data-board-theme="marble"] { --light-sq:#efe6d6; --dark-sq:#1c1c22; --board-edge:#c9a24a; --sq-light-image:#efe6d6 url(marble/light.webp) 0 0/400% 400%; --sq-dark-image:#1c1c22 url(marble/dark.webp) 0 0/400% 400%;
+  --room:#0b1240; --room-2:#121a55; --panel:#0e1650; --line:#5a5320; --muted:#aab0d6;
+  --rx-light:#2a3a90; --rx-mid:#1d2a78; --rx-dark:#070b2a; --as-line:rgba(201,162,74,.75); --as-glass:rgba(10,16,70,.55);   /* the app skin (/app-skin.css) paints with these */
+  background: radial-gradient(ellipse at 50% 0%, #1d2a78 0%, #0b1240 60%, #070b2a 100%) fixed, #0b1240; }
+body[data-board-theme="marble"] .sq { box-shadow: none; }
+body[data-board-theme="marble"] .sq:nth-child(3n+1) { background-position: 33% 66%; }
+body[data-board-theme="marble"] .sq:nth-child(5n+2) { background-position: 100% 33%; }
+body[data-board-theme="marble"] .sq:nth-child(7n+3) { background-position: 66% 100%; }
+body[data-board-theme="marble"] .sq:nth-child(4n+3) { background-position: 0 100%; }
+body[data-board-theme="marble"] .bar { background: #0e165099; border-color: #c9a24a88; }
+body[data-board-theme="marble"] .bar.turn { border-color: #e6c36a; }
+body[data-board-theme="marble"] #panel .moves { background: #0e165088; border-color: #c9a24a66; }
+body[data-board-theme="marble"] .board-wrap { background: linear-gradient(145deg,#f6dc8e,#b8862e 40%,#6b4a12 75%,#e6c36a); }
+/* painted piece sets: a soft dark edge keeps ivory pieces clear on the light squares */
+.pc.img, svg.img { filter: drop-shadow(0 0 .7px rgba(0,0,0,.7)) drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 body[data-board-theme="emerald"] { --light-sq:#e1eee2; --dark-sq:#327b5a; --board-edge:#57916f; --sq-light-image:linear-gradient(145deg,#f4faf0,#d6e8d6 65%,#c0d9c4); --sq-dark-image:linear-gradient(145deg,#579b76,#327b5a 65%,#205b40); }
 .board-wrap { background:linear-gradient(145deg,#f3dfaa,#96733a 42%,#4e3b22); padding:6px; box-shadow:0 18px 38px #0009, inset 0 1px 0 #fff8, inset 0 -2px 0 #3c2a18; }
 .board { box-shadow:0 2px 8px #0007; }
@@ -274,6 +291,8 @@ body:has(#game[hidden]) .end-card { display: none; }
 .theme-card b{font-size:12px;line-height:1.2}
 .theme-card small{color:#e1c77d;font-size:10px}
 .theme-preview{display:block;aspect-ratio:1.5;border-radius:7px;border:1px solid #d5d8d2;background-size:25% 25%;background-image:linear-gradient(45deg,#327b5a 25%,transparent 25%,transparent 75%,#327b5a 75%),linear-gradient(45deg,#327b5a 25%,#e1eee2 25%,#e1eee2 75%,#327b5a 75%);background-position:0 0,12.5% 12.5%}
+.marble-preview{background:repeating-conic-gradient(#1c1c22 0 25%,transparent 0 50%) 0 0/16.67% 25%,url(marble/light.webp) center/cover}
+.theme-card .cs-lock{display:block;font-size:11px;font-weight:800;color:#E9C46A}
 .tournament-preview{background-image:linear-gradient(45deg,#769656 25%,transparent 25%,transparent 75%,#769656 75%),linear-gradient(45deg,#769656 25%,#eeeed2 25%,#eeeed2 75%,#769656 75%)}
 .theme-dialog[data-show="board"] .board-head,.theme-dialog[data-show="pieces"] .pieces-head,.theme-dialog[data-show="board"] .pieces-head,.theme-dialog[data-show="board"] #pieceCards,.theme-dialog[data-show="pieces"] .board-head,.theme-dialog[data-show="pieces"] #boardCards,.theme-dialog[data-show="board"] .theme-dialog-copy,.theme-dialog[data-show="pieces"] .theme-dialog-copy{display:none}
 .look-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -465,6 +484,7 @@ html body .club-back{flex:none}
         <button class="theme-card" type="button" data-theme="slate" aria-pressed="false"><span class="theme-preview slate-preview"></span><b>Slate Classic</b></button>
         <button class="theme-card" type="button" data-theme="sandstone" aria-pressed="false"><span class="theme-preview sandstone-preview"></span><b>Sandstone Light</b></button>
         <button class="theme-card" type="button" data-theme="ocean" aria-pressed="false"><span class="theme-preview ocean-preview"></span><b>Ocean Classic</b></button>
+        <button class="theme-card" type="button" data-theme="marble" aria-pressed="false"><span class="theme-preview marble-preview"></span><b>Marble</b><small>Navy and gold</small></button>
       </div>
       <h3 class="piece-head pieces-head">Pieces</h3>
       <div class="theme-cards" id="pieceCards"></div>
@@ -497,8 +517,11 @@ html body .club-back{flex:none}
   const SOUND_KEY = 'rc-chess-sound';
   const SETUP_KEY = 'rc-chess-setup';
   const THEME_KEY = 'rc-chess-board-theme';
-  const validThemes = ['tournament', 'emerald', 'walnut', 'slate', 'sandstone', 'ocean'];
-  const THEME_NAMES = { tournament: 'Tournament', emerald: 'Emerald Classic', walnut: 'Classic Wood', slate: 'Slate Classic', sandstone: 'Sandstone Light', ocean: 'Ocean Classic' };
+  const validThemes = ['tournament', 'emerald', 'walnut', 'slate', 'sandstone', 'ocean', 'marble'];
+  const THEME_NAMES = { tournament: 'Tournament', emerald: 'Emerald Classic', walnut: 'Classic Wood', slate: 'Slate Classic', sandstone: 'Sandstone Light', ocean: 'Ocean Classic', marble: 'Marble' };
+  /* Coin looks that stay open while we test them (they still show in the shop with their price) */
+  const OPEN_FOR_TESTING = ['board-marble', 'marblegold', 'royalmarble'];
+  const lookLocked = (id) => { const L = window.rcLooks; return OPEN_FOR_TESTING.indexOf(id) < 0 && !!(L && L.item('chess-' + id) && !L.owned('chess-' + id)); };
   const savedTheme = store.get(THEME_KEY);
   const initialTheme = validThemes.includes(savedTheme) ? savedTheme : 'tournament';
   const themeDialog = $('themeDialog');
@@ -535,14 +558,18 @@ html body .club-back{flex:none}
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !themeDialog.hidden) closeThemeDialog();
   });
+  if (window.rcLooks && lookLocked('board-' + initialTheme)) window.rcLooks.keep('chess-board-' + initialTheme);
   applyTheme(initialTheme);
+  (function () { const b = window.rcLooks && window.rcLooks.takeBought('chess-board-'); if (b && validThemes.includes(b.slice(12))) applyTheme(b.slice(12)); })();
   (function dailyLine() {                                  // the Daily puzzle card says whether today's is done
     const rec = store.get('rc-chess-daily') || {}, d = new Date(), p = (n) => String(n).padStart(2, '0');
     const k = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
     if (rec[k]) $('dailySub').textContent = "Today's puzzle solved. Come back tomorrow for a new one.";
   })();
   document.querySelectorAll('.theme-card[data-theme]').forEach((button) => {
+    if (lookLocked('board-' + button.dataset.theme)) { button.classList.add('locked'); button.querySelector('small').innerHTML = (window.rcIcon ? window.rcIcon('lock', 13) + ' ' : '') + window.rcLooks.item('chess-board-' + button.dataset.theme).price.toLocaleString('en-IN') + ' coins'; }
     button.addEventListener('click', () => {
+      if (lookLocked('board-' + button.dataset.theme)) { window.rcLooks.ask('chess-board-' + button.dataset.theme, THEME_NAMES[button.dataset.theme] + ' board'); return; }
       applyTheme(button.dataset.theme);
       closeThemeDialog();
     });
@@ -566,6 +593,9 @@ html body .club-back{flex:none}
     marble: { name: 'Marble & Jade', note: 'Calm and elegant', w: ['url(#cp-maW)', '#59606b', '#59606b', 1.5], b: ['url(#cp-maB)', '#bde8d3', '#bde8d3', 1.5] },
     sandal: { name: 'Sandalwood', note: 'Carved wood', w: ['url(#cp-saW)', '#5c3a17', '#5c3a17', 1.5], b: ['url(#cp-saB)', '#f2c48c', '#f2c48c', 1.5] },
     flat:   { name: 'Neo Flat', note: 'Bold, sharpest on small phones', w: ['#f7f7f7', '#4a4a4a', '#4a4a4a', 2.2], b: ['#3a3a3a', '#111', '#f7f7f7', 2.2] },
+    // painted sets (marble/<dir>/wK.webp …, made with ChatGPT for Ambaro)
+    marblegold:  { name: 'Marble & Gold', note: 'Glossy ivory and black', img: 'gold' },
+    royalmarble: { name: 'Royal Marble', note: 'Veined marble, gold trim', img: 'royal' },
   };
   const PIECE_KEY = 'rc-chess-pieces';
   let pieceSet = PIECE_SETS[store.get(PIECE_KEY)] ? store.get(PIECE_KEY) : 'classic';
@@ -580,6 +610,8 @@ html body .club-back{flex:none}
   })();
   function pieceSVG(p, cls = 'pc', set) {
     const white = p === p.toUpperCase();
+    const pic = PIECE_SETS[set || pieceSet].img;
+    if (pic) return `<svg class="${cls} img" viewBox="0 0 45 45" aria-hidden="true"><image href="marble/${pic}/${white ? 'w' : 'b'}${p.toUpperCase()}.webp" x="-2" y="-3.4" width="49" height="49"/></svg>`;
     if (PIECE_SETS[set || pieceSet].svg) {
       const art = window.RC_CLASSIC_PIECES && window.RC_CLASSIC_PIECES[(white ? 'w' : 'b') + p.toUpperCase()];
       if (art) return `<svg class="${cls}" viewBox="0 0 45 45" aria-hidden="true">${art}</svg>`;
@@ -592,7 +624,7 @@ html body .club-back{flex:none}
   (function piecePicker() {
     const box = $('pieceCards'); if (!box) return;
     // In the app some sets are bought with coins (/rc-rewards.js rcLooks; prices in src/economy/rules.ts SHOP "chess-…")
-    const L = window.rcLooks, locked = (k) => !!(L && L.item('chess-' + k) && !L.owned('chess-' + k));
+    const L = window.rcLooks, locked = lookLocked;
     if (L && locked(pieceSet)) L.keep('chess-' + pieceSet);          // a set already in use before it cost coins stays
     const paint = () => {
       box.innerHTML = Object.keys(PIECE_SETS).map((k) => `<button class="theme-card piece-card${locked(k) ? ' locked' : ''}" type="button" data-set="${k}" aria-pressed="${k === pieceSet}"><span class="piece-preview">${['K', 'Q', 'N', 'k', 'q', 'n'].map((x) => pieceSVG(x, '', k)).join('')}</span><b>${PIECE_SETS[k].name}</b><small>${locked(k) ? (window.rcIcon ? window.rcIcon('lock', 13) + ' ' : '') + L.item('chess-' + k).price.toLocaleString('en-IN') + ' coins' : PIECE_SETS[k].note}</small></button>`).join('');

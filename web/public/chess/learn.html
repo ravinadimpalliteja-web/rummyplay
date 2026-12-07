@@ -14,6 +14,7 @@
   --shadow:0 1px 2px rgba(60,40,10,.06),0 8px 24px rgba(60,40,10,.08);
   --sq-light-image:linear-gradient(145deg,#f4faf0,#d6e8d6 65%,#c0d9c4);--sq-dark-image:linear-gradient(145deg,#579b76,#327b5a 65%,#205b40);--board-edge:#57916f;--light-sq:#e1eee2;--dark-sq:#327b5a;
   --font-display:"Cinzel","Playfair Display",Georgia,serif;--font-body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+body[data-board-theme="tournament"]{--light-sq:#eeeed2;--dark-sq:#769656;--board-edge:#5d7a45;--sq-light-image:#eeeed2;--sq-dark-image:#769656}
 body[data-board-theme="walnut"]{--light-sq:#e6c69b;--dark-sq:#95613d;--board-edge:#9b7048;--sq-light-image:linear-gradient(135deg,#f4dfbd,#dfb982 60%,#c99c68);--sq-dark-image:linear-gradient(135deg,#b47b4e,#895333 62%,#68402b)}
 body[data-board-theme="slate"]{--light-sq:#e2e3e4;--dark-sq:#737a82;--board-edge:#8b9299;--sq-light-image:linear-gradient(145deg,#f4f5f5,#d5d8da 65%,#c3c8cc);--sq-dark-image:linear-gradient(145deg,#969da4,#737a82 65%,#59616a)}
 body[data-board-theme="sandstone"]{--light-sq:#f5ead5;--dark-sq:#cbb58f;--board-edge:#b69c72;--sq-light-image:linear-gradient(145deg,#fff8e9,#f0e1c5 65%,#e4d2b0);--sq-dark-image:linear-gradient(145deg,#dfcba5,#cbb58f 65%,#b39b70)}
@@ -218,7 +219,7 @@ html body .brand .rc-el + span strong{display:none}
   let practice = store.get(PRACTICE_KEY) || {};
   /* Premium classes are locked until payments are switched on. ?unlock opens them for testing on this visit only. */
   const unlocked = new URLSearchParams(location.search).has('unlock');
-  const theme = store.get('rc-chess-board-theme'); if (theme) document.body.dataset.boardTheme = theme;
+  const theme = store.get('rc-chess-board-theme'); document.body.dataset.boardTheme = theme || 'tournament';
 
   /* ---------- pieces (the Royal Club piece set) ---------- */
   const BASE = '<path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/>';

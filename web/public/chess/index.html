@@ -153,6 +153,8 @@ body[data-board-theme="walnut"] { --light-sq:#e6c69b; --dark-sq:#95613d; --board
 body[data-board-theme="slate"] { --light-sq:#e2e3e4; --dark-sq:#737a82; --board-edge:#8b9299; --sq-light-image:linear-gradient(145deg,#f4f5f5,#d5d8da 65%,#c3c8cc); --sq-dark-image:linear-gradient(145deg,#969da4,#737a82 65%,#59616a); }
 body[data-board-theme="sandstone"] { --light-sq:#f5ead5; --dark-sq:#cbb58f; --board-edge:#b69c72; --sq-light-image:linear-gradient(145deg,#fff8e9,#f0e1c5 65%,#e4d2b0); --sq-dark-image:linear-gradient(145deg,#dfcba5,#cbb58f 65%,#b39b70); }
 body[data-board-theme="ocean"] { --light-sq:#e1eaf2; --dark-sq:#547493; --board-edge:#7793ad; --sq-light-image:linear-gradient(145deg,#f4f8fc,#d9e5f0 65%,#c5d6e5); --sq-dark-image:linear-gradient(145deg,#7797b7,#547493 65%,#3d5d7d); }
+body[data-board-theme="tournament"] { --light-sq:#eeeed2; --dark-sq:#769656; --board-edge:#5d7a45; --sq-light-image:#eeeed2; --sq-dark-image:#769656; }
+body[data-board-theme="tournament"] .sq { box-shadow: none; }
 body[data-board-theme="emerald"] { --light-sq:#e1eee2; --dark-sq:#327b5a; --board-edge:#57916f; --sq-light-image:linear-gradient(145deg,#f4faf0,#d6e8d6 65%,#c0d9c4); --sq-dark-image:linear-gradient(145deg,#579b76,#327b5a 65%,#205b40); }
 .board-wrap { background:linear-gradient(145deg,#f3dfaa,#96733a 42%,#4e3b22); padding:6px; box-shadow:0 18px 38px #0009, inset 0 1px 0 #fff8, inset 0 -2px 0 #3c2a18; }
 .board { box-shadow:0 2px 8px #0007; }
@@ -272,6 +274,13 @@ body:has(#game[hidden]) .end-card { display: none; }
 .theme-card b{font-size:12px;line-height:1.2}
 .theme-card small{color:#e1c77d;font-size:10px}
 .theme-preview{display:block;aspect-ratio:1.5;border-radius:7px;border:1px solid #d5d8d2;background-size:25% 25%;background-image:linear-gradient(45deg,#327b5a 25%,transparent 25%,transparent 75%,#327b5a 75%),linear-gradient(45deg,#327b5a 25%,#e1eee2 25%,#e1eee2 75%,#327b5a 75%);background-position:0 0,12.5% 12.5%}
+.tournament-preview{background-image:linear-gradient(45deg,#769656 25%,transparent 25%,transparent 75%,#769656 75%),linear-gradient(45deg,#769656 25%,#eeeed2 25%,#eeeed2 75%,#769656 75%)}
+.theme-dialog[data-show="board"] .pieces-head,.theme-dialog[data-show="board"] #pieceCards,.theme-dialog[data-show="pieces"] .board-head,.theme-dialog[data-show="pieces"] #boardCards,.theme-dialog[data-show="board"] .theme-dialog-copy,.theme-dialog[data-show="pieces"] .theme-dialog-copy{display:none}
+.look-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.look-btn{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border-radius:12px;border:1.5px solid rgba(233,196,106,.45);background:rgba(0,0,0,.18);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.look-btn b{display:block;font-size:14px}.look-btn small{display:block;font-size:12px;opacity:.75}
+.look-sw{width:34px;height:34px;flex:none;border-radius:6px;background-size:50% 50%;background-image:linear-gradient(45deg,var(--dark-sq) 25%,transparent 25%,transparent 75%,var(--dark-sq) 75%),linear-gradient(45deg,var(--dark-sq) 25%,var(--light-sq) 25%,var(--light-sq) 75%,var(--dark-sq) 75%);background-position:0 0,25% 25%}
+.look-pc{width:34px;height:34px;flex:none}.look-pc svg{width:100%;height:100%}
 .walnut-preview{background-image:linear-gradient(45deg,#95613d 25%,transparent 25%,transparent 75%,#95613d 75%),linear-gradient(45deg,#95613d 25%,#e6c69b 25%,#e6c69b 75%,#95613d 75%)}
 .slate-preview{background-image:linear-gradient(45deg,#737a82 25%,transparent 25%,transparent 75%,#737a82 75%),linear-gradient(45deg,#737a82 25%,#e2e3e4 25%,#e2e3e4 75%,#737a82 75%)}
 .sandstone-preview{background-image:linear-gradient(45deg,#cbb58f 25%,transparent 25%,transparent 75%,#cbb58f 75%),linear-gradient(45deg,#cbb58f 25%,#f5ead5 25%,#f5ead5 75%,#cbb58f 75%)}
@@ -398,6 +407,9 @@ html body .club-back{flex:none}
     <div class="field" id="timeField"><span>Time</span>
       <div class="seg" id="timeSeg"><button type="button" data-v="none" aria-pressed="true">No timer</button><button type="button" data-v="2+1">2+1 Blitz</button><button type="button" data-v="5+0">5 min</button><button type="button" data-v="10+0">10 min</button></div>
     </div>
+    <div class="field" id="lookField"><span>Look</span>
+      <div class="look-row"><button type="button" class="look-btn" id="lookBoard"><span class="look-sw" id="lookBoardSw" aria-hidden="true"></span><span><b>Board</b><small id="lookBoardName"></small></span></button><button type="button" class="look-btn" id="lookPieces"><span class="look-pc" id="lookPiecesPc" aria-hidden="true"></span><span><b>Pieces</b><small id="lookPiecesName"></small></span></button></div>
+    </div>
     <div class="field" id="namesField" hidden><span>Players</span>
       <div class="names"><input id="nameW" maxlength="16" placeholder="White" aria-label="White player's name"><input id="nameB" maxlength="16" placeholder="Black" aria-label="Black player's name"></div>
     </div>
@@ -443,14 +455,16 @@ html body .club-back{flex:none}
     <section class="theme-dialog" role="dialog" aria-modal="true" aria-labelledby="themeDialogTitle">
       <div class="theme-dialog-head"><div><p class="eyebrow">Personalise your game</p><h2 id="themeDialogTitle">Board and pieces</h2></div><button class="theme-close" id="themeClose" type="button" aria-label="Close themes">×</button></div>
       <p class="theme-dialog-copy">Choose a board and a piece set. You can change them anytime.</p>
-      <div class="theme-cards">
-        <button class="theme-card" type="button" data-theme="emerald" aria-pressed="true"><span class="theme-preview emerald-preview"></span><b>Emerald Classic</b><small>Default</small></button>
+      <h3 class="piece-head board-head">Board</h3>
+      <div class="theme-cards" id="boardCards">
+        <button class="theme-card" type="button" data-theme="tournament" aria-pressed="true"><span class="theme-preview tournament-preview"></span><b>Tournament</b><small>Default</small></button>
+        <button class="theme-card" type="button" data-theme="emerald" aria-pressed="false"><span class="theme-preview emerald-preview"></span><b>Emerald Classic</b></button>
         <button class="theme-card" type="button" data-theme="walnut" aria-pressed="false"><span class="theme-preview walnut-preview"></span><b>Classic Wood</b></button>
         <button class="theme-card" type="button" data-theme="slate" aria-pressed="false"><span class="theme-preview slate-preview"></span><b>Slate Classic</b></button>
         <button class="theme-card" type="button" data-theme="sandstone" aria-pressed="false"><span class="theme-preview sandstone-preview"></span><b>Sandstone Light</b></button>
         <button class="theme-card" type="button" data-theme="ocean" aria-pressed="false"><span class="theme-preview ocean-preview"></span><b>Ocean Classic</b></button>
       </div>
-      <h3 class="piece-head">Pieces</h3>
+      <h3 class="piece-head pieces-head">Pieces</h3>
       <div class="theme-cards" id="pieceCards"></div>
     </section>
   </div>
@@ -464,6 +478,7 @@ html body .club-back{flex:none}
 <script src="/rc-coach.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
+<script src="pieces-classic.js"></script>
 <script>
 (function () {
   'use strict';
@@ -480,26 +495,37 @@ html body .club-back{flex:none}
   const SOUND_KEY = 'rc-chess-sound';
   const SETUP_KEY = 'rc-chess-setup';
   const THEME_KEY = 'rc-chess-board-theme';
-  const validThemes = ['emerald', 'walnut', 'slate', 'sandstone', 'ocean'];
+  const validThemes = ['tournament', 'emerald', 'walnut', 'slate', 'sandstone', 'ocean'];
+  const THEME_NAMES = { tournament: 'Tournament', emerald: 'Emerald Classic', walnut: 'Classic Wood', slate: 'Slate Classic', sandstone: 'Sandstone Light', ocean: 'Ocean Classic' };
   const savedTheme = store.get(THEME_KEY);
-  const initialTheme = validThemes.includes(savedTheme) ? savedTheme : 'emerald';
+  const initialTheme = validThemes.includes(savedTheme) ? savedTheme : 'tournament';
   const themeDialog = $('themeDialog');
   function applyTheme(theme) {
-    const selected = validThemes.includes(theme) ? theme : 'emerald';
+    const selected = validThemes.includes(theme) ? theme : 'tournament';
     document.body.dataset.boardTheme = selected;
     document.querySelectorAll('.theme-card[data-theme]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.theme === selected));
     });
     store.set(THEME_KEY, selected);
+    if ($('lookBoardName')) $('lookBoardName').textContent = THEME_NAMES[selected];
   }
   function closeThemeDialog() {
     themeDialog.hidden = true;
-    $('themeOpen').focus();
+    (themeFrom || $('themeOpen')).focus();
   }
-  $('themeOpen').addEventListener('click', () => {
+  let themeFrom = $('themeOpen');
+  /* the top Themes button shows boards and pieces; the lobby's Look buttons open only one of them */
+  function openThemes(show, from) {
+    themeFrom = from;
+    const box = themeDialog.querySelector('.theme-dialog');
+    box.dataset.show = show;
+    $('themeDialogTitle').textContent = show === 'board' ? 'Board' : show === 'pieces' ? 'Pieces' : 'Board and pieces';
     themeDialog.hidden = false;
     $('themeClose').focus();
-  });
+  }
+  $('themeOpen').addEventListener('click', () => openThemes('all', $('themeOpen')));
+  $('lookBoard').addEventListener('click', () => openThemes('board', $('lookBoard')));
+  $('lookPieces').addEventListener('click', () => openThemes('pieces', $('lookPieces')));
   $('themeClose').addEventListener('click', closeThemeDialog);
   themeDialog.addEventListener('click', (event) => {
     if (event.target === themeDialog) closeThemeDialog();
@@ -527,6 +553,7 @@ html body .club-back{flex:none}
   };
   /* Piece sets: the same original Ambaro shapes in five finishes (no other site's artwork). [fill, outline, eye, width] */
   const PIECE_SETS = {
+    classic: { name: 'Classic Staunton', note: 'Tournament pieces', svg: true },
     royal:  { name: 'Ambaro Royal', note: 'Gold and maroon', w: ['url(#cp-goW)', '#6b4a10', '#6b4a10', 1.5], b: ['url(#cp-goB)', '#f0c75e', '#f0c75e', 1.5] },
     ivory:  { name: 'Ivory & Ebony', note: 'Classic', w: ['url(#cp-ivW)', '#1c2a22', '#1c2a22', 1.5], b: ['url(#cp-ivB)', '#d9b96f', '#d9b96f', 1.5] },
     marble: { name: 'Marble & Jade', note: 'Calm and elegant', w: ['url(#cp-maW)', '#59606b', '#59606b', 1.5], b: ['url(#cp-maB)', '#bde8d3', '#bde8d3', 1.5] },
@@ -534,7 +561,7 @@ html body .club-back{flex:none}
     flat:   { name: 'Neo Flat', note: 'Bold, sharpest on small phones', w: ['#f7f7f7', '#4a4a4a', '#4a4a4a', 2.2], b: ['#3a3a3a', '#111', '#f7f7f7', 2.2] },
   };
   const PIECE_KEY = 'rc-chess-pieces';
-  let pieceSet = PIECE_SETS[store.get(PIECE_KEY)] ? store.get(PIECE_KEY) : 'royal';
+  let pieceSet = PIECE_SETS[store.get(PIECE_KEY)] ? store.get(PIECE_KEY) : 'classic';
   (function pieceGradients() {
     const g = (id, a, b, c) => `<linearGradient id="cp-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient>`;
     const defs = document.createElement('div');
@@ -546,6 +573,11 @@ html body .club-back{flex:none}
   })();
   function pieceSVG(p, cls = 'pc', set) {
     const white = p === p.toUpperCase();
+    if (PIECE_SETS[set || pieceSet].svg) {
+      const art = window.RC_CLASSIC_PIECES && window.RC_CLASSIC_PIECES[(white ? 'w' : 'b') + p.toUpperCase()];
+      if (art) return `<svg class="${cls}" viewBox="0 0 45 45" aria-hidden="true">${art}</svg>`;
+      set = 'ivory';
+    }
     const [fill, stroke, eye, sw] = PIECE_SETS[set || pieceSet][white ? 'w' : 'b'];
     return `<svg class="${cls}" viewBox="0 0 45 45" aria-hidden="true"><g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">${SHAPES[p.toUpperCase()].replace('class="eye"', `fill="${eye}" stroke="none"`)}</g></svg>`;
   }
@@ -562,8 +594,10 @@ html body .club-back{flex:none}
       pieceSet = k; store.set(PIECE_KEY, pieceSet);
       box.querySelectorAll('[data-set]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.set === k)));
       if (typeof render === 'function' && !$('game').hidden) render();
+      showPieces();
     };
-    paint();
+    const showPieces = () => { $('lookPiecesName').textContent = PIECE_SETS[pieceSet].name; $('lookPiecesPc').innerHTML = pieceSVG('N', '', pieceSet); };
+    paint(); showPieces();
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-set]'); if (!b) return;
       if (locked(b.dataset.set)) { L.ask('chess-' + b.dataset.set, PIECE_SETS[b.dataset.set].name + ' pieces'); return; }

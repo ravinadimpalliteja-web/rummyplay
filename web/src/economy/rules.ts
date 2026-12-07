@@ -60,6 +60,9 @@ export const SHOP: ShopItem[] = [
   // Chess piece sets (public/chess PIECE_SETS), EKAH card styles (public/ekah CARD_STYLES), a Snakes board (src/snakes/board.ts)
   { id: "chess-marble", name: "Marble & Jade chess pieces", price: 750, level: 999 },
   { id: "chess-sandal", name: "Sandalwood chess pieces", price: 1200, level: 999 },
+  { id: "chess-board-marble", name: "Marble chess board", price: 2000, level: 999 },
+  { id: "chess-marblegold", name: "Marble & Gold chess pieces", price: 2000, level: 999 },
+  { id: "chess-royalmarble", name: "Royal Marble chess pieces", price: 3000, level: 999 },
   { id: "ekah-neon", name: "Neon Night EKAH cards", price: 750, level: 999 },
   { id: "ekah-mandala", name: "Mandala EKAH cards", price: 1000, level: 999 },
   { id: "ekah-folk", name: "Madhubani EKAH cards", price: 1500, level: 999 },

@@ -640,7 +640,7 @@ function GameLooks() {
         const g = LOOK_GAME[R.lookGame(x.id)], own = w.owned.includes(x.id);
         return <li key={x.id}>
           <span className="rx-looks-art" aria-hidden="true">{g.art()}</span>
-          <span className="rx-looks-txt"><strong>{x.name.replace(/ (chess pieces|EKAH cards|Snakes board)$/, "")}</strong><small>{g.name}{/pieces$/.test(x.name) ? " · pieces" : /cards$/.test(x.name) ? " · cards" : /board$/.test(x.name) ? " · board" : " · tokens"}</small></span>
+          <span className="rx-looks-txt"><strong>{x.name.replace(/ (chess pieces|chess board|EKAH cards|Snakes board)$/, "")}</strong><small>{g.name}{/pieces$/.test(x.name) ? " · pieces" : /cards$/.test(x.name) ? " · cards" : /board$/.test(x.name) ? " · board" : " · tokens"}</small></span>
           {own ? <span className="rx-looks-own"><Icon name="check" size={16} />Yours</span>
             : <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => setAsk(x)}><Coin size={16} />{fmtCoins(x.price)}</button>}
         </li>;

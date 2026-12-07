@@ -783,5 +783,5 @@ html.rc-app .app-shell:has(.mode-page) .tp-tabs button{color:rgba(255,248,234,.8
 .auth-dialog a.auth-option{display:grid;place-items:center;text-align:center;text-decoration:none}
 .auth-option.auth-mail{border-style:dashed}
 .auth-pw{position:relative;display:block}
-.auth-pw input{padding-right:62px}
-.auth-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin-top:2px;min-height:36px;padding:0 10px;border:0;border-radius:7px;background:none;color:#0f684b;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.auth-pw input{padding-right:48px}
+.auth-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin-top:2px;min-height:40px;min-width:40px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:#0f684b;cursor:pointer}

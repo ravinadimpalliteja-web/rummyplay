@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { EyeIcon } from "../ui/EyeIcon";
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
 import { isIOSWeb, openPage, pageHref } from "../lib/native";
@@ -297,9 +298,9 @@ function SaveAsk({ onClose }: { onClose: () => void }) {
   return <AxSheet title="Save your coins and wins" onClose={onClose}>
     <p>You finished your first game! Make a free account so nothing is lost if you change phones.</p>
     <form className="ax-form" onSubmit={e => void save(e)}>
-      <label>Username<input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="e.g. RaviKing" /></label>
-      <label>Password<span className="ax-pw"><input type={show ? "text" : "password"} autoComplete="new-password" minLength={6} value={pw} onChange={e => setPw(e.target.value)} placeholder="At least 6 characters" />
-        <button type="button" onClick={() => setShow(v => !v)} aria-pressed={show}>{show ? "hide" : "show"}</button></span></label>
+      <label>Username<input name="username" id="rc-username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="e.g. RaviKing" /></label>
+      <label>Password<span className="ax-pw"><input name="password" id="rc-password" type={show ? "text" : "password"} autoComplete="new-password" minLength={6} value={pw} onChange={e => setPw(e.target.value)} placeholder="At least 6 characters" />
+        <button type="button" onClick={() => setShow(v => !v)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"}><EyeIcon open={!show} /></button></span></label>
       {err && <p className="ax-err" role="alert">{err}</p>}
       <button className="rx-btn rx-saffron rx-wide" type="submit" disabled={busy || !name || pw.length < 6}>{busy ? "PLEASE WAIT…" : "CREATE ACCOUNT"}</button>
       <button type="button" className="ax-link" onClick={onClose}>Later</button>

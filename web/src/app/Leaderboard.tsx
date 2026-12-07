@@ -68,7 +68,7 @@ export default function Leaderboard({ onBack }: { onBack: () => void }) {
   const [board, setBoard] = useState<Board | "error" | null>(null);
 
   // keep the account's avatar in step with this device, so other players see the same one
-  useEffect(() => { if (signedIn && supabase) void supabase.rpc("set_my_avatar", { p_avatar: myAv }).then(() => {}, () => {}); }, [signedIn, myAv]);
+  // the avatar is saved to the account by src/auth/look.ts
   useEffect(() => {
     let live = true;
     setBoard(null);

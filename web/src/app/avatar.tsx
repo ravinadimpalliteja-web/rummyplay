@@ -68,17 +68,28 @@ export function Avatar({ id, size = 44, name, className }: { id?: string | null;
     dangerouslySetInnerHTML={{ __html: a.svg(id && a.valid(id) ? id : a.mine(), size, name) }} />;
 }
 
-/** Bottom sheet to pick an avatar: two tabs, People (your gender first) and Animals, with "No avatar" first in both. */
+/* The people avatars by group: grown-ups and kids, for each gender */
+export const PEOPLE_GROUPS: Record<"male" | "female", { adults: string[]; kids: string[] }> = {
+  male: { adults: ["p0", "p1", "p2", "p6"], kids: ["p7", "p8", "p9", "p10"] },
+  female: { adults: ["p3", "p5", "p11", "p13"], kids: ["p4", "p12", "p14"] },
+};
+
+/** Bottom sheet to pick an avatar: People (Male or Female, each with Adults and Kids) and Animals, plus "No avatar". */
 export function AvatarPicker({ onClose, name }: { onClose: () => void; name?: string }) {
   const mine = useMyAvatar(), gender = useMyGender();
   const [pick, setPick] = useState(mine);
   const [tab, setTab] = useState<"people" | "animals">(mine.startsWith("a") ? "animals" : "people");
-  const list = [{ id: NO_AVATAR, name: "No avatar", kind: "none" }, ...sortPeople(avatarList().filter(x => (tab === "animals") === (x.kind === "animal")), gender)];
+  const groupOf = (id: string) => (PEOPLE_GROUPS.female.adults.includes(id) || PEOPLE_GROUPS.female.kids.includes(id) ? "female" : PEOPLE_GROUPS.male.adults.includes(id) || PEOPLE_GROUPS.male.kids.includes(id) ? "male" : null);
+  const [sex, setSex] = useState<"male" | "female">(groupOf(mine) ?? (gender === "female" ? "female" : "male"));
+  const byId = new Map(avatarList().map(x => [x.id, x]));
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
+  const opt = (id: string, label?: string) => <button key={id} type="button" className={`rx-avopt${pick === id ? " on" : ""}`} aria-pressed={pick === id} onClick={() => setPick(id)}>
+    <Avatar id={id} size={64} name={name} /><span>{label ?? byId.get(id)?.name ?? ""}</span>
+  </button>;
   return <div className="rx-scrim rx-scrim-sheet" role="presentation" onClick={onClose}>
     <div className="rx-avsheet" role="dialog" aria-modal="true" aria-labelledby="rx-av-t" onClick={e => e.stopPropagation()}>
       <span className="rx-grab" aria-hidden="true" />
@@ -87,10 +98,17 @@ export function AvatarPicker({ onClose, name }: { onClose: () => void; name?: st
         <button type="button" role="tab" aria-selected={tab === "people"} className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
         <button type="button" role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => setTab("animals")}>Animals</button>
       </div>
-      <div className="rx-avgrid">
-        {list.map(x => <button key={x.id} type="button" className={`rx-avopt${pick === x.id ? " on" : ""}`} aria-pressed={pick === x.id} onClick={() => setPick(x.id)}>
-          <Avatar id={x.id} size={68} name={name} /><span>{x.name}</span>
-        </button>)}
+      <div className="rx-avbody">
+        {tab === "people" ? <>
+          <div className="rx-avsex" role="radiogroup" aria-label="Male or female avatars">
+            {(["male", "female"] as const).map(g => <button key={g} type="button" role="radio" aria-checked={sex === g} className={sex === g ? "on" : ""} onClick={() => setSex(g)}>{g === "male" ? "Male" : "Female"}</button>)}
+          </div>
+          <h3 className="rx-avrow-h">Adults</h3>
+          <div className="rx-avgrid">{PEOPLE_GROUPS[sex].adults.map(id => opt(id))}</div>
+          <h3 className="rx-avrow-h">Kids</h3>
+          <div className="rx-avgrid">{PEOPLE_GROUPS[sex].kids.map(id => opt(id))}</div>
+        </> : <div className="rx-avgrid">{avatarList().filter(x => x.kind === "animal").map(x => opt(x.id))}</div>}
+        <div className="rx-avgrid rx-avnone">{opt(NO_AVATAR, "No avatar")}</div>
       </div>
       <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { setMyAvatar(pick); onClose(); }}>SAVE</button>
     </div>

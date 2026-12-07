@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { startLookSync } from "./look";
+import { EyeIcon } from "../ui/EyeIcon";
 import { createPortal } from "react-dom";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import {
@@ -78,7 +80,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   const signupAvail = useAvailability(name, open && tab === "signup" && !needsUsername);
   const pickAvail = useAvailability(pick, open && needsUsername);
 
-  useEffect(() => { startAccount(); }, []);
+  useEffect(() => { startAccount(); startLookSync(); }, []);
   useEffect(() => { void lastUser().then(u => setKnown(u)); }, []);
   /* Signing in: the username used last on this phone is already filled in, and the cursor waits in the password box. */
   useEffect(() => {
@@ -334,10 +336,10 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
         <h2 id="auth-title">Pick your username</h2>
         <p className="auth-intro">{session && isGoogle(session) ? "Pick a username and your own password. Next time you can sign in with them, or with Google again." : INTRO.username}</p>
         <form onSubmit={e => void savePick(e)} className="auth-form">
-          <label>Username<input autoFocus autoComplete="username" maxLength={16} value={pick} onChange={e => setPick(e.target.value.replace(/\s/g, ""))} placeholder="e.g. RaviKing" /></label>
+          <label>Username<input autoFocus name="username" autoComplete="username" maxLength={16} value={pick} onChange={e => setPick(e.target.value.replace(/\s/g, ""))} placeholder="e.g. RaviKing" /></label>
           <AvailLine avail={pickAvail} />
           {session && isGoogle(session) && <>
-            <label>Password<span className="auth-pw"><input type={showPw ? "text" : "password"} autoComplete="new-password" minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw}>{showPw ? "hide" : "show"}</button></span></label>
+            <label>Password<span className="auth-pw"><input name="password" id="rc-password" type={showPw ? "text" : "password"} autoComplete="new-password" minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}><EyeIcon open={!showPw} /></button></span></label>
           </>}
           <button className="auth-option auth-primary" type="submit" disabled={busy !== null || pickAvail !== "free"}>{busy === "username" ? "Saving…" : "Save username"}</button>
         </form>
@@ -354,9 +356,9 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
           <button role="tab" aria-selected={tab === "signup"} className={tab === "signup" ? "on" : ""} onClick={() => { setTab("signup"); setError(""); }}>Create account</button>
         </div>
         <form onSubmit={e => void submit(e)} className="auth-form">
-          <label>Username<input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} required value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="Your username" /></label>
+          <label>Username<input name="username" id="rc-username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} required value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="Your username" /></label>
           {tab === "signup" && <AvailLine avail={signupAvail} />}
-          <label>Password<span className="auth-pw"><input ref={pwRef} type={showPw ? "text" : "password"} autoComplete={tab === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw}>{showPw ? "hide" : "show"}</button></span></label>
+          <label>Password<span className="auth-pw"><input ref={pwRef} name="password" id="rc-password" type={showPw ? "text" : "password"} autoComplete={tab === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}><EyeIcon open={!showPw} /></button></span></label>
           <button className="auth-option auth-primary" type="submit" disabled={busy !== null || (tab === "signup" && signupAvail === "taken")}>{busy === "form" ? "Please wait…" : tab === "signin" ? "Sign in" : "Create account"}</button>
         </form>
         {tab === "signin" && <button className="auth-option auth-mail" onClick={() => { setTab("link"); setError(""); setLinkSent(""); }}>✉ Email me a sign-in link</button>}

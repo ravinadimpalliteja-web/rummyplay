@@ -228,6 +228,7 @@
     const prev = view, first = !prev;
     view = v;
     show('game');
+    if (chat && !online()) chat.setVisible(true);   // chat with the computer players too
     $('meta').textContent = 'Round ' + v.round + ' · to ' + v.target;
     const deal = v.phase === 'play' && isFreshDeal(v, first);
     renderSeats(v);
@@ -990,6 +991,7 @@
     clearCelebration();
     stopDeal();
     ctrl = null; view = null; lastSeq = null; lastTop = null; prevHand = new Set(); armed = false; lastDir = null;
+    if (chat) chat.setVisible(false);
     celebrated = null; winnerPi = null; scoresBefore = null;
     show('home');
     showContinue();
@@ -1138,9 +1140,35 @@
   const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
   let eyeRoom = null;
   const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-name'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
-  const chat = window.rcChat ? window.rcChat.mount({ dock: document.getElementById('chatDock'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1),
+  /* Chat and Stickers at the bottom of the table: in a room they go to the other players; against the computer they
+     show at your seat, and one of the computer players answers in their own way (rc-characters.js reply). */
+  const PHRASES = ['Nice move!', 'Hurry up!', 'Good game', 'EKAH is coming 😎', 'Take two! 😈', 'Oops!', 'Not again! 😩', 'Watch out!'];
+  const online = () => !!(ctrl && ctrl.online);
+  const mySeat = () => (eyeRoom ? eyeRoom.you : view ? view.you : -1);
+  let replyTimer = 0;
+  function localSay(m) {
+    if (!view || !chat) return;
+    const me = { t: 'say', seat: view.you, name: 'You', av: m.av };
+    if (m.sticker) me.sticker = m.sticker; else me.text = m.text;
+    chat.receive(me);
+    const bots = view.players.map((p, i) => (p && p.isBot ? i : -1)).filter((i) => i >= 0);
+    if (!bots.length || !window.rcCharacters) return;
+    const pi = bots[Math.floor(Math.random() * bots.length)], p = view.players[pi];
+    const said = m.text && window.rcFilter ? { text: window.rcFilter.clean(m.text) } : m;
+    const line = window.rcCharacters.reply(p.name, said);
+    if (!line) return;
+    const c = window.rcCharacters.byName(p.name);
+    clearTimeout(replyTimer);
+    replyTimer = setTimeout(() => {
+      if (!view || online() || !view.players[pi]) return;
+      chat.receive(Object.assign({ t: 'say', seat: pi, name: p.name, av: c ? c.av : undefined }, line.sticker ? { sticker: line.sticker } : { text: line.text }));
+    }, 900 + Math.random() * 900);
+  }
+  const chat = window.rcChat ? window.rcChat.mount({ dock: document.getElementById('chatDock'),
+    get local() { return !online(); }, get phrases() { return online() ? undefined : PHRASES; },
+    send: (m) => (online() ? ctrl.send(m) : localSay(m)), mySeat,
     // messages appear as a bubble beside the sender's seat at the table (yours: above your hand)
-    anchor: (seat) => (eyeRoom && seat === eyeRoom.you ? document.getElementById('meSeat') : document.querySelector('#opps [data-seat="' + seat + '"]')) }) : null;
+    anchor: (seat) => (seat === mySeat() ? document.getElementById('meSeat') : document.querySelector('#opps [data-seat="' + seat + '"]')) }) : null;
   if (chat) chat.setVisible(false);
   function OnlineGame(first) {
     let ws = null, live = true, tries = 0, timer = 0, rejoin = null;

@@ -67,17 +67,15 @@
           <button class="btn primary big" id="continueBtn" type="button">Continue →</button>
         </div>
         <div class="opt">
-          <span class="opt-label" id="botsLabel">Computer players</span>
-          <div class="chips bots" id="botChips" role="radiogroup" aria-labelledby="botsLabel"></div>
+          <div class="wheels">
+            <div class="wheel-col"><div class="wheel"><div class="wheel-sc" id="botWheel" role="listbox" tabindex="0" aria-labelledby="botsLabel"></div></div><span class="opt-label" id="botsLabel">Computer players</span></div>
+            <div class="wheel-col"><div class="wheel"><div class="wheel-sc" id="scoreWheel" role="listbox" tabindex="0" aria-labelledby="scoreLabel"></div></div><span class="opt-label" id="scoreLabel">Play to</span></div>
+          </div>
           <select id="bots" hidden aria-hidden="true" tabindex="-1">
-            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+            <option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
           </select>
-        </div>
-        <div class="opt">
-          <span class="opt-label" id="scoreLabel">Winning score</span>
-          <div class="chips score" id="scoreChips" role="radiogroup" aria-labelledby="scoreLabel"></div>
-          <select id="localTarget" hidden aria-hidden="true" tabindex="-1"><option value="100">100 points</option><option value="200">200 points</option><option value="250" selected>250 points</option><option value="300">300 points</option><option value="500">500 points</option><option value="custom">Custom…</option></select>
-          <input id="localCustom" type="number" inputmode="numeric" min="50" max="1000" step="50" placeholder="Your score, 50 to 1000" aria-label="Custom winning score" hidden>
+          <select id="localTarget" hidden aria-hidden="true" tabindex="-1"><option value="100">100 points</option><option value="150">150 points</option><option value="200">200 points</option><option value="250" selected>250 points</option><option value="300">300 points</option><option value="500">500 points</option><option value="custom">Custom…</option></select>
+          <label class="wheel-custom" id="localCustomBox" hidden><span>Points</span><input id="localCustom" type="number" inputmode="numeric" min="50" max="2000" step="10" placeholder="50 to 2000" aria-label="Custom winning score, 50 to 2000"></label>
         </div>
         <div class="opt">
           <span class="opt-label" id="levelLabel">Computer level</span>
@@ -160,7 +158,7 @@
         <label for="lobbyTarget">Winning score</label>
         <div class="row target-row">
           <select id="lobbyTarget"><option value="100">100 points</option><option value="200">200 points</option><option value="250" selected>250 points</option><option value="300">300 points</option><option value="500">500 points</option><option value="custom">Custom…</option></select>
-          <input id="lobbyCustom" type="number" inputmode="numeric" min="50" max="1000" step="50" placeholder="50 to 1000" aria-label="Custom winning score" hidden>
+          <input id="lobbyCustom" type="number" inputmode="numeric" min="50" max="2000" step="10" placeholder="50 to 2000" aria-label="Custom winning score" hidden>
         </div>
       </div>
       <p class="note" id="targetNote"></p>

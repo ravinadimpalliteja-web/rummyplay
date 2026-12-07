@@ -1014,7 +1014,7 @@
         '<p style="margin-top:8px"><b>House rules:</b> before a game you can switch off stacking, or stop Maya and Chakra from answering.</p></section>' +
       '<section><h3>Calling EKAH!</h3><p>When you are down to one card, everyone must know. Tap <b>EKAH!</b> before you play. If you forget, any player can tap <b>Catch!</b> on your seat before the next move, and you take 2 cards.</p></section>' +
       '<section><h3>Scoring</h3><table class="gscore"><tr><td>Number cards</td><td>Face value (1 to 9)</td></tr><tr><td>Maya, Chakra, Rin</td><td>15 each</td></tr><tr><td>Brahma, Mahakal</td><td>40 each</td></tr></table>' +
-        '<p style="margin-top:8px">Pick the winning score before you start: 100, 200, 250, 300, 500, or your own number from 50 to 1000.</p></section>';
+        '<p style="margin-top:8px">Pick the winning score before you start: 100, 200, 250, 300, 500, or your own number from 50 to 2000.</p></section>';
   }
   function openGuide() {
     if (!$('guideBody').innerHTML) buildGuide();
@@ -1069,13 +1069,14 @@
     return Math.round(v / E.TARGET_STEP) * E.TARGET_STEP;
   }
   function targetPicker(sel, custom, initial, onPick, onBad) {
+    const box = custom.closest('.wheel-custom') || custom;
     function apply(v) {
-      if ([].some.call(sel.options, (o) => o.value === String(v))) { sel.value = String(v); custom.hidden = true; }
-      else { sel.value = 'custom'; custom.hidden = false; custom.value = v; }
+      if ([].some.call(sel.options, (o) => o.value === String(v))) { sel.value = String(v); box.hidden = true; }
+      else { sel.value = 'custom'; box.hidden = false; custom.value = v; }
     }
     apply(initial);
     sel.addEventListener('change', () => {
-      custom.hidden = sel.value !== 'custom';
+      box.hidden = sel.value !== 'custom';
       if (sel.value === 'custom') { custom.focus(); return; }
       onPick(Number(sel.value));
     });
@@ -1090,10 +1091,10 @@
   const savedTarget = E.cleanTarget(store.get('ekahTarget') || E.TARGET);
   const localPick = targetPicker($('localTarget'), $('localCustom'), savedTarget,
     (v) => { $('localErr').textContent = ''; store.set('ekahTarget', String(v)); },
-    () => { $('localErr').textContent = 'Enter a winning score from 50 to 1000.'; });
+    () => { $('localErr').textContent = 'Enter a winning score from 50 to 2000.'; });
   const lobbyPick = targetPicker($('lobbyTarget'), $('lobbyCustom'), E.TARGET,
     (v) => { $('lobbyErr').textContent = ''; if (ctrl && ctrl.send) ctrl.send({ t: 'target', value: v }); },
-    () => { $('lobbyErr').textContent = 'Enter a winning score from 50 to 1000.'; });
+    () => { $('lobbyErr').textContent = 'Enter a winning score from 50 to 2000.'; });
 
   // ---------- vs computer ----------
   /* The game is saved on this phone after every move, so closing the app mid-game loses nothing; the home screen
@@ -1419,6 +1420,7 @@
   // tabs: Vs Computer / With Friends. Online (matchmaking with other players) joins them when it is ready:
   // add ['online', 'tabOnline', 'panelOnline'] here and remove `hidden` from #tabOnline.
   const TABS = [['local', 'tabLocal', 'panelLocal'], ['friends', 'tabFriends', 'panelFriends']];
+  let revealWheels = () => {};   // set once the wheels below are built
   function pickTab(which) {
     const pick = TABS.some((t) => t[0] === which) ? which : 'local';
     for (const [id, tab, panel] of TABS) {
@@ -1426,6 +1428,7 @@
       $(tab).setAttribute('aria-selected', String(on)); $(tab).tabIndex = on ? 0 : -1; $(panel).hidden = !on;
     }
     if (pick !== 'online') store.set('ekahTab', pick);
+    if (pick === 'local') revealWheels();
   }
   TABS.forEach(([id, tab]) => {
     $(tab).addEventListener('click', () => pickTab(id));
@@ -1449,13 +1452,35 @@
       onPick(b.dataset.v);
     });
   }
-  const dots = (k) => '<span class="mini-av">' + Array.from({ length: k }, (_, j) => '<span style="--c:' + AVATAR_COLORS[(j + 1) % AVATAR_COLORS.length] + '"></span>').join('') + '</span>';
-  chipGroup($('botChips'), [1, 2, 3, 4, 5].map((k) => ({ v: k, label: k + ' computer ' + (k === 1 ? 'player' : 'players'), html: k + dots(Math.min(k, 3)) })),
+  /* Number wheels (like an alarm clock): spin a column up or down, the number in the gold window is picked.
+     They drive the hidden selects, so the rest of the page reads the choice the same way as before. */
+  function wheel(box, items, current, onPick) {
+    const H = 44;
+    box.innerHTML = items.map((it) => '<div class="wheel-it" role="option" data-v="' + it.v + '" aria-label="' + esc(it.label) + '">' + it.html + '</div>').join('');
+    const its = Array.from(box.children);
+    let at = Math.max(0, items.findIndex((it) => String(it.v) === String(current))), timer = 0;
+    const mark = (i, quiet) => {
+      i = Math.max(0, Math.min(items.length - 1, i));
+      its.forEach((x, j) => { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', String(j === i)); });
+      if (i !== at || quiet === 'first') { if (i !== at && !quiet) try { window.rcSfx && window.rcSfx.ui('tick', { vol: 0.45 }); } catch (e) { /* no sound */ } at = i; onPick(String(items[i].v)); }
+    };
+    const go = (i, smooth) => box.scrollTo({ top: Math.max(0, Math.min(items.length - 1, i)) * H, behavior: smooth ? 'smooth' : 'auto' });
+    requestAnimationFrame(() => { go(at); });
+    mark(at, 'first');
+    box.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(() => mark(Math.round(box.scrollTop / H)), 70); }, { passive: true });
+    its.forEach((x, j) => x.addEventListener('click', () => go(j, true)));
+    box.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault(); go(at + (e.key === 'ArrowDown' ? 1 : -1), true);
+    });
+    return { reveal: () => go(at) };
+  }
+  const botWheel = wheel($('botWheel'), [1, 2, 3, 4, 5, 6].map((k) => ({ v: k, label: k + ' computer ' + (k === 1 ? 'player' : 'players'), html: String(k) })),
     store.get('ekahBots') || '3', (v) => { $('bots').value = v; store.set('ekahBots', v); });
   $('bots').value = store.get('ekahBots') || '3';
-  const scoreNow = $('localTarget').value;
-  chipGroup($('scoreChips'), [100, 200, 250, 300, 500].map((v) => ({ v: v, label: v + ' points', html: String(v) })).concat([{ v: 'custom', label: 'Custom score', html: 'Custom' }]),
-    scoreNow, (v) => { $('localTarget').value = v; $('localTarget').dispatchEvent(new Event('change')); });
+  const scoreWheel = wheel($('scoreWheel'), [100, 150, 200, 250, 300, 500].map((v) => ({ v: v, label: 'Play to ' + v + ' points', html: String(v) })).concat([{ v: 'custom', label: 'Custom score', html: '<small>Custom</small>' }]),
+    $('localTarget').value, (v) => { if ($('localTarget').value === v) return; $('localTarget').value = v; $('localTarget').dispatchEvent(new Event('change')); });
+  revealWheels = () => { botWheel.reveal(); scoreWheel.reveal(); };
   /* House rules switches: two toggles, used on the vs-computer panel and (host only) in a room's lobby. */
   const HOUSE = [
     { k: 'stack', t: 'Stack Rin and Mahakal', on: 'Answer +2 / +4 with another one and pass it on.', off: 'Off: a Rin or Mahakal is always taken.' },
@@ -1516,7 +1541,7 @@
   $('homeFan').innerHTML = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'maya', suit: 'JAL' }, { type: 'num', suit: 'PRITHVI', value: 9 }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
   function playLocalGame() {
     const target = localPick.read();
-    if (target === null) { $('localErr').textContent = 'Enter a winning score from 50 to 1000.'; return; }
+    if (target === null) { $('localErr').textContent = 'Enter a winning score from 50 to 2000.'; return; }
     $('localErr').textContent = '';
     store.set('ekahTarget', String(target));
     ctrl = LocalGame(playerName(), Number($('bots').value), target, null, store.get('ekahLevel') || 'normal', houseRead('local'), null);

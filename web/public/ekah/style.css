@@ -568,3 +568,19 @@ button.card { cursor: default; }
 @keyframes pkrib { 0% { opacity: 0; scale: .4; } 70% { opacity: 1; scale: 1.08; } 100% { opacity: 1; scale: 1; } }
 .pk-sub { transform: translateY(calc(clamp(55px, 16vw, 75px) + 92px)); color: #fff; font-weight: 700; font-size: 15px; text-shadow: 0 1px 3px rgba(0,0,0,.6); animation: pkfade .5s 2.4s both; }
 @media (prefers-reduced-motion: reduce) { .peacock, .peacock * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* vs computer: number wheels for computer players and the winning score */
+.wheels { display: flex; gap: 14px; justify-content: center; }
+.wheel-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; max-width: 150px; }
+.wheel { position: relative; width: 100%; height: 156px; border-radius: 16px; background: rgba(0,0,0,.28); border: 2px solid var(--line); overflow: hidden; }
+.wheel-sc { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 56px 0; box-sizing: border-box; overscroll-behavior: contain; }
+.wheel-sc::-webkit-scrollbar { display: none; }
+.wheel-sc:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; border-radius: 14px; }
+.wheel-it { height: 44px; display: grid; place-items: center; scroll-snap-align: center; font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.35); cursor: pointer; transition: color .15s, transform .15s; }
+.wheel-it small { font-size: 17px; }
+.wheel-it.on { color: var(--gold); transform: scale(1.15); }
+.wheel::before { content: ""; position: absolute; left: 6px; right: 6px; top: 56px; height: 44px; border-radius: 10px; border: 2px solid var(--gold); background: rgba(255,201,60,.08); pointer-events: none; }
+.wheel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(6,30,22,.95), transparent 32%, transparent 68%, rgba(6,30,22,.95)); pointer-events: none; }
+.wheel-custom { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 4px; font-weight: 700; color: var(--muted); }
+.wheel-custom[hidden] { display: none; }
+.wheel-custom input { width: 110px; height: 42px; border-radius: 12px; border: 2px solid var(--gold); background: rgba(0,0,0,.28); color: #fff; font-weight: 800; font-size: 18px; text-align: center; }

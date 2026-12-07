@@ -385,7 +385,7 @@ server.listen(0, async () => {
 
     assert.strictEqual(a.state.target, 250);
     b.send({ t: 'target', value: 100 }); await b.until(() => b.errs.some((e) => /host/.test(e) && /score/.test(e)));
-    a.send({ t: 'target', value: 333 }); await a.until(() => a.errs.some((e) => /50 to 1000/.test(e)));
+    a.send({ t: 'target', value: 333 }); await a.until(() => a.errs.some((e) => /50 to 2000/.test(e)));
     a.send({ t: 'target', value: 500 }); await b.until(() => b.state.target === 500);
     assert.deepStrictEqual(a.state.rules, { stack: true, answerActions: true });
     b.send({ t: 'rules', value: { stack: false } }); await b.until(() => b.errs.some((e) => /host/.test(e) && /rules/.test(e)));

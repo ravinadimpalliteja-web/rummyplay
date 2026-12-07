@@ -106,6 +106,10 @@ function listenForAppSignIn() {
   void NativeApp.getLaunchUrl().then((r) => finish(r?.url)).catch(() => undefined);
 }
 
+/** True when the name has a bad word in it (public/rc-filter.js, the same filter as the chat). */
+export const rudeName = (name: string) => { try { return !!(window as unknown as { rcFilter?: { isBad: (t: string) => boolean } }).rcFilter?.isBad(name); } catch { return false; } };
+export const RUDE_NAME = "Please choose a polite username.";
+
 /** True when nobody has that username yet (case-insensitive). */
 export async function usernameAvailable(name: string): Promise<boolean | null> {
   const c = supabase;
@@ -120,6 +124,7 @@ export async function claimUsername(name: string): Promise<string> {
   const c = supabase, s = state.session;
   if (!c || !s) return "Please sign in first.";
   if (!USERNAME_RE.test(name)) return `Usernames are ${USERNAME_HINT}.`;
+  if (rudeName(name)) return RUDE_NAME;
   const { error } = await c.from("player_profiles").upsert({
     user_id: s.user.id, username: name, display_name: name, updated_at: new Date().toISOString()
   }, { onConflict: "user_id" });

@@ -210,10 +210,10 @@ const { botSeatForJoin } = require('./room-bots');
 const STICKERS = ['laugh', 'love', 'thumbsup', 'clap', 'cool', 'shock', 'think', 'angry', 'cry', 'party', 'wink', 'sleep', 'hug', 'namaste', 'hi',
   'lucky6', 'winner', 'king', 'hurry', 'goodluck', 'gg', 'plotting', 'shy', 'oops', 'eyeroll', 'please', 'revenge', 'mindblown', 'kiss', 'dance'];
 const CHAT_MAX = 120, CHAT_KEEP = 30, CHAT_GAP_MS = 900, CHAT_BURST = 5, CHAT_BURST_MS = 10000;
-const BLOCKED = /\b(f+u+c+k+\w*|sh[i1]t+\w*|b[i1]tch\w*|bastard\w*|asshole\w*|dick\w*|c[u*]nt\w*|slut\w*|whore\w*|madarchod\w*|bhenchod\w*|behenchod\w*|chutiya\w*|chutiye\w*|gandu\w*|bhosdi\w*|harami\w*|randi\w*|kutta\w*|kutte\w*|saala|saale|mc|bc)\b/gi;
+const { clean: maskBadWords } = require('./chat-filter');   // same file as web/public/rc-filter.js
 function cleanChat(t) {
   t = String(t || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
-  return t.replace(BLOCKED, (w) => w[0] + '*'.repeat(Math.max(1, w.length - 1)));
+  return maskBadWords(t);
 }
 function roomSay(room, seat, m) {
   const s = room.seats[seat];

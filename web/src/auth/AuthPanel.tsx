@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import {
-  APP_AUTH_CALLBACK, USERNAME_HINT, USERNAME_RE, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, sendSignInLink, signInWithUsername,
+  APP_AUTH_CALLBACK, RUDE_NAME, USERNAME_HINT, USERNAME_RE, rudeName, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, sendSignInLink, signInWithUsername,
   signedOutOnPurpose, startAccount, useAccount, usernameAvailable, usernameEmail, type AuthReason
 } from "./account";
 import { lastUser, offerToSave, rememberUser, savedSignIn } from "../lib/credentials";
 
 type Tab = "signin" | "signup" | "forgot" | "link";
 type Busy = "guest" | "google" | "form" | "signout" | "username" | "reset" | "link" | null;
-type Avail = "idle" | "checking" | "free" | "taken" | "bad";
+type Avail = "idle" | "checking" | "free" | "taken" | "bad" | "rude";
 
 const INTRO: Record<AuthReason, string> = {
   signin: "Sign in with your username to play with friends. No email needed.",
@@ -32,6 +32,7 @@ function useAvailability(name: string, enabled: boolean): Avail {
   useEffect(() => {
     if (!enabled || !name) { setAvail("idle"); return; }
     if (!USERNAME_RE.test(name)) { setAvail("bad"); return; }
+    if (rudeName(name)) { setAvail("rude"); return; }
     setAvail("checking");
     let live = true;
     const t = window.setTimeout(() => {
@@ -47,6 +48,7 @@ function AvailLine({ avail }: { avail: Avail }) {
   if (avail === "checking") return <small className="auth-hint">Checking…</small>;
   if (avail === "free") return <small className="auth-hint ok">✓ Available</small>;
   if (avail === "taken") return <small className="auth-hint bad">✗ Already taken</small>;
+  if (avail === "rude") return <small className="auth-hint bad">✗ {RUDE_NAME}</small>;
   return <small className="auth-hint bad">{USERNAME_HINT}</small>;
 }
 
@@ -147,6 +149,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     if (password.length < 6) { setError("Use a password with at least 6 characters."); return; }
     if (tab === "signup" && password !== password2) { setError("The two passwords don't match."); return; }
     if (tab === "signup" && signupAvail === "taken") { setError("That username is taken. Try another one."); return; }
+    if (tab === "signup" && rudeName(u)) { setError(RUDE_NAME); return; }
     setBusy("form"); setError("");
     try {
       if (guest) await c.auth.signOut();               // a guest creating an account starts a fresh one

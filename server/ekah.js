@@ -5,7 +5,7 @@
  * Rules live in ekah-engine.js (the same file the website uses at /ekah/engine.js; a test checks they match).
  * Room rules:
  *  - 2 to 10 seats. The host can fill open seats with computer players; friends join with code + passcode.
- *  - The host picks the winning score in the waiting room (50 to 1000 in steps of 50, default 250).
+ *  - The host picks the winning score in the waiting room (50 to 2000 in steps of 10, default 250).
  *  - The host can start once two or more seats are filled and every human in the room is online.
  *  - 30 seconds per turn. A player who runs out of time, leaves or goes offline is played by the computer
  *    (after 2 seconds once they have missed two turns or are offline). They can rejoin from the same device.
@@ -212,7 +212,7 @@ class EkahRoom {
         if (g) throw new Error('The game has already started');
         const v = Number(m.value);
         if (!Number.isInteger(v) || v < Engine.TARGET_MIN || v > Engine.TARGET_MAX || v % Engine.TARGET_STEP)
-          throw new Error('Pick a winning score from 50 to 1000, in steps of 50');
+          throw new Error('Pick a winning score from 50 to 2000, in steps of 10');
         this.target = v;
         return this.broadcast();
       }

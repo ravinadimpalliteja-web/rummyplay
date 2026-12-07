@@ -163,9 +163,8 @@ export const sfx = {
   },
   /** One soft tap per square. */
   hop() { stepN = (stepN + 1) % 3; if (rec(`step${stepN + 1}`)) return; tone(520, 0, .06, "sine", .05); noise(0, .025, 1800, 2, .06); },
-  /** Climbing: a rising note on every rung, then a bright arrival chime. */
+  /** Climbing: a rising note on every rung, then a bright arrival chime (the owner's pick over the recording). */
   ladder(rungs: number, rungMs: number, startMs: number) {
-    if (rec("ladder", startMs / 1000)) return;                           // the recorded rising power-up
     const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1568, 1760, 2093];
     for (let i = 0; i < rungs; i++) tone(scale[Math.min(scale.length - 1, i)], (startMs + i * rungMs) / 1000, .16, "triangle", .1);
     const end = (startMs + rungs * rungMs) / 1000;

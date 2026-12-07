@@ -63,6 +63,7 @@ export const SHOP: ShopItem[] = [
   { id: "ekah-neon", name: "Neon Night EKAH cards", price: 750, level: 999 },
   { id: "ekah-mandala", name: "Mandala EKAH cards", price: 1000, level: 999 },
   { id: "ekah-folk", name: "Madhubani EKAH cards", price: 1500, level: 999 },
+  { id: "ekah-mayura", name: "Mayura EKAH cards", price: 2500, level: 999 },
   { id: "snakes-inlay", name: "Palace Inlay Snakes board", price: 1000, level: 999 },
 ];
 /** Which game a shop look belongs to (its id's prefix); "bg" looks are the app's own colours. */

@@ -51,8 +51,8 @@
 .ld-main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .ld-stage{flex:1;min-height:0;min-width:0;container-type:size;display:grid;place-items:center}
 .ld-board-wrap{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;padding:5px;border:1px solid #c3a45b;border-radius:14px;background:linear-gradient(145deg,#0d3a2b,#06251b);box-shadow:inset 0 0 0 3px #173b2b,0 14px 34px #0007}
-.ld-board{position:relative;width:100%;height:100%;border-radius:6px;overflow:hidden;outline:2px solid #c9a14e;transform:rotate(var(--rot,0deg));user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.ld-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ld-board{position:relative;width:100%;height:100%;border-radius:6px;overflow:visible;outline:2px solid #c9a14e;transform:rotate(var(--rot,0deg));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ld-svg{position:absolute;inset:0;width:100%;height:100%;display:block;clip-path:inset(0 round 6px)}   /* the board drawing keeps its rounded corners; tokens on the edge rows may rise above it */
 .ld-cell{fill:var(--ld-ivory)}
 .ld-grid{stroke:var(--ld-grid);stroke-width:.035}
 .ld-f-red{fill:var(--ld-red)}.ld-f-green{fill:var(--ld-green)}.ld-f-yellow{fill:var(--ld-yellow)}.ld-f-blue{fill:var(--ld-blue)}
@@ -75,7 +75,7 @@
   transform:translate(-50%,-50%) scale(var(--s));cursor:default;z-index:2;-webkit-tap-highlight-color:transparent;
   transition:left .14s ease-out,top .14s ease-out,transform .2s ease}
 .ld-piece{display:block;width:100%;height:100%;overflow:visible}
-.ld-token .ld-piece{transform:rotate(calc(-1 * var(--rot,0deg))) translate(var(--lx,0%),var(--lift));filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.ld-token .ld-piece{transform:rotate(calc(-1 * var(--rot,0deg))) translate(var(--lx,0%),var(--lift)) scaleX(var(--face,1)) rotate(var(--lean,0deg));filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));transition:transform .14s ease-out}
 .ld-token.movable{cursor:pointer;z-index:5}
 .ld-token.movable::before{content:"";position:absolute;inset:-38%;border-radius:50%}   /* bigger tap area on phones */
 .ld-token.movable .ld-piece{animation:ldGlow .9s ease-in-out infinite}

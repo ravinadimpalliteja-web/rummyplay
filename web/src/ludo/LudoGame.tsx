@@ -50,6 +50,7 @@ const isLudoSave = (d: unknown): d is LudoSave => {
 /* Rotate the board so the viewer's yard sits bottom-left (red is top-left in board coordinates). */
 const ROT: Record<Color, number> = { blue: 0, red: -90, green: 180, yellow: 90 };
 const CORNERS: [number, number][] = [[18, 15], [82, 15], [82, 85], [18, 85]];
+type Face = { x: number; y: number; f: number; lean: number };
 let reduced = motionReduced();
 let pace = paceFor(reduced);
 const setReduced = (on: boolean) => { setMotionReduced(on); reduced = on; pace = paceFor(on); };
@@ -367,6 +368,9 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const [disp, setDisp] = useState<Record<number, Tok[]> | null>(null);
   const [animating, setAnimating] = useState(false);
   const [moving, setMoving] = useState<string | null>(null);
+  /* where each token was drawn last, which way it faced and its lean (see the token layer) */
+  const faceRef = useRef<Record<string, Face>>({}), faceNextRef = useRef<Record<string, Face>>({});
+  useEffect(() => { faceRef.current = { ...faceRef.current, ...faceNextRef.current }; });
   /* each step of a move: the token hops (hop0/hop1 restart the hop) and a puff of dust where it lands */
   const [hop, setHop] = useState<{ n: number; x: number; y: number } | null>(null);
   const [hits, setHits] = useState<string[]>([]);
@@ -383,6 +387,14 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   const shownSet: TokenSet = isUnlocked(tokenSet, realWins.wins, wallet.owned) ? tokenSet : "ambaro";
   const shownSetRef = useRef(shownSet); shownSetRef.current = shownSet;
   const [cele, setCele] = useState<{ id: number; place: number; color: Color; name: string } | null>(null);
+  /* the celebration plays first, full screen; the result card waits ~3 s for it (a tap skips ahead) */
+  const [endHeld, setEndHeld] = useState(0);
+  useEffect(() => {
+    if (!endHeld) return;
+    const done = () => setEndHeld(v => (v === endHeld ? 0 : v)), id = window.setTimeout(done, 3200);
+    const tap = window.setTimeout(() => window.addEventListener("pointerdown", done, { once: true }), 400);
+    return () => { window.clearTimeout(id); window.clearTimeout(tap); window.removeEventListener("pointerdown", done); };
+  }, [endHeld]);
   const [homeFx, setHomeFx] = useState(0);
   const [unlockedNow, setUnlockedNow] = useState<string[]>([]);
   const [winCounted, setWinCounted] = useState(false);
@@ -640,7 +652,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     if (l.finished) {
       const place = t.ranks.indexOf(l.seat), who = t.names[l.seat];
       sPlace(place);
-      if (place <= 2) setCele({ id: Date.now(), place, color: t.colors[l.seat], name: who });     // 1st: the Ambari procession
+      if (place <= 2) { const id = Date.now(); setCele({ id, place, color: t.colors[l.seat], name: who }); setEndHeld(id); }     // 1st: the Ambari procession
       else celebrate(false);
     }
   };
@@ -673,8 +685,10 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   /* "Your turn": a three-note call when the turn comes back to you from another player (not in Pass & Play, where
      every turn is someone's on this phone, and not again after rolling a six). */
   const mineNow = holdsTurn && t?.mode !== "pass";
-  const hadTurn = useRef(true);
-  useEffect(() => { if (mineNow && !hadTurn.current && t?.stage === "roll") sTurn(); hadTurn.current = mineNow; }, [mineNow]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const hadTurn = useRef(true), owedTurn = useRef(false);
+  useEffect(() => { owedTurn.current = mineNow && (owedTurn.current || !hadTurn.current); hadTurn.current = mineNow; }, [mineNow]);
+  /* …but only once the other player's move has finished on screen */
+  useEffect(() => { if (owedTurn.current && ready && t?.stage === "roll") { owedTurn.current = false; sTurn(); } });
   const canMove = (seat: number, i: number) => ready && t!.stage === "move" && seat === t!.turn && forced == null && t!.moves.includes(i);
   const doRoll = () => { if (!canRoll) return; if (online) send({ t: "roll" }); else setLocal(g => (g ? roll(g, turnOf(g), rollDie()) : g)); };
   const doMove = (seat: number, i: number) => { if (!canMove(seat, i)) { if (t && ready && t.stage === "move" && seat === t.turn && forced == null) sNope(); return; } if (online) send({ t: "move", token: i }); else setLocal(g => (g ? move(g, turnOf(g), i) : g)); };
@@ -688,7 +702,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   });
   const secsLeft = online && view?.deadline != null && holdsTurn ? Math.max(0, Math.ceil((view.deadline - (Date.now() + skew.current)) / 1000)) : null;
-  const showEnd = !!t && t.stage === "gameEnd" && !animating;
+  const showEnd = !!t && t.stage === "gameEnd" && !animating && !endHeld;
 
   /* Each finished game is reported once. When you finished 1st in a room against a real player, the room server
      adds the win to your account: read the new count and announce any token sets it unlocks on the finish screen. */
@@ -815,6 +829,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   /* ---------- table ---------- */
   if (!t) return <section className="mode-page ld-mode"><button className="back-link" onClick={() => setSub("lobby")}>← Back</button><p className="room-note">Loading the board…</p></section>;
   const viewSeat = t.you ?? t.order[0], rot = ROT[t.colors[viewSeat]], k = ((rot / 90) % 4 + 4) % 4;
+  const faceNext: Record<string, Face> = faceNextRef.current = {};
   const corner = (seat: number) => CORNERS[(COLORS.indexOf(t.colors[seat]) + k) % 4];
   const shown = disp ?? t.tokens;
   const groups: Record<string, [number, number][]> = {};
@@ -897,8 +912,19 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
               {t.order.flatMap(s => [0, 1, 2, 3].map(i => {
                 const p = place[`${s}-${i}`]; if (!p) return null;
                 const id = `${s}-${i}`, mv = canMove(s, i);
+                /* the token faces the way it walks on screen (east or west; going north or south it keeps its last
+                   facing) and leans a little while it walks up or down */
+                const pr = faceRef.current[id];
+                let f = pr?.f ?? 1, lean = moving === id ? pr?.lean ?? 0 : 0;
+                if (pr) {
+                  const a = rot * Math.PI / 180, dx = p.x - pr.x, dy = p.y - pr.y;
+                  const sx = dx * Math.cos(a) - dy * Math.sin(a), sy = dx * Math.sin(a) + dy * Math.cos(a);
+                  if (Math.abs(sx) > .01) { f = sx > 0 ? 1 : -1; if (moving === id) lean = 0; }
+                  else if (Math.abs(sy) > .01 && moving === id) lean = (sy < 0 ? -8 : 8) * f;
+                }
+                faceNext[id] = { x: p.x, y: p.y, f, lean };
                 return <button key={id} type="button" className={`ld-token${mv ? " movable" : ""}${moving === id ? " moving" + (hop ? " hop" + (hop.n % 2) : "") : ""}${hits.includes(id) ? " hit" : ""}${hits.includes(id + "!back") ? " back" : ""}${duel?.atk === id ? " duel-atk" : ""}${duel?.vic.includes(id) ? " duel-vic" : ""}`}
-                  style={{ left: `${p.x / 15 * 100}%`, top: `${p.y / 15 * 100}%`, "--s": p.sc } as CSSProperties}
+                  style={{ left: `${p.x / 15 * 100}%`, top: `${p.y / 15 * 100}%`, "--s": p.sc, "--face": f, "--lean": `${reduced ? 0 : lean}deg` } as CSSProperties}
                   tabIndex={mv ? 0 : -1} aria-label={`${t.names[s]} token ${i + 1}${mv ? ", can move" : ""}`} onClick={() => doMove(s, i)}>
                   <Piece set={shownSet} color={t.colors[s]} />
                   {mv && <span className="ld-badge">{i + 1}</span>}
@@ -966,6 +992,6 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       <p className="ld-acc-note">Saved on this phone. In a room, everyone sees their own tokens and dice.</p>
       <div className="ld-set-foot"><button type="button" className="ld-set-ghost" onClick={() => setSheet("rules")}>Rules</button><button type="button" className="gold-button" onClick={() => setSheet("none")}>Done</button></div>
     </div>}
-    {cele && <Celebration key={cele.id} place={cele.place} color={cele.color} name={label(cele.name)} onDone={() => setCele(c => (c && c.id === cele.id ? null : c))} />}
+    {cele && createPortal(<Celebration key={cele.id} place={cele.place} color={cele.color} name={label(cele.name)} onDone={() => setCele(c => (c && c.id === cele.id ? null : c))} />, document.body)}
   </section>;
 }

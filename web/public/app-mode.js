@@ -500,13 +500,14 @@ window.rcPractice = function (game, result, info) {
   var m = document.createElement('script'); m.src = '/rc-moments.js'; m.async = true;
   (document.head || document.documentElement).appendChild(m);
 })();
-/* A soft click when a button is pressed (Settings › Sound turns it off). Buttons marked data-nosfx stay quiet. */
+/* A soft click when a button is pressed in menus, lobbies and sheets (Settings › Sound turns it off). Game tables
+   (EKAH, Chess and Sudoku #game, Word Puzzle #level, Ludo and Snakes) and buttons marked data-nosfx stay quiet. */
 (function () {
   if (window.rcTapSfx) return; window.rcTapSfx = true;
   document.addEventListener('pointerdown', function (e) {
     if (e.button > 0) return;
     var b = e.target && e.target.closest ? e.target.closest('button,[role="button"],a.btn,.btn') : null;
-    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true' || b.closest('[data-nosfx]')) return;
+    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true' || b.closest('[data-nosfx], #game, #level, .ld-screen, .sl-screen')) return;   // game tables use only their own sounds
     try { if (window.rcSfx) window.rcSfx.ui('tap', { vol: 0.55 }); } catch (x) { /* none */ }
   }, { passive: true, capture: true });
 })();

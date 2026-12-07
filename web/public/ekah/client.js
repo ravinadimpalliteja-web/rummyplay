@@ -43,7 +43,9 @@
     });
   })();
   /* Card styles: the same cards in six finishes (style.css, :root[data-cards]). */
-  const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani']];
+  const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani'], ['mayura', 'Mayura']];
+  /* Coin looks that stay open while we test them (they still show in the shop with their price) */
+  const OPEN_FOR_TESTING = ['mayura'];
   function applyCards(name) {
     const k = CARD_STYLES.some((x) => x[0] === name) ? name : 'classic';
     if (k === 'classic') delete document.documentElement.dataset.cards; else document.documentElement.dataset.cards = k;
@@ -61,7 +63,7 @@
     tag = tag || 'div'; attrs = attrs || '';
     if (!c) return '';
     const name = E.cardName(c);
-    let cls = 'card', inner = '';
+    let cls = 'card t-' + c.type, inner = '';
     if (c.type === 'num') {
       cls += ' s-' + c.suit;
       inner = '<span class="disc"></span><span class="corner">' + c.value + '</span><span class="big">' + c.value + '</span><span class="pill">' + c.suit + '</span>';
@@ -228,6 +230,7 @@
     const prev = view, first = !prev;
     view = v;
     show('game');
+    if (chat && !online()) chat.setVisible(true);   // chat with the computer players too
     $('meta').textContent = 'Round ' + v.round + ' · to ' + v.target;
     const deal = v.phase === 'play' && isFreshDeal(v, first);
     renderSeats(v);
@@ -735,7 +738,7 @@
   function clearCelebration() {
     celebrateTimers.forEach(clearTimeout);
     celebrateTimers = [];
-    $('fx').querySelectorAll('.banner, .confetti').forEach((el) => el.remove());
+    $('fx').querySelectorAll('.banner, .confetti, .tally, .peacock, .fly').forEach((el) => el.remove());
   }
   function handleRound(v, prev, first) {
     const over = v.phase === 'roundOver' || v.phase === 'matchOver';
@@ -753,40 +756,85 @@
     celebrated = key;
     winnerPi = v.winner;
     // the coins and XP card (rc-rewards.js) waits until the win banner and the scores have shown
-    if (v.phase === 'matchOver' && !first) window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + 4600 + 1400);
+    if (v.phase === 'matchOver' && !first) window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + 7600);
     if (v.phase === 'matchOver' && !first && window.rcReport) window.rcReport('ekah', v.winner === v.you ? 'win' : 'lose', { online: !!(ctrl && ctrl.online), score: v.players[v.you] ? v.players[v.you].score : undefined });
     renderSeats(v); renderMe(v); layout();
     if (first || !prev || prev.phase !== 'play') { showResults(v, false); return; }
     celebrateTimers.push(setTimeout(() => celebrate(v), 500));
     if (v.winner === v.you) { const bots = v.players.map((p, i) => (p.isBot ? i : -1)).filter((i) => i >= 0); if (bots.length) charSay(v, bots[Math.floor(Math.random() * bots.length)], 'youWin', 1300, true); }
     else charSay(v, v.winner, 'theyWin', 1300, true);
-    celebrateTimers.push(setTimeout(() => showResults(v, true), v.phase === 'matchOver' ? 4600 : 3600));
+    // celebrate() shows the scores when it is done
   }
+  /* The winner's moment.
+     Every round: the cards left in the other players' hands fly across the table to the winner (that is where the
+     points come from) while the points count up beside them; then a short banner.
+     Winning the match yourself: the "card peacock" - a fan of cards in the four suit colours opens behind your avatar,
+     golden rays turn, the crown drops on. Then the scores. */
   function celebrate(v) {
-    const w = v.winner, match = v.phase === 'matchOver';
+    const w = v.winner, match = v.phase === 'matchOver', mine = w === v.you;
     Sound.play('win');
-    if (w === v.you && window.rcMoment) window.rcMoment('ekah', { banner: match ? 'MATCH WON' : 'ROUND WON · +' + v.roundPoints });
-    const banner = document.createElement('div');
-    banner.className = 'banner';
-    banner.setAttribute('role', 'status');
-    banner.innerHTML = CROWN.replace('class="crown"', '') +
-      '<b>' + esc(w === v.you ? (match ? 'You win the match!' : 'You win the round!') : v.players[w].name + (match ? ' wins the match!' : ' wins the round!')) + '</b>' +
-      '<small>+' + v.roundPoints + ' points · tap to see scores</small>';
-    banner.addEventListener('click', () => { clearCelebration(); showResults(view, true); });
-    $('fx').appendChild(banner);
-    if (REDUCED) return;
-    const colors = [SUIT_COLOR.AGNI, SUIT_COLOR.JAL, SUIT_COLOR.PRITHVI, SUIT_COLOR.VAYU, '#FFC93C', '#FFFFFF'];
-    const count = match ? 110 : 60;
-    for (let i = 0; i < count; i++) {
-      const c = document.createElement('i');
-      c.className = 'confetti';
-      c.style.left = (Math.random() * 100) + 'vw';
-      c.style.background = colors[i % colors.length];
-      c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
-      c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
-      c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
-      c.style.animationDelay = (Math.random() * 0.6) + 's';
-      $('fx').appendChild(c);
+    const to = seatEl(w);
+    let k = 0;
+    if (!REDUCED && to) {
+      v.players.forEach((p, i) => {
+        if (i === w) return;
+        const cards = (i === v.you ? v.hand : p.hand) || [];
+        const from = i === v.you ? $('hand') : seatEl(i);
+        cards.slice(0, 6).forEach((c) => { flyCard(cardHTML(c), from, to, Math.round(feltCw * .8), null, 120 + k * 75, .4, false); k++; });
+      });
+    }
+    const flyMs = k ? 120 + k * 75 + 650 : 0;
+    if (to && v.roundPoints > 0) {
+      const r = to.getBoundingClientRect(), t = document.createElement('div');
+      t.className = 'tally';
+      t.style.left = (r.left + r.width / 2) + 'px';
+      t.style.top = Math.max(8, r.top - 46) + 'px';
+      $('fx').appendChild(t);
+      countUp(t, 0, v.roundPoints, Math.max(500, flyMs - 200));
+      const fmt = () => { t.textContent = '+' + t.textContent.replace(/^\+/, ''); };
+      const iv = setInterval(fmt, 30); celebrateTimers.push(setTimeout(() => { clearInterval(iv); fmt(); }, flyMs + 50));
+    }
+    celebrateTimers.push(setTimeout(() => {
+      if (match && mine) { peacock(v); celebrateTimers.push(setTimeout(() => showResults(v, true), 3800)); return; }
+      const banner = document.createElement('div');
+      banner.className = 'banner';
+      banner.setAttribute('role', 'status');
+      banner.innerHTML = CROWN.replace('class="crown"', '') +
+        '<b>' + esc(mine ? (match ? 'You win the match!' : 'You win the round!') : v.players[w].name + (match ? ' wins the match!' : ' wins the round!')) + '</b>' +
+        '<small>+' + v.roundPoints + ' points · tap to see scores</small>';
+      banner.addEventListener('click', () => { clearCelebration(); showResults(view, true); });
+      $('fx').appendChild(banner);
+      celebrateTimers.push(setTimeout(() => showResults(v, true), 2200));
+    }, flyMs));
+  }
+  /* the card peacock (winning the match): 13 cards fan out behind your avatar like a peacock's tail */
+  function peacock(v) {
+    const SUITS = ['AGNI', 'JAL', 'PRITHVI', 'VAYU'], fan = [];
+    for (let i = 0; i < 13; i++) {
+      const c = i === 6 ? { type: 'mahakal', suit: null } : i === 3 || i === 9 ? { type: 'maya', suit: SUITS[i % 4] } : { type: 'num', suit: SUITS[i % 4], value: (i * 7) % 9 + 1 };
+      fan.push('<span class="pk-card" style="--i:' + i + ';--a:' + (-84 + i * 14) + 'deg">' + cardHTML(c) + '</span>');
+    }
+    const p = v.players[v.you], el = document.createElement('div');
+    el.className = 'peacock';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<div class="pk-rays"></div><div class="pk-fan">' + fan.join('') + '</div>' +
+      '<div class="pk-av">' + seatAvatar(v.you, p) + '</div>' + CROWN.replace('class="crown"', 'class="pk-crown"') +
+      '<b class="pk-rib">MATCH WON!</b><small class="pk-sub">' + p.score + ' points · tap to see scores</small>';
+    el.addEventListener('click', () => { clearCelebration(); showResults(view, true); });
+    $('fx').appendChild(el);
+    if (!REDUCED) {
+      const colors = [SUIT_COLOR.AGNI, SUIT_COLOR.JAL, SUIT_COLOR.PRITHVI, SUIT_COLOR.VAYU, '#FFC93C'];
+      for (let i = 0; i < 60; i++) {
+        const c = document.createElement('i');
+        c.className = 'confetti';
+        c.style.left = (Math.random() * 100) + 'vw';
+        c.style.background = colors[i % colors.length];
+        c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+        c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+        c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+        c.style.animationDelay = (1 + Math.random() * 0.8) + 's';
+        $('fx').appendChild(c);
+      }
     }
   }
   function countUp(el, from, to, ms) {
@@ -968,7 +1016,7 @@
         '<p style="margin-top:8px"><b>House rules:</b> before a game you can switch off stacking, or stop Maya and Chakra from answering.</p></section>' +
       '<section><h3>Calling EKAH!</h3><p>When you are down to one card, everyone must know. Tap <b>EKAH!</b> before you play. If you forget, any player can tap <b>Catch!</b> on your seat before the next move, and you take 2 cards.</p></section>' +
       '<section><h3>Scoring</h3><table class="gscore"><tr><td>Number cards</td><td>Face value (1 to 9)</td></tr><tr><td>Maya, Chakra, Rin</td><td>15 each</td></tr><tr><td>Brahma, Mahakal</td><td>40 each</td></tr></table>' +
-        '<p style="margin-top:8px">Pick the winning score before you start: 100, 200, 250, 300, 500, or your own number from 50 to 1000.</p></section>';
+        '<p style="margin-top:8px">Pick the winning score before you start: 100, 200, 250, 300, 500, or your own number from 50 to 2000.</p></section>';
   }
   function openGuide() {
     if (!$('guideBody').innerHTML) buildGuide();
@@ -990,6 +1038,7 @@
     clearCelebration();
     stopDeal();
     ctrl = null; view = null; lastSeq = null; lastTop = null; prevHand = new Set(); armed = false; lastDir = null;
+    if (chat) chat.setVisible(false);
     celebrated = null; winnerPi = null; scoresBefore = null;
     show('home');
     showContinue();
@@ -1022,13 +1071,14 @@
     return Math.round(v / E.TARGET_STEP) * E.TARGET_STEP;
   }
   function targetPicker(sel, custom, initial, onPick, onBad) {
+    const box = custom.closest('.wheel-custom') || custom;
     function apply(v) {
-      if ([].some.call(sel.options, (o) => o.value === String(v))) { sel.value = String(v); custom.hidden = true; }
-      else { sel.value = 'custom'; custom.hidden = false; custom.value = v; }
+      if ([].some.call(sel.options, (o) => o.value === String(v))) { sel.value = String(v); box.hidden = true; }
+      else { sel.value = 'custom'; box.hidden = false; custom.value = v; }
     }
     apply(initial);
     sel.addEventListener('change', () => {
-      custom.hidden = sel.value !== 'custom';
+      box.hidden = sel.value !== 'custom';
       if (sel.value === 'custom') { custom.focus(); return; }
       onPick(Number(sel.value));
     });
@@ -1043,10 +1093,10 @@
   const savedTarget = E.cleanTarget(store.get('ekahTarget') || E.TARGET);
   const localPick = targetPicker($('localTarget'), $('localCustom'), savedTarget,
     (v) => { $('localErr').textContent = ''; store.set('ekahTarget', String(v)); },
-    () => { $('localErr').textContent = 'Enter a winning score from 50 to 1000.'; });
+    () => { $('localErr').textContent = 'Enter a winning score from 50 to 2000.'; });
   const lobbyPick = targetPicker($('lobbyTarget'), $('lobbyCustom'), E.TARGET,
     (v) => { $('lobbyErr').textContent = ''; if (ctrl && ctrl.send) ctrl.send({ t: 'target', value: v }); },
-    () => { $('lobbyErr').textContent = 'Enter a winning score from 50 to 1000.'; });
+    () => { $('lobbyErr').textContent = 'Enter a winning score from 50 to 2000.'; });
 
   // ---------- vs computer ----------
   /* The game is saved on this phone after every move, so closing the app mid-game loses nothing; the home screen
@@ -1138,9 +1188,35 @@
   const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
   let eyeRoom = null;
   const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-name'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
-  const chat = window.rcChat ? window.rcChat.mount({ dock: document.getElementById('chatDock'), send: (m) => ctrl && ctrl.online && ctrl.send(m), mySeat: () => (eyeRoom ? eyeRoom.you : -1),
+  /* Chat and Stickers at the bottom of the table: in a room they go to the other players; against the computer they
+     show at your seat, and one of the computer players answers in their own way (rc-characters.js reply). */
+  const PHRASES = ['Nice move!', 'Hurry up!', 'Good game', 'EKAH is coming 😎', 'Take two! 😈', 'Oops!', 'Not again! 😩', 'Watch out!'];
+  const online = () => !!(ctrl && ctrl.online);
+  const mySeat = () => (eyeRoom ? eyeRoom.you : view ? view.you : -1);
+  let replyTimer = 0;
+  function localSay(m) {
+    if (!view || !chat) return;
+    const me = { t: 'say', seat: view.you, name: 'You', av: m.av };
+    if (m.sticker) me.sticker = m.sticker; else me.text = m.text;
+    chat.receive(me);
+    const bots = view.players.map((p, i) => (p && p.isBot ? i : -1)).filter((i) => i >= 0);
+    if (!bots.length || !window.rcCharacters) return;
+    const pi = bots[Math.floor(Math.random() * bots.length)], p = view.players[pi];
+    const said = m.text && window.rcFilter ? { text: window.rcFilter.clean(m.text) } : m;
+    const line = window.rcCharacters.reply(p.name, said);
+    if (!line) return;
+    const c = window.rcCharacters.byName(p.name);
+    clearTimeout(replyTimer);
+    replyTimer = setTimeout(() => {
+      if (!view || online() || !view.players[pi]) return;
+      chat.receive(Object.assign({ t: 'say', seat: pi, name: p.name, av: c ? c.av : undefined }, line.sticker ? { sticker: line.sticker } : { text: line.text }));
+    }, 900 + Math.random() * 900);
+  }
+  const chat = window.rcChat ? window.rcChat.mount({ dock: document.getElementById('chatDock'),
+    get local() { return !online(); }, get phrases() { return online() ? undefined : PHRASES; },
+    send: (m) => (online() ? ctrl.send(m) : localSay(m)), mySeat,
     // messages appear as a bubble beside the sender's seat at the table (yours: above your hand)
-    anchor: (seat) => (eyeRoom && seat === eyeRoom.you ? document.getElementById('meSeat') : document.querySelector('#opps [data-seat="' + seat + '"]')) }) : null;
+    anchor: (seat) => (seat === mySeat() ? document.getElementById('meSeat') : document.querySelector('#opps [data-seat="' + seat + '"]')) }) : null;
   if (chat) chat.setVisible(false);
   function OnlineGame(first) {
     let ws = null, live = true, tries = 0, timer = 0, rejoin = null;
@@ -1346,6 +1422,7 @@
   // tabs: Vs Computer / With Friends. Online (matchmaking with other players) joins them when it is ready:
   // add ['online', 'tabOnline', 'panelOnline'] here and remove `hidden` from #tabOnline.
   const TABS = [['local', 'tabLocal', 'panelLocal'], ['friends', 'tabFriends', 'panelFriends']];
+  let revealWheels = () => {};   // set once the wheels below are built
   function pickTab(which) {
     const pick = TABS.some((t) => t[0] === which) ? which : 'local';
     for (const [id, tab, panel] of TABS) {
@@ -1353,6 +1430,7 @@
       $(tab).setAttribute('aria-selected', String(on)); $(tab).tabIndex = on ? 0 : -1; $(panel).hidden = !on;
     }
     if (pick !== 'online') store.set('ekahTab', pick);
+    if (pick === 'local') revealWheels();
   }
   TABS.forEach(([id, tab]) => {
     $(tab).addEventListener('click', () => pickTab(id));
@@ -1376,13 +1454,35 @@
       onPick(b.dataset.v);
     });
   }
-  const dots = (k) => '<span class="mini-av">' + Array.from({ length: k }, (_, j) => '<span style="--c:' + AVATAR_COLORS[(j + 1) % AVATAR_COLORS.length] + '"></span>').join('') + '</span>';
-  chipGroup($('botChips'), [1, 2, 3, 4, 5].map((k) => ({ v: k, label: k + ' computer ' + (k === 1 ? 'player' : 'players'), html: k + dots(Math.min(k, 3)) })),
+  /* Number wheels (like an alarm clock): spin a column up or down, the number in the gold window is picked.
+     They drive the hidden selects, so the rest of the page reads the choice the same way as before. */
+  function wheel(box, items, current, onPick) {
+    const H = 44;
+    box.innerHTML = items.map((it) => '<div class="wheel-it" role="option" data-v="' + it.v + '" aria-label="' + esc(it.label) + '">' + it.html + '</div>').join('');
+    const its = Array.from(box.children);
+    let at = Math.max(0, items.findIndex((it) => String(it.v) === String(current))), timer = 0;
+    const mark = (i, quiet) => {
+      i = Math.max(0, Math.min(items.length - 1, i));
+      its.forEach((x, j) => { x.classList.toggle('on', j === i); x.setAttribute('aria-selected', String(j === i)); });
+      if (i !== at || quiet === 'first') { if (i !== at && !quiet) try { window.rcSfx && window.rcSfx.ui('tick', { vol: 0.45 }); } catch (e) { /* no sound */ } at = i; onPick(String(items[i].v)); }
+    };
+    const go = (i, smooth) => box.scrollTo({ top: Math.max(0, Math.min(items.length - 1, i)) * H, behavior: smooth ? 'smooth' : 'auto' });
+    requestAnimationFrame(() => { go(at); });
+    mark(at, 'first');
+    box.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(() => mark(Math.round(box.scrollTop / H)), 70); }, { passive: true });
+    its.forEach((x, j) => x.addEventListener('click', () => go(j, true)));
+    box.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault(); go(at + (e.key === 'ArrowDown' ? 1 : -1), true);
+    });
+    return { reveal: () => go(at) };
+  }
+  const botWheel = wheel($('botWheel'), [1, 2, 3, 4, 5, 6].map((k) => ({ v: k, label: k + ' computer ' + (k === 1 ? 'player' : 'players'), html: String(k) })),
     store.get('ekahBots') || '3', (v) => { $('bots').value = v; store.set('ekahBots', v); });
   $('bots').value = store.get('ekahBots') || '3';
-  const scoreNow = $('localTarget').value;
-  chipGroup($('scoreChips'), [100, 200, 250, 300, 500].map((v) => ({ v: v, label: v + ' points', html: String(v) })).concat([{ v: 'custom', label: 'Custom score', html: 'Custom' }]),
-    scoreNow, (v) => { $('localTarget').value = v; $('localTarget').dispatchEvent(new Event('change')); });
+  const scoreWheel = wheel($('scoreWheel'), [100, 150, 200, 250, 300, 500].map((v) => ({ v: v, label: 'Play to ' + v + ' points', html: String(v) })).concat([{ v: 'custom', label: 'Custom score', html: '<small>Custom</small>' }]),
+    $('localTarget').value, (v) => { if ($('localTarget').value === v) return; $('localTarget').value = v; $('localTarget').dispatchEvent(new Event('change')); });
+  revealWheels = () => { botWheel.reveal(); scoreWheel.reveal(); };
   /* House rules switches: two toggles, used on the vs-computer panel and (host only) in a room's lobby. */
   const HOUSE = [
     { k: 'stack', t: 'Stack Rin and Mahakal', on: 'Answer +2 / +4 with another one and pass it on.', off: 'Off: a Rin or Mahakal is always taken.' },
@@ -1422,7 +1522,7 @@
     const box = $('cardThemes'); if (!box) return;
     const sample = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'rin', suit: 'JAL' }, { type: 'mahakal', suit: null }];
     // In the app some card styles are bought with coins (/rc-rewards.js rcLooks; prices in src/economy/rules.ts SHOP "ekah-…")
-    const L = window.rcLooks, locked = (k) => !!(L && L.item('ekah-' + k) && !L.owned('ekah-' + k));
+    const L = window.rcLooks, locked = (k) => OPEN_FOR_TESTING.indexOf(k) < 0 && !!(L && L.item('ekah-' + k) && !L.owned('ekah-' + k));
     const using = store.get('ekahCards');
     if (L && using && locked(using)) L.keep('ekah-' + using);       // a style already in use before it cost coins stays
     box.innerHTML = CARD_STYLES.map(([k, n]) => '<button type="button" data-cards="' + k + '" aria-pressed="false"' + (locked(k) ? ' class="locked"' : '') + '><span class="cs-prev" data-cards-prev="' + k + '">' + sample.map((c) => cardHTML(c)).join('') + backHTML() + '</span>' + n
@@ -1443,7 +1543,7 @@
   $('homeFan').innerHTML = [{ type: 'num', suit: 'AGNI', value: 7 }, { type: 'maya', suit: 'JAL' }, { type: 'num', suit: 'PRITHVI', value: 9 }, { type: 'mahakal', suit: null }].map((c) => cardHTML(c)).join('');
   function playLocalGame() {
     const target = localPick.read();
-    if (target === null) { $('localErr').textContent = 'Enter a winning score from 50 to 1000.'; return; }
+    if (target === null) { $('localErr').textContent = 'Enter a winning score from 50 to 2000.'; return; }
     $('localErr').textContent = '';
     store.set('ekahTarget', String(target));
     ctrl = LocalGame(playerName(), Number($('bots').value), target, null, store.get('ekahLevel') || 'normal', houseRead('local'), null);

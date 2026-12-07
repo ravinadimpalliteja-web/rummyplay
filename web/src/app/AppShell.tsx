@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { EyeIcon } from "../ui/EyeIcon";
 import { App as NativeApp } from "@capacitor/app";
 import { isListed, type GameId } from "../domain/game";
 import { isIOSWeb, openPage, pageHref } from "../lib/native";
@@ -6,7 +7,8 @@ import { chatterMode, setChatterMode } from "../lib/characters";
 import AccountSection, { AxSheet, SaveProgressCard } from "./AccountSection";
 import { motionReduced, setMotionReduced } from "../lib/motion";
 import { SAVE_KEYS, chessInProgress, hasSavedGame, sudokuInProgress } from "../lib/localSave";
-import { openAuth, useAccount } from "../auth/account";
+import { createAccount, openAuth, useAccount } from "../auth/account";
+import { offerToSave, rememberUser } from "../lib/credentials";
 import { supabase } from "../lib/supabase";
 import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "../home/GameArt";
 import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
@@ -138,6 +140,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
   const [picking, setPicking] = useState(false);
   const [acct, setAcct] = useState(false);
   const [genderOpen, setGenderOpen] = useState(false);
+  const [saveAsk, setSaveAsk] = useState(false);
   const [welcome, setWelcome] = useState(() => {
     try {
       if (window.localStorage.getItem(ONBOARD_KEY)) return false;
@@ -214,6 +217,12 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
       const ms = flyCoins(document.querySelector(".rx-earned .rx-pill")?.getBoundingClientRect() ?? null);
       setEarned(null);
       window.setTimeout(() => window.dispatchEvent(new CustomEvent("rc:coins-release")), Math.max(0, ms - 350));
+      /* the first finished game: offer to save it, once, to guests */
+      if (supabase && (!acctSession || acctGuest)) {
+        let asked = true;
+        try { asked = !!window.localStorage.getItem(SAVE_ASKED); if (!asked) window.localStorage.setItem(SAVE_ASKED, "1"); } catch { /* storage off */ }
+        if (!asked) window.setTimeout(() => setSaveAsk(true), Math.max(600, ms + 200));
+      }
     }} />}
     {picking && <AvatarPicker onClose={() => setPicking(false)} name={acctName ?? undefined} />}
     {!welcome && !gender && <GenderGate />}
@@ -222,76 +231,81 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
       <GenderChips value={gender} onPick={g => { setMyGender(g); setGenderOpen(false); }} />
     </AxSheet>}
     {acct && <AccountMenu onClose={() => setAcct(false)} onAvatar={() => { setAcct(false); setPicking(true); }} onProfile={() => { setAcct(false); onTab("profile"); }} />}
-    {welcome && ready && <Welcome onDone={play => {
+    {welcome && ready && <Welcome onDone={signIn => {
       setWelcome(false);
       try { window.localStorage.setItem(ONBOARD_KEY, "1"); } catch { /* storage off */ }
-      if (play && games.some(g => g.id === "ludo")) { pickGame("ludo"); onOpen("ludo"); }
+      if (signIn) openAuth("signin");
     }} />}
+    {saveAsk && <SaveAsk onClose={() => setSaveAsk(false)} />}
   </div>;
 }
 
-/* ---------- first launch: Welcome · Pick your avatar · First gift → Ludo vs computer ---------- */
+/* ---------- first launch: one screen (gender, avatar, today's gift) ---------- */
 const ONBOARD_KEY = "rc-onboarded";
-function Welcome({ onDone }: { onDone: (play: boolean) => void }) {
-  const [step, setStep] = useState(0);
+function Welcome({ onDone }: { onDone: (signIn: boolean) => void }) {
   const mine = useMyAvatar();
-  const [pick, setPick] = useState(mine);
   const gender = useMyGender();
-  const [tab, setTab] = useState<"people" | "animals">("people");
-  const [gift, setGift] = useState(0);
-  const list = [{ id: NO_AVATAR, name: "No avatar", kind: "none" }, ...sortPeople(avatarList().filter(x => (tab === "animals") === (x.kind === "animal")), gender)];
+  const [pick, setPick] = useState(mine);
+  const all = avatarList();
+  const list = [...sortPeople(all.filter(x => x.kind !== "animal"), gender), ...all.filter(x => x.kind === "animal")];
   const w = useWallet();
   const daily = R.dailyStatus(w, Date.now());
-  const next = () => setStep(s => s + 1);
-  const { session, guest } = useAccount();
-  const signedIn = !!session && !guest;
-  const steps = signedIn ? 3 : 4;
+  const start = () => {
+    setMyAvatar(pick);
+    if (!daily.done) { const c = claimDaily(); if (c) { uiSfx("gift"); toast(`+${fmtCoins(c)} · Today's gift`); } }
+    buzz(20);
+    onDone(false);
+  };
   return <div className="rx-scrim rx-welcome" role="presentation">
-    <div className="rx-wl-card" role="dialog" aria-modal="true" aria-labelledby="rx-wl-t">
-      <div className="rx-wl-dots" aria-hidden="true">{Array.from({ length: steps }, (_, i) => i).map(i => <span key={i} className={i === step ? "on" : ""} />)}</div>
-      {step === 0 && <>
-        <img className="rx-wl-logo" src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} />
-        <h2 id="rx-wl-t">Welcome to Ambaro</h2>
-        <p>Ludo, Snakes &amp; Ladders, EKAH, Chess, Sudoku and Word Puzzle. Play the computer offline, or make a room and play with friends.</p>
-        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={next}>LET'S GO</button>
-      </>}
-      {step === 1 && <>
-        <h2 id="rx-wl-t">About you</h2>
-        <p className="rx-wl-lbl">Your gender <b>Required</b></p>
-        <GenderChips value={gender} required onPick={g => setMyGender(g)} />
-        <p className="rx-wl-lbl">Pick an avatar</p>
-        <div className="rx-avtabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === "people"} className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
-          <button type="button" role="tab" aria-selected={tab === "animals"} className={tab === "animals" ? "on" : ""} onClick={() => setTab("animals")}>Animals</button>
-        </div>
-        <div className="rx-avgrid rx-wl-grid">
-          {list.map(x => <button key={x.id} type="button" className={`rx-avopt${pick === x.id ? " on" : ""}`} aria-pressed={pick === x.id} onClick={() => setPick(x.id)}>
-            <Avatar id={x.id} size={56} /><span>{x.name}</span>
-          </button>)}
-        </div>
-        <button type="button" className="rx-btn rx-saffron rx-wide" disabled={!gender} onClick={() => { setMyAvatar(pick); next(); }}>CONTINUE</button>
-        {!gender && <p className="rx-wl-need">Choose your gender to continue</p>}
-      </>}
-      {step === 2 && <>
-        <span className="rx-wl-gift" aria-hidden="true"><Coin size={72} /></span>
-        <h2 id="rx-wl-t">{gift ? `+${fmtCoins(gift)} coins!` : "Your first gift"}</h2>
-        <p>{gift ? "Come back tomorrow for the next gift. Now let's play a quick game of Ludo against the computer." : "A gift is waiting for you every day. Collect today's one now."}</p>
-        {!gift && !daily.done
-          ? <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { const c = claimDaily(); setGift(c || 1); buzz(20); uiSfx("gift"); }}>COLLECT {fmtCoins(daily.coins)}</button>
-          : signedIn ? <button type="button" className="rx-btn rx-green rx-wide" onClick={() => onDone(true)}><Icon name="play" size={20} />PLAY LUDO</button>
-            : <button type="button" className="rx-btn rx-saffron rx-wide" onClick={next}>NEXT</button>}
-      </>}
-      {step === 3 && <>
-        <img className="rx-wl-logo" src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} />
-        <h2 id="rx-wl-t">Save your progress</h2>
-        <p>Create a free account to keep your coins, levels and wins safe on any phone, and play with friends in rooms.</p>
-        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { onDone(false); openAuth("signup"); }}>CREATE ACCOUNT</button>
-        <button type="button" className="ax-ghost" onClick={() => { onDone(false); openAuth("signin"); }}>I have an account · Sign in</button>
-        <button type="button" className="ax-link" onClick={() => onDone(true)}>Play as guest</button>
-      </>}
-      {step < 3 && (gender || step > 1) && <button type="button" className="rx-wl-skip" onClick={() => (!gender ? setStep(1) : signedIn ? onDone(false) : setStep(3))}>{step === 2 && (gift || daily.done) ? "Not now" : "Skip"}</button>}
+    <div className="rx-wl-card rx-wl-one" role="dialog" aria-modal="true" aria-labelledby="rx-wl-t">
+      <img className="rx-wl-logo" src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} />
+      <h2 id="rx-wl-t">Welcome to Ambaro</h2>
+      <p className="rx-wl-lbl">You are <b>Required</b></p>
+      <GenderChips value={gender} required onPick={g => setMyGender(g)} />
+      <p className="rx-wl-lbl">Your avatar</p>
+      <div className="rx-wl-strip" role="radiogroup" aria-label="Pick an avatar">
+        {list.map(x => <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} aria-label={x.name} className={pick === x.id ? "on" : ""} onClick={() => setPick(x.id)}>
+          <Avatar id={x.id} size={56} />
+        </button>)}
+      </div>
+      <button type="button" className="rx-btn rx-saffron rx-wide rx-wl-go" disabled={!gender} onClick={start}>
+        START{!daily.done && <> · +{fmtCoins(daily.coins)} <Coin size={22} /></>}
+      </button>
+      {!gender && <p className="rx-wl-need">Choose who you are to start</p>}
+      <button type="button" className="ax-link" onClick={() => { setMyAvatar(pick); onDone(true); }}>I have an account · Sign in</button>
     </div>
   </div>;
+}
+
+/* Asked once, after the first finished game: keep the coins and wins with a free account. */
+const SAVE_ASKED = "rc-save-asked";
+function SaveAsk({ onClose }: { onClose: () => void }) {
+  const [name, setName] = useState("");
+  const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErr("");
+    const m = await createAccount(name, pw);
+    setBusy(false);
+    if (m) { setErr(m); return; }
+    void rememberUser(name.trim()); void offerToSave(name.trim(), pw);
+    toast(`Saved · Welcome, ${name.trim()}!`);
+    onClose();
+  };
+  return <AxSheet title="Save your coins and wins" onClose={onClose}>
+    <p>You finished your first game! Make a free account so nothing is lost if you change phones.</p>
+    <form className="ax-form" onSubmit={e => void save(e)}>
+      <label>Username<input name="username" id="rc-username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="e.g. RaviKing" /></label>
+      <label>Password<span className="ax-pw"><input name="password" id="rc-password" type={show ? "text" : "password"} autoComplete="new-password" minLength={6} value={pw} onChange={e => setPw(e.target.value)} placeholder="At least 6 characters" />
+        <button type="button" onClick={() => setShow(v => !v)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"}><EyeIcon open={!show} /></button></span></label>
+      {err && <p className="ax-err" role="alert">{err}</p>}
+      <button className="rx-btn rx-saffron rx-wide" type="submit" disabled={busy || !name || pw.length < 6}>{busy ? "PLEASE WAIT…" : "CREATE ACCOUNT"}</button>
+      <button type="button" className="ax-link" onClick={onClose}>Later</button>
+    </form>
+  </AxSheet>;
 }
 
 /* Players who had the app before gender was asked: one sheet, once, that closes only after they choose. */

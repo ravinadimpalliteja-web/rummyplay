@@ -18,7 +18,8 @@
      chat.setVisible(b) show the chat button only while in a room
      chat.destroy()
 
-   The server checks every message (length, stickers, a word filter and a rate limit, server/hub.js roomSay).
+   The server checks every message (length, stickers, the word filter and a rate limit, server/hub.js roomSay); bad words
+   are also masked here (rc-filter.js), so messages against the computer are covered too.
    Stickers: /stickers/<name>.webp (the user's two Ambaro elephant sheets, 30 stickers, most-used order). */
 (function () {
   'use strict';
@@ -281,6 +282,7 @@
     }
     function add(m, quiet) {
       if (!m || (!m.text && !m.sticker)) return;
+      if (m.text && window.rcFilter) m = Object.assign({}, m, { text: window.rcFilter.clean(m.text) });   // bad words -> stars
       if (!isMe(m) && muted.has(m.seat)) return;    // muted player: nothing shows
       items.push(m); if (items.length > 60) items.shift();
       if (open && list) paintList();

@@ -10,7 +10,7 @@
   const WILDS = ['brahma', 'mahakal'];
   const HAND_SIZE = 7;
   const TARGET = 250;
-  const TARGET_MIN = 50, TARGET_MAX = 1000, TARGET_STEP = 50;
+  const TARGET_MIN = 50, TARGET_MAX = 2000, TARGET_STEP = 10;
   /* Jodi: play both copies of a number card together to use its suit's power. */
   const POWERS = {
     AGNI: 'The next player draws 1 card',

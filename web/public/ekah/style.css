@@ -487,6 +487,29 @@ button.card { cursor: default; }
 :root[data-cards="folk"] .card.back .stripes:not([data-cards-prev] *), [data-cards-prev="folk"] .card.back .stripes { opacity:0 }
 :root[data-cards="folk"] .card.back:not([data-cards-prev] *)::before, [data-cards-prev="folk"] .card.back::before { content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 100%,transparent 38%,rgba(245,230,200,.55) 40%,rgba(245,230,200,.55) 46%,transparent 48%) 0 0/calc(var(--cw)*.28) calc(var(--cw)*.2) }
 :root[data-cards="folk"] .card.back .word:not([data-cards-prev] *), [data-cards-prev="folk"] .card.back .word { color:#F5E6C8;-webkit-text-stroke-color:#4A1A0A }
+/* Mayura (peacock): painted card art in /ekah/cards/ (made with ChatGPT from our design); numbers and names are drawn in gold on top */
+:root[data-cards="mayura"] .card:not([data-cards-prev] *), [data-cards-prev="mayura"] .card { --ring:36.5%;--rib:87%;border:0;border-radius:calc(var(--cw)*.075);background:#14301f center/100% 100% no-repeat;box-shadow:0 5px 10px rgba(0,0,0,.45) }
+:root[data-cards="mayura"] .card.s-AGNI:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.s-AGNI { background-image:url(/ekah/cards/agni.webp) }
+:root[data-cards="mayura"] .card.s-JAL:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.s-JAL { background-image:url(/ekah/cards/jal.webp) }
+:root[data-cards="mayura"] .card.s-PRITHVI:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.s-PRITHVI { background-image:url(/ekah/cards/prithvi.webp) }
+:root[data-cards="mayura"] .card.s-VAYU:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.s-VAYU { background-image:url(/ekah/cards/vayu.webp);--ring:37.5%;--rib:88% }
+:root[data-cards="mayura"] .card.wild:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.wild { background-image:url(/ekah/cards/wild.webp);--ring:37.5%;--rib:88% }
+:root[data-cards="mayura"] .card.back:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.back { background-image:url(/ekah/cards/back.webp) }
+:root[data-cards="mayura"] .card .disc:not([data-cards-prev] *), [data-cards-prev="mayura"] .card .disc { display:none }
+:root[data-cards="mayura"] .card .quad:not([data-cards-prev] *), [data-cards-prev="mayura"] .card .quad { display:none }
+:root[data-cards="mayura"] .card .dia:not([data-cards-prev] *), [data-cards-prev="mayura"] .card .dia { display:none }
+:root[data-cards="mayura"] .card > .icon:not([data-cards-prev] *), [data-cards-prev="mayura"] .card > .icon { display:none }
+:root[data-cards="mayura"] .card.back .stripes:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.back .stripes { display:none }
+:root[data-cards="mayura"] .card.back .word:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.back .word { display:none }
+:root[data-cards="mayura"] .card .big:not([data-cards-prev] *), [data-cards-prev="mayura"] .card .big { font-family:Cinzel,"Playfair Display",Georgia,serif;font-weight:900;top:var(--ring);transform:translateY(-52%);font-size:calc(var(--cw)*.5);background:linear-gradient(180deg,#FFF4C2 0%,#F7D46B 35%,#C98A1E 62%,#FFE08A 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0;text-shadow:none;filter:drop-shadow(0 calc(var(--cw)*.012) 0 #3a1d02) drop-shadow(0 0 calc(var(--cw)*.03) rgba(0,0,0,.8)) }
+:root[data-cards="mayura"] .card .big.sm:not([data-cards-prev] *), [data-cards-prev="mayura"] .card .big.sm { font-size:calc(var(--cw)*.34) }
+:root[data-cards="mayura"] .card .corner:not([data-cards-prev] *), [data-cards-prev="mayura"] .card .corner { left:calc(var(--cw)*.045);top:calc(var(--cw)*.04);min-width:calc(var(--cw)*.2);height:calc(var(--cw)*.2);padding:0 calc(var(--cw)*.02);box-sizing:border-box;border-radius:calc(var(--cw)*.1);background:radial-gradient(circle at 50% 35%,#3a2410,#120a04);box-shadow:0 0 0 calc(var(--cw)*.012) #E9C46A;display:grid;place-items:center;font-family:Cinzel,"Playfair Display",Georgia,serif;font-weight:900;font-size:calc(var(--cw)*.13);color:#F7D46B;-webkit-text-stroke:0;text-shadow:none }
+:root[data-cards="mayura"] .card .corner.ci svg:not([data-cards-prev] *), [data-cards-prev="mayura"] .card .corner.ci svg { display:none }
+:root[data-cards="mayura"] .card.t-chakra .corner:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.t-chakra .corner { background:center/72% no-repeat url(/ekah/cards/chakra.webp),radial-gradient(circle at 50% 35%,#3a2410,#120a04) }
+:root[data-cards="mayura"] .card.t-maya .corner:not([data-cards-prev] *), [data-cards-prev="mayura"] .card.t-maya .corner { background:center/78% no-repeat url(/ekah/cards/maya.webp),radial-gradient(circle at 50% 35%,#3a2410,#120a04) }
+:root[data-cards="mayura"] .card.t-chakra:not([data-cards-prev] *)::after, [data-cards-prev="mayura"] .card.t-chakra::after { content:"";position:absolute;left:26%;width:48%;top:var(--ring);aspect-ratio:1;transform:translateY(-50%);background:center/contain no-repeat url(/ekah/cards/chakra.webp);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)) }
+:root[data-cards="mayura"] .card.t-maya:not([data-cards-prev] *)::after, [data-cards-prev="mayura"] .card.t-maya::after { content:"";position:absolute;left:24%;width:52%;top:var(--ring);aspect-ratio:1;transform:translateY(-50%);background:center/contain no-repeat url(/ekah/cards/maya.webp);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)) }
+:root[data-cards="mayura"] .card .pill:not([data-cards-prev] *), [data-cards-prev="mayura"] .card .pill { top:var(--rib);bottom:auto;left:0;right:0;transform:translateY(-50%);padding:0;border-radius:0;background:none;box-shadow:none;text-align:center;font-family:Cinzel,"Playfair Display",Georgia,serif;font-weight:800;font-size:calc(var(--cw)*.088);letter-spacing:.06em;line-height:1;background:linear-gradient(180deg,#FFF4C2 0%,#F7D46B 35%,#C98A1E 62%,#FFE08A 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0;text-shadow:none }
 .card-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .card-themes button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 10px; border-radius: 14px; border: 2px solid var(--line); background: rgba(0,0,0,.2); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .card-themes button[aria-pressed="true"] { border-color: var(--gold); }
@@ -544,3 +567,43 @@ button.card { cursor: default; }
 .bubble.side.left { transform: translate(-100%, -50%); }
 .bubble.side::after { display: none; }
 @keyframes bubside { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- the winner's moment (client.js celebrate / peacock) ---------- */
+/* the points counting up above the winner while the other hands fly in */
+.tally { position: fixed; z-index: 3; transform: translateX(-50%); font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 40px; line-height: 1; color: var(--gold); -webkit-text-stroke: 6px var(--gold-ink); paint-order: stroke fill; pointer-events: none; animation: tallyin .3s ease-out both; }
+@keyframes tallyin { from { opacity: 0; transform: translate(-50%, 10px) scale(.6); } }
+/* the card peacock: winning the match */
+.peacock { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; background: radial-gradient(circle at 50% 44%, rgba(0,0,0,.25), rgba(0,0,0,.72)); cursor: pointer; animation: pkfade .4s ease-out both; overflow: hidden; grid-template: 100% / 100%; }
+@keyframes pkfade { from { opacity: 0; } }
+.peacock > * { grid-area: 1 / 1; }
+.pk-rays { position: absolute; left: 50%; top: 50%; margin: -80vmax 0 0 -80vmax; width: 160vmax; height: 160vmax; border-radius: 50%; background: repeating-conic-gradient(rgba(255,201,60,.16) 0 8deg, transparent 8deg 20deg); animation: pkfade 1s .7s both, pkspin 22s linear infinite; }
+@keyframes pkspin { to { transform: rotate(360deg); } }
+.pk-fan { --cw: clamp(46px, 13vw, 64px); position: relative; width: 0; height: 0; transform: translateY(-18px); }
+.pk-card { position: absolute; left: calc(var(--cw) / -2); top: calc(var(--cw) * -3.4); transform-origin: calc(var(--cw) / 2) calc(var(--cw) * 3.4); opacity: 0; animation: pkfan .9s calc(.1s + var(--i) * .05s) cubic-bezier(.2,1.3,.4,1) both; }
+.pk-card .card { box-shadow: 0 8px 18px rgba(0,0,0,.45); }
+@keyframes pkfan { from { opacity: 0; transform: rotate(0) scale(.6); } to { opacity: 1; transform: rotate(var(--a)) scale(1); } }
+.pk-av { width: clamp(110px, 32vw, 150px); height: clamp(110px, 32vw, 150px); transform: translateY(-18px); border-radius: 50%; border: 5px solid #ffd27a; box-shadow: 0 0 0 4px #06261d, 0 0 44px rgba(255,210,122,.85); overflow: hidden; line-height: 0; animation: pkpop .6s 1s both; }
+.pk-av .seat-av, .pk-av svg { display: block; width: 100%; height: 100%; }
+@keyframes pkpop { 0% { opacity: 0; transform: translateY(-18px) scale(.3); } 70% { opacity: 1; transform: translateY(-18px) scale(1.1); } 100% { opacity: 1; transform: translateY(-18px) scale(1); } }
+.pk-crown { width: 66px; height: 50px; color: var(--gold); transform: translateY(calc(-18px - clamp(55px, 16vw, 75px) - 30px)); animation: pkdrop .7s 1.5s both; }
+@keyframes pkdrop { 0% { opacity: 0; translate: 0 -120px; rotate: -20deg; } 60% { opacity: 1; translate: 0 8px; rotate: 4deg; } 100% { opacity: 1; translate: 0 0; rotate: 0deg; } }
+.pk-rib { transform: translateY(calc(clamp(55px, 16vw, 75px) + 40px)); font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; padding: 10px 26px 8px; border-radius: 14px; background: linear-gradient(#ffd27a, #e9a23b); color: #3b2406; box-shadow: 0 6px 0 #9a5d12; white-space: nowrap; animation: pkrib .5s 2s both; }
+@keyframes pkrib { 0% { opacity: 0; scale: .4; } 70% { opacity: 1; scale: 1.08; } 100% { opacity: 1; scale: 1; } }
+.pk-sub { transform: translateY(calc(clamp(55px, 16vw, 75px) + 92px)); color: #fff; font-weight: 700; font-size: 15px; text-shadow: 0 1px 3px rgba(0,0,0,.6); animation: pkfade .5s 2.4s both; }
+@media (prefers-reduced-motion: reduce) { .peacock, .peacock * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* vs computer: number wheels for computer players and the winning score */
+.wheels { display: flex; gap: 14px; justify-content: center; }
+.wheel-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; max-width: 150px; }
+.wheel { position: relative; width: 100%; height: 156px; border-radius: 16px; background: rgba(0,0,0,.28); border: 2px solid var(--line); overflow: hidden; }
+.wheel-sc { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 56px 0; box-sizing: border-box; overscroll-behavior: contain; }
+.wheel-sc::-webkit-scrollbar { display: none; }
+.wheel-sc:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; border-radius: 14px; }
+.wheel-it { height: 44px; display: grid; place-items: center; scroll-snap-align: center; font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.35); cursor: pointer; transition: color .15s, transform .15s; }
+.wheel-it small { font-size: 17px; }
+.wheel-it.on { color: var(--gold); transform: scale(1.15); }
+.wheel::before { content: ""; position: absolute; left: 6px; right: 6px; top: 56px; height: 44px; border-radius: 10px; border: 2px solid var(--gold); background: rgba(255,201,60,.08); pointer-events: none; }
+.wheel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(6,30,22,.95), transparent 32%, transparent 68%, rgba(6,30,22,.95)); pointer-events: none; }
+.wheel-custom { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 4px; font-weight: 700; color: var(--muted); }
+.wheel-custom[hidden] { display: none; }
+.wheel-custom input { width: 110px; height: 42px; border-radius: 12px; border: 2px solid var(--gold); background: rgba(0,0,0,.28); color: #fff; font-weight: 800; font-size: 18px; text-align: center; }

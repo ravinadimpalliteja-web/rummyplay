@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { startLookSync } from "./look";
+import { EyeIcon } from "../ui/EyeIcon";
 import { createPortal } from "react-dom";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import {
-  APP_AUTH_CALLBACK, USERNAME_HINT, USERNAME_RE, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, sendSignInLink, signInWithUsername,
+  APP_AUTH_CALLBACK, RUDE_NAME, USERNAME_HINT, USERNAME_RE, rudeName, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, sendSignInLink, signInWithUsername,
   signedOutOnPurpose, startAccount, useAccount, usernameAvailable, usernameEmail, type AuthReason
 } from "./account";
 import { lastUser, offerToSave, rememberUser, savedSignIn } from "../lib/credentials";
 
 type Tab = "signin" | "signup" | "forgot" | "link";
 type Busy = "guest" | "google" | "form" | "signout" | "username" | "reset" | "link" | null;
-type Avail = "idle" | "checking" | "free" | "taken" | "bad";
+type Avail = "idle" | "checking" | "free" | "taken" | "bad" | "rude";
 
 const INTRO: Record<AuthReason, string> = {
   signin: "Sign in with your username to play with friends. No email needed.",
@@ -32,6 +34,7 @@ function useAvailability(name: string, enabled: boolean): Avail {
   useEffect(() => {
     if (!enabled || !name) { setAvail("idle"); return; }
     if (!USERNAME_RE.test(name)) { setAvail("bad"); return; }
+    if (rudeName(name)) { setAvail("rude"); return; }
     setAvail("checking");
     let live = true;
     const t = window.setTimeout(() => {
@@ -47,6 +50,7 @@ function AvailLine({ avail }: { avail: Avail }) {
   if (avail === "checking") return <small className="auth-hint">Checking…</small>;
   if (avail === "free") return <small className="auth-hint ok">✓ Available</small>;
   if (avail === "taken") return <small className="auth-hint bad">✗ Already taken</small>;
+  if (avail === "rude") return <small className="auth-hint bad">✗ {RUDE_NAME}</small>;
   return <small className="auth-hint bad">{USERNAME_HINT}</small>;
 }
 
@@ -59,7 +63,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   const [tab, setTab] = useState<Tab>("signin");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [password2, setPassword2] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState("");
@@ -76,7 +80,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   const signupAvail = useAvailability(name, open && tab === "signup" && !needsUsername);
   const pickAvail = useAvailability(pick, open && needsUsername);
 
-  useEffect(() => { startAccount(); }, []);
+  useEffect(() => { startAccount(); startLookSync(); }, []);
   useEffect(() => { void lastUser().then(u => setKnown(u)); }, []);
   /* Signing in: the username used last on this phone is already filled in, and the cursor waits in the password box. */
   useEffect(() => {
@@ -145,8 +149,8 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     const u = name.trim();
     if (!USERNAME_RE.test(u)) { setError(`Usernames are ${USERNAME_HINT}.`); return; }
     if (password.length < 6) { setError("Use a password with at least 6 characters."); return; }
-    if (tab === "signup" && password !== password2) { setError("The two passwords don't match."); return; }
     if (tab === "signup" && signupAvail === "taken") { setError("That username is taken. Try another one."); return; }
+    if (tab === "signup" && rudeName(u)) { setError(RUDE_NAME); return; }
     setBusy("form"); setError("");
     try {
       if (guest) await c.auth.signOut();               // a guest creating an account starts a fresh one
@@ -166,7 +170,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
         void rememberUser(u); setKnown(u);
         void offerToSave(u, password);
       }
-      setPassword(""); setPassword2("");
+      setPassword("");
     } catch (x) {
       const msg = x instanceof Error ? x.message : String(x);
       setError(/email confirmation/.test(msg) ? msg : friendly(msg, tab));
@@ -181,7 +185,6 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     if (pickAvail === "taken") { setError("That username is taken. Try another one."); return; }
     const withPw = !!session && isGoogle(session);
     if (withPw && password.length < 6) { setError("Use a password with at least 6 characters."); return; }
-    if (withPw && password !== password2) { setError("The two passwords don't match."); return; }
     setBusy("username"); setError("");
     if (withPw && c) {
       const { error: pwErr } = await c.auth.updateUser({ password });
@@ -189,7 +192,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     }
     const err = await claimUsername(u);
     setBusy(null);
-    if (err) setError(err); else { setPassword(""); setPassword2(""); setToast(`You're ${u} now.`); }
+    if (err) setError(err); else { setPassword(""); setToast(`You're ${u} now.`); }
   };
 
   const sendReset = async (e: FormEvent) => {
@@ -333,11 +336,10 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
         <h2 id="auth-title">Pick your username</h2>
         <p className="auth-intro">{session && isGoogle(session) ? "Pick a username and your own password. Next time you can sign in with them, or with Google again." : INTRO.username}</p>
         <form onSubmit={e => void savePick(e)} className="auth-form">
-          <label>Username<input autoFocus autoComplete="username" maxLength={16} value={pick} onChange={e => setPick(e.target.value.replace(/\s/g, ""))} placeholder="e.g. RaviKing" /></label>
+          <label>Username<input autoFocus name="username" autoComplete="username" maxLength={16} value={pick} onChange={e => setPick(e.target.value.replace(/\s/g, ""))} placeholder="e.g. RaviKing" /></label>
           <AvailLine avail={pickAvail} />
           {session && isGoogle(session) && <>
-            <label>Password<input type="password" autoComplete="new-password" minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>
-            <label>Confirm password<input type="password" autoComplete="new-password" minLength={6} required value={password2} onChange={e => setPassword2(e.target.value)} placeholder="Type it again" /></label>
+            <label>Password<span className="auth-pw"><input name="password" id="rc-password" type={showPw ? "text" : "password"} autoComplete="new-password" minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}><EyeIcon open={!showPw} /></button></span></label>
           </>}
           <button className="auth-option auth-primary" type="submit" disabled={busy !== null || pickAvail !== "free"}>{busy === "username" ? "Saving…" : "Save username"}</button>
         </form>
@@ -354,10 +356,9 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
           <button role="tab" aria-selected={tab === "signup"} className={tab === "signup" ? "on" : ""} onClick={() => { setTab("signup"); setError(""); }}>Create account</button>
         </div>
         <form onSubmit={e => void submit(e)} className="auth-form">
-          <label>Username<input autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} required value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="Your username" /></label>
+          <label>Username<input name="username" id="rc-username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} required value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="Your username" /></label>
           {tab === "signup" && <AvailLine avail={signupAvail} />}
-          <label>Password<input ref={pwRef} type="password" autoComplete={tab === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>
-          {tab === "signup" && <label>Confirm password<input type="password" autoComplete="new-password" minLength={6} required value={password2} onChange={e => setPassword2(e.target.value)} placeholder="Type it again" /></label>}
+          <label>Password<span className="auth-pw"><input ref={pwRef} name="password" id="rc-password" type={showPw ? "text" : "password"} autoComplete={tab === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}><EyeIcon open={!showPw} /></button></span></label>
           <button className="auth-option auth-primary" type="submit" disabled={busy !== null || (tab === "signup" && signupAvail === "taken")}>{busy === "form" ? "Please wait…" : tab === "signin" ? "Sign in" : "Create account"}</button>
         </form>
         {tab === "signin" && <button className="auth-option auth-mail" onClick={() => { setTab("link"); setError(""); setLinkSent(""); }}>✉ Email me a sign-in link</button>}

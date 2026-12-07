@@ -6,6 +6,7 @@
      rcCharacters.pick(n, level?)      -> n different character names for a game; with a level ("easy", "normal",
                                           "hard") the characters of that level come first
      rcCharacters.say(name, event)     -> { text } or { sticker } for that moment, or null (they don't always talk)
+     rcCharacters.reply(name, msg)     -> their answer to the player's own {text} or {sticker} (EKAH chat), or null
      rcCharacters.mode() / setMode(m)  -> "lively" (lines and stickers), "quiet" (stickers only) or "off"
                                           (Settings › Computer chatter, localStorage rc-chatter)
 
@@ -74,6 +75,35 @@
     uluka: { theyWin: 'king', youWin: 'gg', lostPiece: 'mindblown', cutBy: 'plotting' },
   };
   CAST.forEach(function (c) { var m = MORE[c.key] || {}; Object.keys(m).forEach(function (ev) { (c.says[ev] = c.says[ev] || []).push(S(m[ev])); }); });
+  /* answering the player's own chat and stickers (EKAH against the computer): friendly (gg, thanks, a hello),
+     teased (laughing, king, "got you"), hurry ("hurry up", "jaldi"), rude (the filter hid a bad word) and anything else */
+  var REPLY = {
+    meera: { friendly: [L('Aww, thank you! 😊'), S('love'), S('shy')], teased: [L('Hehe, wait and see 🙈'), S('shy')], hurry: [L('Sorry, sorry! Thinking 🙈'), S('please')],
+      rude: [L('Arre, that\'s not nice 😢'), S('cry')], chat: [L('Hehe 😊'), L('Haan, let\'s play!'), S('hi')] },
+    tara: { friendly: [L('Jeete raho, beta 🙏'), S('namaste')], teased: [L('Pride comes before a fall, beta 😄')], hurry: [L('Patience, beta. Patience.')],
+      rude: [L('Language, beta! 🙏')], chat: [L('Accha, accha'), L('Focus on your cards, beta'), S('namaste')] },
+    kabir: { friendly: [L('Obviously 😎'), S('cool')], teased: [L('You? Laughing at me? 😤'), S('revenge'), S('eyeroll')], hurry: [L('Genius takes time 😏')],
+      rude: [L('Ooh, someone\'s losing 😏'), S('eyeroll')], chat: [L('Less talk, more cards 😎'), S('cool')] },
+    veer: { friendly: [L('Respect! 💪'), S('thumbsup')], teased: [L('Bring it on! ⚔️'), S('revenge')], hurry: [L('Okay okay, charging! 🏃')],
+      rude: [L('Easy, champion. It\'s a game 😅')], chat: [L('Let\'s go! 💪'), L('All in!'), S('thumbsup')] },
+    kapi: { friendly: [S('hug'), S('dance'), L('Hee hee, thank you 🐒')], teased: [S('laugh'), L('Wait till you see my +4 🐒'), S('plotting')], hurry: [S('sleep'), L('Banana break! 🍌')],
+      rude: [S('shock'), L('Ooh, naughty! 🙊')], chat: [S('wink'), L('Hee hee 🐒'), S('laugh')] },
+    uluka: { friendly: [L('Thank you. Good game to you too.'), S('namaste')], teased: [L('Laugh now. I am calculating.'), S('plotting')], hurry: [L('A good move takes time.'), S('think')],
+      rude: [L('Hmm. Words show the mind.')], chat: [L('Hmm.'), L('Interesting.'), S('think')] },
+  };
+  CAST.forEach(function (c) { var r = REPLY[c.key] || {}; Object.keys(r).forEach(function (ev) { c.says['re_' + ev] = r[ev]; }); });
+  var STK_KIND = { gg: 'friendly', thumbsup: 'friendly', clap: 'friendly', namaste: 'friendly', hi: 'friendly', love: 'friendly', hug: 'friendly', goodluck: 'friendly', kiss: 'friendly',
+    laugh: 'teased', eyeroll: 'teased', king: 'teased', winner: 'teased', plotting: 'teased', revenge: 'teased', cool: 'teased', wink: 'teased', dance: 'teased', party: 'teased', lucky6: 'teased',
+    hurry: 'hurry', sleep: 'hurry', angry: 'rude' };
+  function kindOf(m) {
+    if (m.sticker) return STK_KIND[m.sticker] || 'chat';
+    var t = String(m.text || '').toLowerCase();
+    if (/\*{2,}/.test(t)) return 'rude';
+    if (/hurry|jaldi|fast|quick|slow|come on|chalo/.test(t)) return 'hurry';
+    if (/\bgg\b|good game|well played|nice|great|thank|thanks|shabash|wah|respect|good luck|hello|\bhi\b|namaste/.test(t)) return 'friendly';
+    if (/haha|lol|got you|loser|easy|mine|win|king|watch|revenge|😂|😈|😎/.test(t)) return 'teased';
+    return 'chat';
+  }
   var KEY = 'rc-chatter';
   var mode = function () { var m = null; try { m = localStorage.getItem(KEY); } catch (e) { /* storage off */ } return m === 'quiet' || m === 'off' ? m : 'lively'; };
   var byName = function (n) { for (var i = 0; i < CAST.length; i++) if (CAST[i].name === n) return CAST[i]; return null; };
@@ -98,6 +128,9 @@
       last = now;
       return opts[Math.floor(Math.random() * opts.length)];
     },
+    /* a computer player answers something the player said or sent ({text} or {sticker}): always a line (or a sticker
+       when the chatter is "quiet"), nothing when it is "off" */
+    reply: function (name, msg) { return this.say(name, 're_' + kindOf(msg || {}), true); },
     mode: mode,
     setMode: function (m) { try { if (m === 'lively') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m); } catch (e) { /* storage off */ } },
   };

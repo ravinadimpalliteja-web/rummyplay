@@ -1,0 +1,27 @@
+# Picks two years of daily chess puzzles (easy Monday to hard Sunday) from the Lichess puzzle database (CC0) and
+# checks each solution with Stockfish. Stockfish is only used here, at build time; it is not shipped in the app.
+name: puzzle-daily
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/determined-brown-o2nx47]
+    paths: [tools/puzzles/daily.py, .github/workflows/puzzle-daily.yml]
+permissions:
+  contents: write
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q stockfish zstd
+      - run: pip install chess==1.11.1
+      - run: curl -sSfL -o puzzles.csv.zst https://database.lichess.org/lichess_db_puzzle.csv.zst
+      - run: python tools/puzzles/daily.py puzzles.csv.zst
+      - name: Save the result to this branch
+        run: |
+          mkdir -p tools/puzzles/out && mv daily.json tools/puzzles/out/daily.json
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/puzzles/out/daily.json
+          git commit -m "puzzle-daily: picked and Stockfish-checked daily puzzles" || echo "no change"
+          git pull --rebase && git push

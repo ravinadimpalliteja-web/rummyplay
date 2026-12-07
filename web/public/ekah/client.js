@@ -736,7 +736,7 @@
   function clearCelebration() {
     celebrateTimers.forEach(clearTimeout);
     celebrateTimers = [];
-    $('fx').querySelectorAll('.banner, .confetti').forEach((el) => el.remove());
+    $('fx').querySelectorAll('.banner, .confetti, .tally, .peacock, .fly').forEach((el) => el.remove());
   }
   function handleRound(v, prev, first) {
     const over = v.phase === 'roundOver' || v.phase === 'matchOver';
@@ -754,40 +754,85 @@
     celebrated = key;
     winnerPi = v.winner;
     // the coins and XP card (rc-rewards.js) waits until the win banner and the scores have shown
-    if (v.phase === 'matchOver' && !first) window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + 4600 + 1400);
+    if (v.phase === 'matchOver' && !first) window.rcCelebrateAfter = Math.max(window.rcCelebrateAfter || 0, Date.now() + 7600);
     if (v.phase === 'matchOver' && !first && window.rcReport) window.rcReport('ekah', v.winner === v.you ? 'win' : 'lose', { online: !!(ctrl && ctrl.online), score: v.players[v.you] ? v.players[v.you].score : undefined });
     renderSeats(v); renderMe(v); layout();
     if (first || !prev || prev.phase !== 'play') { showResults(v, false); return; }
     celebrateTimers.push(setTimeout(() => celebrate(v), 500));
     if (v.winner === v.you) { const bots = v.players.map((p, i) => (p.isBot ? i : -1)).filter((i) => i >= 0); if (bots.length) charSay(v, bots[Math.floor(Math.random() * bots.length)], 'youWin', 1300, true); }
     else charSay(v, v.winner, 'theyWin', 1300, true);
-    celebrateTimers.push(setTimeout(() => showResults(v, true), v.phase === 'matchOver' ? 4600 : 3600));
+    // celebrate() shows the scores when it is done
   }
+  /* The winner's moment.
+     Every round: the cards left in the other players' hands fly across the table to the winner (that is where the
+     points come from) while the points count up beside them; then a short banner.
+     Winning the match yourself: the "card peacock" - a fan of cards in the four suit colours opens behind your avatar,
+     golden rays turn, the crown drops on. Then the scores. */
   function celebrate(v) {
-    const w = v.winner, match = v.phase === 'matchOver';
+    const w = v.winner, match = v.phase === 'matchOver', mine = w === v.you;
     Sound.play('win');
-    if (w === v.you && window.rcMoment) window.rcMoment('ekah', { banner: match ? 'MATCH WON' : 'ROUND WON · +' + v.roundPoints });
-    const banner = document.createElement('div');
-    banner.className = 'banner';
-    banner.setAttribute('role', 'status');
-    banner.innerHTML = CROWN.replace('class="crown"', '') +
-      '<b>' + esc(w === v.you ? (match ? 'You win the match!' : 'You win the round!') : v.players[w].name + (match ? ' wins the match!' : ' wins the round!')) + '</b>' +
-      '<small>+' + v.roundPoints + ' points · tap to see scores</small>';
-    banner.addEventListener('click', () => { clearCelebration(); showResults(view, true); });
-    $('fx').appendChild(banner);
-    if (REDUCED) return;
-    const colors = [SUIT_COLOR.AGNI, SUIT_COLOR.JAL, SUIT_COLOR.PRITHVI, SUIT_COLOR.VAYU, '#FFC93C', '#FFFFFF'];
-    const count = match ? 110 : 60;
-    for (let i = 0; i < count; i++) {
-      const c = document.createElement('i');
-      c.className = 'confetti';
-      c.style.left = (Math.random() * 100) + 'vw';
-      c.style.background = colors[i % colors.length];
-      c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
-      c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
-      c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
-      c.style.animationDelay = (Math.random() * 0.6) + 's';
-      $('fx').appendChild(c);
+    const to = seatEl(w);
+    let k = 0;
+    if (!REDUCED && to) {
+      v.players.forEach((p, i) => {
+        if (i === w) return;
+        const cards = (i === v.you ? v.hand : p.hand) || [];
+        const from = i === v.you ? $('hand') : seatEl(i);
+        cards.slice(0, 6).forEach((c) => { flyCard(cardHTML(c), from, to, Math.round(feltCw * .8), null, 120 + k * 75, .4, false); k++; });
+      });
+    }
+    const flyMs = k ? 120 + k * 75 + 650 : 0;
+    if (to && v.roundPoints > 0) {
+      const r = to.getBoundingClientRect(), t = document.createElement('div');
+      t.className = 'tally';
+      t.style.left = (r.left + r.width / 2) + 'px';
+      t.style.top = Math.max(8, r.top - 46) + 'px';
+      $('fx').appendChild(t);
+      countUp(t, 0, v.roundPoints, Math.max(500, flyMs - 200));
+      const fmt = () => { t.textContent = '+' + t.textContent.replace(/^\+/, ''); };
+      const iv = setInterval(fmt, 30); celebrateTimers.push(setTimeout(() => { clearInterval(iv); fmt(); }, flyMs + 50));
+    }
+    celebrateTimers.push(setTimeout(() => {
+      if (match && mine) { peacock(v); celebrateTimers.push(setTimeout(() => showResults(v, true), 3800)); return; }
+      const banner = document.createElement('div');
+      banner.className = 'banner';
+      banner.setAttribute('role', 'status');
+      banner.innerHTML = CROWN.replace('class="crown"', '') +
+        '<b>' + esc(mine ? (match ? 'You win the match!' : 'You win the round!') : v.players[w].name + (match ? ' wins the match!' : ' wins the round!')) + '</b>' +
+        '<small>+' + v.roundPoints + ' points · tap to see scores</small>';
+      banner.addEventListener('click', () => { clearCelebration(); showResults(view, true); });
+      $('fx').appendChild(banner);
+      celebrateTimers.push(setTimeout(() => showResults(v, true), 2200));
+    }, flyMs));
+  }
+  /* the card peacock (winning the match): 13 cards fan out behind your avatar like a peacock's tail */
+  function peacock(v) {
+    const SUITS = ['AGNI', 'JAL', 'PRITHVI', 'VAYU'], fan = [];
+    for (let i = 0; i < 13; i++) {
+      const c = i === 6 ? { type: 'mahakal', suit: null } : i === 3 || i === 9 ? { type: 'maya', suit: SUITS[i % 4] } : { type: 'num', suit: SUITS[i % 4], value: (i * 7) % 9 + 1 };
+      fan.push('<span class="pk-card" style="--i:' + i + ';--a:' + (-84 + i * 14) + 'deg">' + cardHTML(c) + '</span>');
+    }
+    const p = v.players[v.you], el = document.createElement('div');
+    el.className = 'peacock';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<div class="pk-rays"></div><div class="pk-fan">' + fan.join('') + '</div>' +
+      '<div class="pk-av">' + seatAvatar(v.you, p) + '</div>' + CROWN.replace('class="crown"', 'class="pk-crown"') +
+      '<b class="pk-rib">MATCH WON!</b><small class="pk-sub">' + p.score + ' points · tap to see scores</small>';
+    el.addEventListener('click', () => { clearCelebration(); showResults(view, true); });
+    $('fx').appendChild(el);
+    if (!REDUCED) {
+      const colors = [SUIT_COLOR.AGNI, SUIT_COLOR.JAL, SUIT_COLOR.PRITHVI, SUIT_COLOR.VAYU, '#FFC93C'];
+      for (let i = 0; i < 60; i++) {
+        const c = document.createElement('i');
+        c.className = 'confetti';
+        c.style.left = (Math.random() * 100) + 'vw';
+        c.style.background = colors[i % colors.length];
+        c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+        c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+        c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+        c.style.animationDelay = (1 + Math.random() * 0.8) + 's';
+        $('fx').appendChild(c);
+      }
     }
   }
   function countUp(el, from, to, ms) {

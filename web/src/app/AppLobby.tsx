@@ -3,12 +3,16 @@
    "Continue your game" card when there is one, "How do you want to play?" mode cards (vs Computer, Pass & Play when the
    game has it, With Friends), that mode's own options, the game's extra options (token sets, dice, start rule…) and a
    big PLAY button at the bottom. Nothing the game offers is removed: the same controls, laid out like an app. */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { GameArtDefs } from "../home/GameArt";
 import { CPU_LEVELS, RoomAccountLine, type StartProps } from "../room/RoomScreens";
 import { bgVars, useBg } from "./theme";
 import "./app-lobby.css";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
+
+/* Each game's own colour (round 8): the lobby header, the chosen options and the Look tiles take it, in every app colour.
+   Same colours as the plain-HTML games' lobbies (public/app-skin.css html.rc-skin-<game>). */
+const GAME_COLOUR: Record<string, [string, string]> = { "Ludo": ["#127A50", "#0A4D33"], "Snakes & Ladders": ["#0F6672", "#083E47"] };
 
 /* games · wins · day streak, from this phone's running totals (public/app-mode.js rcTally) */
 const STAT_ID: Record<string, string> = { "Ludo": "ludo", "Snakes & Ladders": "snakes" };
@@ -66,7 +70,8 @@ export default function AppLobby(p: StartProps) {
     : mode === "pass" ? { label: "START · PASS & PLAY", go: p.passStart!, busy: false }
     : { label: f.busy ? "Connecting…" : "CREATE A ROOM", go: f.onCreate, busy: f.busy };
 
-  return <section className="al-page" style={bgVars(bg)}>
+  const gc = GAME_COLOUR[p.game] ?? ["#7A1426", "#4A0510"];
+  return <section className="al-page" style={{ ...bgVars(bg), "--gc": gc[0], "--gc-d": gc[1] } as CSSProperties}>
     <GameArtDefs />
     <div className="al-scroll">
       <header className="al-hero">

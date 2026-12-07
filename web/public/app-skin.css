@@ -363,3 +363,45 @@ html.as-kit.rc-skin-chess #setup .as-learnrow{padding:5px 12px !important}
 html.as-kit.rc-skin-chess #setup{row-gap:5px}
 html.as-kit.rc-skin-chess #setup>.as-kicker{margin-top:2px}
 html.as-kit.rc-skin-chess #setup .as-look-txt{min-width:0;max-width:100%}html.as-kit.rc-skin-chess #setup .as-look-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* ===== Game colour (round 8): every lobby wears its game's colour, in every app colour, like Ludo and Snakes
+   (src/app/app-lobby.css): a coloured header with rays and a big gold name, the info line as a pill, one stats card,
+   kickers with a rule, and the chosen mode and choices in the game colour. Ivory tweaks are in rc-ivory.css. ===== */
+html.rc-skin-chess{--gc:#24307E;--gc-d:#141B4E}
+html.rc-skin-ekah{--gc:#8A1426;--gc-d:#560A16}
+html.rc-skin-sudoku{--gc:#5A2596;--gc-d:#35115E}
+html.rc-skin-words{--gc:#9A5214;--gc-d:#5E300A}
+html.rc-skin .as-hero{background:radial-gradient(120% 120% at 70% 30%,var(--gc),var(--gc-d) 75%)}
+html.rc-skin .as-hero::before{content:"";position:absolute;inset:-40%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg at 70% 45%,rgba(255,226,154,.12) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask-image:radial-gradient(circle at 70% 45%,#000 10%,transparent 60%);mask-image:radial-gradient(circle at 70% 45%,#000 10%,transparent 60%)}
+html.rc-skin .as-art-bg{display:none}
+html.rc-skin .as-shade{background:linear-gradient(90deg,rgba(0,0,0,.34) 0%,rgba(0,0,0,.08) 50%,rgba(0,0,0,0) 66%),linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,0) 30%)}
+html.rc-skin .as-name{font-weight:900;color:#FFE29A;-webkit-text-stroke:5px var(--gc-d);paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+html.rc-skin .as-meta{align-self:flex-start;margin-top:6px;padding:3px 11px;border-radius:99px;background:rgba(0,0,0,.34);color:#FFF3DC;opacity:1}
+/* one stats card with dividers */
+html.rc-skin .as-stats{gap:0;border-radius:16px;overflow:hidden;border:1.5px solid var(--as-line);background:var(--as-glass)}
+html.rc-skin .as-stats div{border:0;border-radius:0;background:none}
+html.rc-skin .as-stats div+div{border-left:1px solid var(--as-line)}
+html.rc-skin .as-stats b{font-family:'Cinzel',Georgia,serif;font-weight:700}
+/* kickers with a thin rule */
+html.rc-skin .as-kicker,html.rc-skin-ekah #home .modes::before{display:flex;align-items:center;gap:8px}
+html.rc-skin .as-kicker::after{content:"";flex:1;height:1px;background:currentColor;opacity:.28}
+/* the chosen mode: game colour, gold border and icon, gold tick */
+html.rc-skin .as-mode[aria-selected="true"],html.rc-skin .as-mode[aria-pressed="true"]{background:linear-gradient(180deg,var(--gc),var(--gc-d)) !important;border-color:#E9C46A !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) :is(.as-txt>strong,.as-txt>b){color:#fff !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) :is(.as-txt>span,.as-txt>small){color:rgba(255,255,255,.82) !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) .as-ico{background:linear-gradient(180deg,#FFE29A,#E9C46A) !important;color:var(--gc-d) !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) .as-check{background:#FFE29A !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) .as-check::after{color:var(--gc-d) !important}
+/* chosen numbers and levels */
+html.rc-skin-ekah #home :is(.chips button[aria-checked="true"],.chips button.on),html.rc-skin #setup .seg button[aria-pressed="true"]{
+  background:linear-gradient(180deg,var(--gc),var(--gc-d)) !important;color:#fff !important;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 1.5px rgba(255,226,154,.55) !important}
+/* Look tiles sit on the game colour; Sudoku levels show the game colour in their names */
+html.rc-skin .as-look-th{background:linear-gradient(160deg,var(--gc),var(--gc-d))}
+html.rc-skin-sudoku #setup .level .dots i.on{background:var(--gc) !important}
+html.rc-skin-sudoku #setup .level .dots i{background:rgba(255,255,255,.22)}
+html.rc-skin-ekah #home .modes::before{padding-left:2px}
+html.as-kit.rc-skin-chess #setup #lookField .look-row{flex:1;min-width:0}
+html.as-kit.rc-skin-chess #setup #lookField .look-btn{min-width:0;overflow:hidden;padding:6px 8px !important;gap:6px}
+html.as-kit.rc-skin-chess #setup #lookField .look-btn :is(b,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}

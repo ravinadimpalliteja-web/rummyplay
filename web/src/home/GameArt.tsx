@@ -3,7 +3,7 @@
    Word Puzzle citrine),
    shared gold and a soft sunburst so the five read as one family. All artwork is original.
    <GameArtDefs /> must be rendered once on the page; every art piece below points at its gradients and filters. */
-import type { ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 
 const RAYS = [
   "120,120 340,120 333,173", "120,120 311,230 278,273", "120,120 230,311 181,331", "120,120 120,340 67,333",
@@ -63,13 +63,21 @@ const Backdrop = ({ jewel }: { jewel: string }) => (
 const Vignette = () => <rect x="-80" y="-80" width="400" height="400" fill="url(#rcg-vig)" />;
 
 /* All five use the same frame, pinned to the top ("xMidYMin slice"): on wide or short tiles the bottom is
-   trimmed instead of the top, so the top of each picture always shows and the dark label strip covers only the base. */
-const Frame = ({ children }: { children: ReactNode }) => (
-  <svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMin slice" aria-hidden="true">{children}</svg>
+   trimmed instead of the top, so the top of each picture always shows and the dark label strip covers only the base.
+   `part` splits a picture for the home pop-out cards: "bg" is the jewel backdrop, sunburst, glow and vignette,
+   "obj" is only the pieces, which the card lets rise above its top edge. */
+export type ArtPart = "all" | "bg" | "obj";
+type ArtProps = { part?: ArtPart };
+const isBg = (c: ReactNode) => isValidElement(c) && (c.type === Backdrop || c.type === Vignette
+  || (c.type === "circle" && String((c.props as { filter?: string }).filter ?? "").includes("rcg-glow")));
+const Frame = ({ children, part = "all" }: { children: ReactNode; part?: ArtPart }) => (
+  <svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    {part === "all" ? children : Children.toArray(children).filter(c => isBg(c) === (part === "bg"))}
+  </svg>
 );
 
-export const EkahArt = () => (
-  <Frame>
+export const EkahArt = ({ part }: ArtProps = {}) => (
+  <Frame part={part}>
     <Backdrop jewel="ruby" />
     <circle cx="120" cy="120" r="64" fill="#FFD36B" opacity="0.4" filter="url(#rcg-glow)" />
     <g filter="url(#rcg-shadow)">
@@ -82,8 +90,8 @@ export const EkahArt = () => (
   </Frame>
 );
 
-export const LudoArt = () => (
-  <Frame>
+export const LudoArt = ({ part }: ArtProps = {}) => (
+  <Frame part={part}>
     <Backdrop jewel="emerald" />
     <g transform="translate(120 168) scale(1.22 0.69) rotate(45)">
       <rect x="-64" y="-64" width="128" height="128" rx="18" fill="#03261A" transform="translate(10 10)" />
@@ -142,8 +150,8 @@ const SnakeHead = () => (
 
 const RUNGS = [100, 134, 168, 202, 236];
 
-export const SnakesArt = () => (
-  <Frame>
+export const SnakesArt = ({ part }: ArtProps = {}) => (
+  <Frame part={part}>
     <Backdrop jewel="sapphire" />
     <circle cx="120" cy="80" r="64" fill="#FFD36B" opacity="0.42" filter="url(#rcg-glow)" />
     <SnakeBody />
@@ -161,8 +169,8 @@ export const SnakesArt = () => (
   </Frame>
 );
 
-export const SudokuArt = () => (
-  <Frame>
+export const SudokuArt = ({ part }: ArtProps = {}) => (
+  <Frame part={part}>
     <Backdrop jewel="amethyst" />
     <g transform="translate(116 122) rotate(-8) scale(1.06)">
       <rect x="-76" y="-66" width="152" height="152" rx="20" fill="#1A0530" />
@@ -187,68 +195,24 @@ export const SudokuArt = () => (
   </Frame>
 );
 
-/* Chess: a gold horse-head knight as the hero, framed by a bishop, a rook and a big pawn behind. */
+/* Chess: the Royal Marble knight in gold as the hero, framed by a bishop, a rook and a pawn behind. */
 const CHESS_DARK = [[-76, -76], [0, -76], [-38, -38], [38, -38], [-76, 0], [0, 0], [-38, 38], [38, 38]];
 const CHESS_LIGHT = [[-38, -76], [38, -76], [-76, -38], [0, -38], [-38, 0], [38, 0], [-76, 38], [0, 38]];
 
-const Knight = ({ x, y, s }: { x: number; y: number; s: number }) => (
-  <g filter="url(#rcg-shadow)" transform={`translate(${x} ${y}) scale(${s})`}>
-    <ellipse cx="0" cy="0" rx="50" ry="10" fill="#6E4E08" />
-    <rect x="-48" y="-12" width="96" height="12" rx="4" fill="url(#rcg-gold)" stroke="#8F600A" strokeWidth="1.5" />
-    <rect x="-40" y="-24" width="80" height="13" rx="4" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.5" />
-    <rect x="-33" y="-32" width="66" height="9" rx="3" fill="#C08A12" stroke="#8F600A" strokeWidth="1" />
-    <g transform="translate(-60 -158) scale(1.28)">
-      <polygon points="64,24 74,28 71,33 80,40 76,45 84,54 79,58 86,70 81,73 86,86 81,89 84,100 78,100 70,40" fill="#B9820F" stroke="#7A5508" strokeWidth="1" strokeLinejoin="round" />
-      <path d="M 78 100 C 84 72 82 46 66 26 Q 66 14 60 4 Q 54 10 52 18 L 48 12 Q 44 16 44 22 C 38 22 33 26 30 30 C 24 38 16 46 11 54 C 6 62 8 71 16 73 L 24 72 C 28 72 30 70 32 70 C 40 70 46 66 48 60 C 54 64 54 74 46 84 C 40 90 34 95 30 100 Z" fill="url(#rcg-sph-gold)" stroke="#7A5508" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M 59 9 Q 58 14 57 19" stroke="#A8740C" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      <path d="M 45 48 Q 51 54 48 60" stroke="#B9820F" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      <path d="M 30 32 C 24 40 17 48 13 55" stroke="#FFF6C4" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.75" />
-      <ellipse cx="38" cy="33" rx="3.4" ry="2.3" transform="rotate(-25 38 33)" fill="#2A1A06" />
-      <circle cx="13.5" cy="61" r="1.9" fill="#2A1A06" />
-      <path d="M 16 70 Q 21 69 26 69.5" stroke="#2A1A06" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-    </g>
-  </g>
-);
+/* The pieces are the Royal Marble set recoloured to gold (tools/art/royal-gold.py → public/art/royal/*.webp);
+   each stands on a soft contact shadow. w × size are the image's size in art units, (x, y) the middle of its base. */
+const ROYAL = { P: [443, 535], B: [452, 666], R: [466, 558], N: [467, 709] } as const;
+const Royal = ({ p, x, y, size }: { p: keyof typeof ROYAL; x: number; y: number; size: number }) => {
+  const w = size * ROYAL[p][0] / ROYAL[p][1];
+  return <g>
+    <ellipse cx={x} cy={y - 1} rx={w * 0.46} ry={size * 0.06} fill="#1A1206" opacity="0.55" filter="url(#rcg-glow)" />
+    <ellipse cx={x} cy={y - 1} rx={w * 0.37} ry={size * 0.034} fill="#2A1A04" opacity="0.7" />
+    <image href={`/art/royal/${p}.webp`} x={x - w / 2} y={y - size} width={w} height={size} filter="url(#rcg-shadow)" />
+  </g>;
+};
 
-const Bishop = ({ x, y, s }: { x: number; y: number; s: number }) => (
-  <g filter="url(#rcg-shadow)" transform={`translate(${x} ${y}) scale(${s})`}>
-    <ellipse cx="0" cy="0" rx="32" ry="8.5" fill="#6E4E08" />
-    <path d="M -30 -2 L 30 -2 L 24 -15 L -24 -15 Z" fill="url(#rcg-gold)" stroke="#8F600A" strokeWidth="1.5" strokeLinejoin="round" />
-    <rect x="-20" y="-23" width="40" height="9" rx="3" fill="#C08A12" stroke="#8F600A" strokeWidth="1" />
-    <path d="M -16 -23 Q -8 -46 -9 -62 L 9 -62 Q 8 -46 16 -23 Z" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.5" />
-    <ellipse cx="0" cy="-64" rx="16" ry="5" fill="url(#rcg-gold)" stroke="#8F600A" strokeWidth="1.2" />
-    <ellipse cx="0" cy="-70" rx="12" ry="4" fill="#C08A12" stroke="#8F600A" strokeWidth="1" />
-    <path d="M 0 -122 C 17 -106 21 -88 12 -73 L -12 -73 C -21 -88 -17 -106 0 -122 Z" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M 9 -108 L -3 -90" stroke="#5A3A06" strokeWidth="3.5" strokeLinecap="round" />
-    <circle cx="0" cy="-127" r="5.5" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.2" />
-  </g>
-);
-
-const Rook = ({ x, y, s }: { x: number; y: number; s: number }) => (
-  <g filter="url(#rcg-shadow)" transform={`translate(${x} ${y}) scale(${s})`}>
-    <ellipse cx="0" cy="0" rx="46" ry="10" fill="#6E4E08" />
-    <rect x="-44" y="-14" width="88" height="14" rx="4" fill="url(#rcg-gold)" stroke="#8F600A" strokeWidth="1.5" />
-    <rect x="-36" y="-26" width="72" height="13" rx="4" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.5" />
-    <path d="M -28 -26 L -24 -102 L 24 -102 L 28 -26 Z" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.5" strokeLinejoin="round" />
-    <rect x="-34" y="-114" width="68" height="13" rx="3" fill="url(#rcg-gold)" stroke="#8F600A" strokeWidth="1.5" />
-    <path d="M -34 -114 V -140 H -18 V -128 H -8 V -140 H 8 V -128 H 18 V -140 H 34 V -114 Z" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M -11 -26 V -46 A 11 11 0 0 1 11 -46 V -26 Z" fill="#3A2606" opacity="0.55" />
-  </g>
-);
-
-const Pawn = ({ x, y, s }: { x: number; y: number; s: number }) => (
-  <g filter="url(#rcg-shadow)" transform={`translate(${x} ${y}) scale(${s})`}>
-    <ellipse cx="0" cy="0" rx="46" ry="11" fill="#6E4E08" />
-    <path d="M -44 -2 L 44 -2 L 36 -18 L -36 -18 Z" fill="url(#rcg-gold)" stroke="#8F600A" strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M -24 -18 Q -13 -56 -13 -72 L 13 -72 Q 13 -56 24 -18 Z" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.5" />
-    <ellipse cx="0" cy="-74" rx="25" ry="7" fill="#C08A12" stroke="#8F600A" strokeWidth="1.2" />
-    <circle cx="0" cy="-102" r="27" fill="url(#rcg-sph-gold)" stroke="#8F600A" strokeWidth="1.5" />
-    <ellipse cx="-10" cy="-112" rx="7" ry="4.5" fill="#FFF" opacity="0.7" />
-  </g>
-);
-
-export const ChessArt = () => (
-  <Frame>
+export const ChessArt = ({ part }: ArtProps = {}) => (
+  <Frame part={part}>
     <Backdrop jewel="onyx" />
     <g transform="translate(120 240) scale(1 0.42) rotate(45)">
       <rect x="-80" y="-80" width="160" height="160" rx="10" fill="url(#rcg-gold)" />
@@ -256,10 +220,10 @@ export const ChessArt = () => (
       <g fill="#E9D9AE">{CHESS_LIGHT.map(([x, y]) => <rect key={`l${x}${y}`} x={x} y={y} width="38" height="38" />)}</g>
     </g>
     <circle cx="120" cy="104" r="64" fill="#FFD36B" opacity="0.4" filter="url(#rcg-glow)" />
-    <Pawn x={120} y={182} s={0.98} />
-    <Bishop x={52} y={230} s={0.8} />
-    <Rook x={190} y={230} s={0.64} />
-    <Knight x={118} y={238} s={0.98} />
+    <Royal p="P" x={126} y={150} size={96} />
+    <Royal p="B" x={64} y={234} size={98} />
+    <Royal p="R" x={178} y={234} size={78} />
+    <Royal p="N" x={120} y={242} size={166} />
     <Vignette />
   </Frame>
 );
@@ -271,8 +235,8 @@ const WORD_TILES: { x: number; y: number; ch: string; fill: string; ink: string;
   { x: -58, y: 58, ch: "R", fill: "url(#rcg-ivory)", ink: "#4A1A04", rot: 4 },
   { x: 58, y: 58, ch: "D", fill: "#1FA36C", ink: "#FFFDF6", rot: -5 },
 ];
-export const WordArt = () => (
-  <Frame>
+export const WordArt = ({ part }: ArtProps = {}) => (
+  <Frame part={part}>
     <Backdrop jewel="citrine" />
     <circle cx="120" cy="128" r="70" fill="#FFD36B" opacity="0.4" filter="url(#rcg-glow)" />
     <g transform="translate(120 132) scale(0.92)">

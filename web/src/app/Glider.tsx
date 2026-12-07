@@ -53,6 +53,7 @@ export default function Glider<T extends string>({ items, selected, onSelect, on
       el.style.opacity = a > 2.25 ? "0" : a > 1.75 ? ((2.25 - a) / 0.5).toFixed(2) : "1";
       const dim = el.lastElementChild as HTMLElement | null;      // .rx-gc-dim: darkens the side cards
       if (dim) dim.style.opacity = (Math.min(a, 1.6) * 0.34).toFixed(2);
+      el.style.setProperty("--rx-dim", Math.min(a, 1).toFixed(2));  // fades the pop-out pieces on the side cards
       const centre = a < 0.5;
       el.classList.toggle("centre", centre);
       el.tabIndex = centre ? 0 : -1;

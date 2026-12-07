@@ -44,7 +44,9 @@ for (const [id, fn] of Object.entries(pieces)) {
   if (typeof fn !== "function") { console.warn("missing", id); continue; }
   const svg = fn();
   // put the shared gradients and filters inside each picture so it stands alone
-  const out = svg.replace(/^<svg([^>]*)>/, (m, at) => `<svg xmlns="http://www.w3.org/2000/svg"${at.replace(/ aria-hidden="true"/, "")}>${defs}`);
+  let out = svg.replace(/^<svg([^>]*)>/, (m, at) => `<svg xmlns="http://www.w3.org/2000/svg"${at.replace(/ aria-hidden="true"/, "")}>${defs}`);
+  // a picture shown through <img> cannot load other files, so bitmap pieces (Chess) go inside it
+  out = out.replace(/href="\/art\/([\w/.-]+\.webp)"/g, (m, f) => `href="data:image/webp;base64,${readFileSync(resolve(root, "web/public/art", f)).toString("base64")}"`);
   writeFileSync(resolve(root, `web/public/art/${id}.svg`), out + "\n");
   console.log(id, out.length, "bytes");
 }

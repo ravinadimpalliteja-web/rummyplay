@@ -10,7 +10,7 @@ import { SAVE_KEYS, chessInProgress, hasSavedGame, sudokuInProgress } from "../l
 import { createAccount, openAuth, useAccount } from "../auth/account";
 import { offerToSave, rememberUser } from "../lib/credentials";
 import { supabase } from "../lib/supabase";
-import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "../home/GameArt";
+import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt, type ArtPart } from "../home/GameArt";
 import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
 import * as R from "../economy/rules";
 import { claimAchievement, claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
@@ -31,9 +31,10 @@ import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 export type AppTab = "home" | "friends" | "rewards" | "profile" | "settings" | "leaderboard";
 
-const ART: Record<GameId, () => ReactNode> = {
-  ekah: () => <EkahArt />, ludo: () => <LudoArt />, snakes: () => <SnakesArt />, chess: () => <ChessArt />, sudoku: () => <SudokuArt />, words: () => <WordArt />,
-  spades: () => <EkahArt />, rummy: () => <EkahArt />,
+const ART: Record<GameId, (part?: ArtPart) => ReactNode> = {
+  ekah: part => <EkahArt part={part} />, ludo: part => <LudoArt part={part} />, snakes: part => <SnakesArt part={part} />,
+  chess: part => <ChessArt part={part} />, sudoku: part => <SudokuArt part={part} />, words: part => <WordArt part={part} />,
+  spades: part => <EkahArt part={part} />, rummy: part => <EkahArt part={part} />,
 };
 const PLAYERS: Partial<Record<GameId, string>> = { ekah: "2–6 players", ludo: "2–4 players", snakes: "2–4 players", chess: "2 players", sudoku: "Solo or race", words: "300 levels" };
 const SOLO: Partial<Record<GameId, string>> = { sudoku: "Play solo", chess: "vs Computer", words: "Play" };
@@ -401,12 +402,14 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
       render={id => {
         const r = resume && resume.code && resume.id === id ? resume : null;
         const sv = !r && (SAVED[id]?.() ?? false);
+        /* pop-out card: the pieces are drawn twice, once inside the frame and once (clipped to above the frame) so they
+           rise out of the card's top edge; the name and one info line sit on a plate inside the card */
         return <>
-          <span className="rx-card-art">{ART[id]()}</span>
+          <span className={`rx-card-art art-${id}`}>{ART[id]("bg")}<span className="rx-card-obj">{ART[id]("obj")}</span></span>
+          <span className={`rx-card-pop art-${id}`} aria-hidden="true">{ART[id]("obj")}</span>
           <span className="rx-card-shade" aria-hidden="true" />
           {(r || sv) && <span className="rx-badge green">● {r ? `Room ${r.code}` : "Continue"}</span>}
-          <span className="rx-badge dark">{PLAYERS[id]}</span>
-          <span className="rx-ribbon"><span>{label(id)}</span></span>
+          <span className="rx-plate"><b>{label(id)}</b>{PLAYERS[id] && <small>{PLAYERS[id]}</small>}</span>
         </>;
       }} />
     <GliderDots items={games} selected={game} label={label} onSelect={id => { onPick(id); buzz(8); }} />

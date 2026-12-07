@@ -71,7 +71,7 @@
 /* ---------- home: stage ---------- */
 .rx-home{overflow-x:clip}
 /* 3D game glider (Glider.tsx sets each card's transform, opacity and dim while gliding) */
-.rx-stage{position:relative;height:min(78vw,360px);margin-top:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;perspective:650px;outline:0}
+.rx-stage{position:relative;height:min(78vw,360px);margin-top:40px;touch-action:pan-y;user-select:none;-webkit-user-select:none;perspective:650px;outline:0}
 .rx-floor{position:absolute;left:18%;right:18%;bottom:-6px;height:22px;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse,rgba(0,0,0,.5),rgba(0,0,0,0) 70%)}
 .rx-gc{position:absolute;left:50%;top:0;height:100%;aspect-ratio:252/318;padding:5px;border:0;border-radius:30px;cursor:pointer;
   transform:translate3d(-50%,0,0);will-change:transform,opacity;backface-visibility:hidden;-webkit-tap-highlight-color:transparent;
@@ -84,17 +84,31 @@
 .rx-card-art>svg,.rx-go-thumb>svg,.rx-medal>svg,.rx-live-art>svg,.rx-gp>span>svg{width:100%;height:100%;display:block;object-fit:cover}
 .rx-card-art>svg{height:100%;width:auto;min-width:100%;position:absolute;left:50%;top:0;transform:translateX(-50%)}
 .rx-card-shade{position:absolute;inset:5px;border-radius:26px;background:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.55) 100%)}
-.rx-badge{position:absolute;top:14px;padding:4px 10px;border-radius:12px;font-weight:800;font-size:13px;line-height:1.3}
+.rx-badge{position:absolute;z-index:4;top:14px;padding:4px 10px;border-radius:12px;font-weight:800;font-size:13px;line-height:1.3}
 .rx-badge.green{left:14px;background:#3FA34D;box-shadow:0 3px 0 #23702F;color:#fff}
 .rx-badge.dark{right:14px;background:rgba(0,0,0,.55);color:var(--rx-ivory);font-weight:700}
-.rx-ribbon{position:absolute;left:-14px;right:-14px;bottom:20px;height:52px;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(180deg,#FFA94D,var(--rx-saffron) 60%,#D9711A);border:2.5px solid var(--rx-gold);border-radius:7px;
-  box-shadow:0 5px 0 rgba(0,0,0,.35)}
-.rx-ribbon::before,.rx-ribbon::after{content:"";position:absolute;top:8px;width:16px;height:36px;background:var(--rx-saffron-dark);z-index:-1}
-.rx-ribbon::before{left:-12px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,45% 50%)}
-.rx-ribbon::after{right:-12px;clip-path:polygon(0 0,100% 0,55% 50%,100% 100%,0 100%)}
-.rx-ribbon span{font:700 clamp(20px,6.4vw,28px)/1 'Cinzel',serif;letter-spacing:.06em;color:var(--rx-ink);text-shadow:0 2px 0 rgba(255,230,180,.6);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%;text-transform:uppercase}
+/* pop-out card: the pieces (an "obj" copy of the art) sit a little higher than the backdrop; a second copy outside the
+   frame, clipped to everything above the frame's top, lets them rise out of the card. --lift is tuned per game. */
+.rx-card-obj{position:absolute;inset:0}
+.rx-card-pop{position:absolute;z-index:3;inset:5px;pointer-events:none;clip-path:inset(-45% 0 100% 0);opacity:calc(1 - var(--rx-dim,0) * 2.4)}
+.rx-card-obj>svg,.rx-card-pop>svg{height:100%;width:auto;min-width:100%;position:absolute;left:50%;top:0;overflow:visible;
+  transform:translate(-50%,var(--lift,-16%))}
+.art-ludo{--lift:-27%}.art-chess{--lift:-25%}.art-snakes{--lift:-12%}.art-ekah{--lift:-22%}.art-sudoku{--lift:-15%}.art-words{--lift:-7%}
+/* a slow shine across the middle card */
+.rx-card-art::after{content:"";position:absolute;top:0;bottom:0;left:0;width:42%;pointer-events:none;opacity:0;
+  background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.24),rgba(255,255,255,0));transform:translateX(-120%) skewX(-16deg)}
+.rx-gc.centre .rx-card-art::after{animation:rx-shine 4.2s ease-in-out 1s infinite}
+@keyframes rx-shine{0%{opacity:1;transform:translateX(-120%) skewX(-16deg)}45%,100%{opacity:1;transform:translateX(330%) skewX(-16deg)}}
+@media (prefers-reduced-motion:reduce){.rx-gc.centre .rx-card-art::after{animation:none}}
+/* name plate inside the card: bold gold-cream name with a dark edge, one info line */
+.rx-plate{position:absolute;left:5px;right:5px;bottom:5px;padding:34px 10px 14px;border-radius:0 0 26px 26px;display:flex;flex-direction:column;align-items:center;
+  background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.5) 45%,rgba(0,0,0,.66))}
+.rx-plate b{font:900 clamp(21px,6.6vw,30px)/1.02 'Cinzel',serif;letter-spacing:.03em;color:#FFF6D8;text-align:center;
+  -webkit-text-stroke:5px #3A1A00;paint-order:stroke fill;text-shadow:0 3px 0 #3A1A00;max-width:100%}
+.rx-plate small{margin-top:6px;padding:2px 10px;border-radius:10px;background:rgba(0,0,0,.35);color:#FFE9B8;font-weight:700;font-size:13px;line-height:1.35}
+/* inner gold rim on the card frame */
+.rx-gc::after{content:"";position:absolute;inset:5px;border-radius:26px;pointer-events:none;
+  box-shadow:inset 0 0 0 2px rgba(255,236,170,.75),inset 0 0 0 4px rgba(90,50,0,.35)}
 .rx-medals{display:flex;justify-content:center;align-items:center;gap:11px;margin-top:14px}
 .rx-medal{flex:none;width:46px;height:46px;padding:0;border:0;border-radius:50%;overflow:hidden;cursor:pointer;background:var(--rx-dark);
   box-shadow:0 0 0 2px rgba(233,196,106,.45),0 4px 0 rgba(0,0,0,.4);filter:brightness(.72);transition:width .15s,height .15s,filter .15s}
@@ -361,7 +375,7 @@
 @media (max-width:360px){.rx-hud .rx-coins{padding:0 8px 0 3px;font-size:13px}.rx-avatar{width:44px;height:44px}.rx-avatar>.av{width:38px!important;height:38px!important}}
 
 /* bigger stage now that the chips, medallions and the long PLAY bar are gone */
-.rx-home .rx-stage{height:min(80vw,400px);margin-top:8px}
+.rx-home .rx-stage{height:min(80vw,400px);margin-top:44px}
 @media (max-width:839px) and (max-height:740px){.rx-home .rx-stage{height:min(68vw,300px)}}
 .rx-dots{display:flex;justify-content:center;align-items:center;gap:4px;margin-top:10px}
 .rx-dots button{border:0;background:none;padding:8px 3px;cursor:pointer;display:flex;align-items:center}

@@ -566,3 +566,121 @@ html.as-kit.rc-skin-ekah .as-gone{display:none !important}
 :root.rc-ivory.as-kit.rc-skin-ekah #home .profile.as-you label{color:#8A1E30 !important}
 :root.rc-ivory.as-kit.rc-skin-ekah #home .profile.as-you .iconbtn{color:#8A1E30;border-color:rgba(138,30,48,.35);background:#FFF7E2}
 @media (max-width:359px){.as-tile2{padding:9px 9px 10px}.as-tv{gap:6px;font-size:14px}.as-sq{width:22px;height:22px}.as-fan{width:34px}}
+
+/* ===== Round 11: coins in every lobby, readable small text, tappable tiles, Chess rows, EKAH fits ===== */
+html.rc-skin .as-top{gap:8px;align-items:flex-start}
+.as-coins{display:flex;align-items:center;gap:5px;height:40px;margin-left:auto;padding:0 12px 0 4px;border-radius:99px;background:rgba(0,0,0,.42);
+  box-shadow:inset 0 0 0 1.5px rgba(233,196,106,.6);font:800 17px 'Baloo 2',sans-serif;color:#FFF8EA;white-space:nowrap}
+.as-coins img{width:30px;height:30px;flex:none}
+@media (max-width:359px){.as-coins{height:36px;font-size:15px;padding-right:9px}.as-coins img{width:26px;height:26px}}
+html.rc-skin .as-art{height:84% !important;top:auto !important;bottom:-2%}
+/* small lines under the play-mode tiles: 13px */
+html.rc-skin .as-mode .as-sub,html.rc-skin .as-mode .as-txt small,html.rc-skin .as-mode .as-txt>span,
+html.as-kit.rc-skin-chess #setup .modes .as-txt span{font-size:13px !important;opacity:.95}
+/* tiles you can pick look tappable; the chosen one's icon glows */
+html.rc-skin .as-mode:not([aria-pressed="true"]):not([aria-selected="true"]){border-color:rgba(233,196,106,.55) !important}
+html.rc-skin .as-mode:not([aria-pressed="true"]):not([aria-selected="true"]) .as-ico{background:linear-gradient(180deg,#E9D49A,#C9A54E) !important;color:#2A1605 !important;opacity:1 !important;filter:none !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) .as-ico{background:linear-gradient(180deg,#FFF1C4,#F2B92E) !important;color:#2A1605 !important;
+  box-shadow:0 0 0 3px rgba(255,226,154,.35),0 0 16px rgba(255,214,110,.8) !important}
+:root.rc-ivory.rc-skin .as-mode:not([aria-pressed="true"]):not([aria-selected="true"]) .as-ico{background:var(--iv-soft,#F6EBD6) !important;color:var(--gc) !important}
+/* Chess: Level, You play and Timer with a small label on top; You play and Timer side by side; Daily puzzle in the app font */
+.as-line.as-col{flex-direction:column;align-items:stretch;gap:5px;padding:8px 10px 10px}
+.as-line.as-col .as-line-l{font:800 11.5px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#E9C46A}
+.as-line.as-col .as-seg,.as-line.as-col .as-dd-wrap{max-width:none}
+:root.rc-ivory .as-line.as-col .as-line-l{color:#8A1E30}
+html.as-kit.rc-skin-chess #setup .as-pair{display:flex;gap:10px}
+html.as-kit.rc-skin-chess #setup .as-pair>.field{flex:1 1 0;min-width:0;margin:0 !important}
+html.as-kit.rc-skin-chess #setup .as-pair:not(:has(>.field:not([hidden]))){display:none}
+html.as-kit.rc-skin-chess #setup .as-pair .as-dd{padding:0 10px}
+html.as-kit.rc-skin-chess #setup .field.as-fld{margin:0 !important}
+html.as-kit.rc-skin-chess #setup .daily-card .learn-txt b{font:700 16.5px/1.2 'Baloo 2',sans-serif !important;letter-spacing:0 !important;text-transform:none !important;font-variant:normal !important}
+html.as-kit.rc-skin-chess #setup .daily-card .learn-txt span{font:600 13px/1.3 'DM Sans',sans-serif !important}
+/* EKAH: a little tighter so Your name sits above the Start bar; a bigger card picture */
+html.rc-skin.as-kit.rc-skin-ekah #home .as-hero{height:clamp(140px,38vw,184px) !important}
+html.as-kit.rc-skin-ekah .as-welcome{padding:7px 10px}
+html.as-kit.rc-skin-ekah .as-welcome small{font-size:13px}
+html.as-kit.rc-skin-ekah .as-lines{gap:6px}
+html.as-kit.rc-skin-ekah .as-line{padding-top:5px;padding-bottom:5px}
+html.as-kit.rc-skin-ekah #panelLocal .opt.as-lvl{padding-top:5px !important;padding-bottom:5px !important;margin-top:6px !important}
+html.as-kit.rc-skin-ekah .as-two{margin-top:6px}
+html.as-kit.rc-skin-ekah .as-tile2{padding:8px 10px 9px;gap:5px}
+.as-fan{width:58px;height:42px}
+html.as-kit.rc-skin-ekah #panelLocal .profile.as-you{margin-top:6px !important;padding:6px 12px !important}
+html.as-kit.rc-skin-ekah #panelLocal .profile.as-you .avatar{width:36px;height:36px;font-size:17px}
+html.as-kit.rc-skin-ekah #panelLocal .profile.as-you input{font-size:18px !important}
+html.as-kit.rc-skin-ekah #home .home-wrap{gap:8px !important}
+/* the name letter on the avatar is always white */
+html.rc-skin #meAvatar,html.rc-skin #meAvatar *{color:#fff !important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+@media (max-width:359px){.as-fan{width:44px;height:34px}}
+
+/* ===== Round 11: Sudoku lobby ===== */
+html.rc-skin .as-gone{display:none !important}
+html.as-kit.rc-skin-sudoku #setup.as-sudoku{gap:10px !important}
+.as-sdk{display:flex;flex-direction:column;gap:10px;color:var(--as-ivory,#FFF8EA)}
+.as-sdk [hidden]{display:none !important}
+.as-sdk>.as-kicker{margin:4px 2px -2px}
+.as-sdk-cont{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:18px;cursor:pointer;text-align:left;color:inherit;font:inherit;
+  background:linear-gradient(135deg,rgba(242,140,40,.22),rgba(0,0,0,.2));border:1.5px solid rgba(242,140,40,.6)}
+.as-sdk-cont.on{border:2.5px solid #F28C28;box-shadow:0 0 0 3px rgba(242,140,40,.25)}
+.as-mini{flex:none;display:grid;grid-template-columns:repeat(9,1fr);width:58px;height:58px;padding:2px;gap:1px;border-radius:8px;background:#FFF8EA;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.as-mini i{background:#F3E6C8;border-radius:1px;font:700 6px/6.2px 'Baloo 2',sans-serif;color:#35115E;text-align:center;font-style:normal;overflow:hidden}
+.as-mini i.f{background:#fff}
+.as-mini i.u{background:#fff;color:#B85D0B}
+.as-sdk-ct{flex:1;min-width:0}
+.as-sdk-ct b{display:block;font:800 17px 'Baloo 2',sans-serif;color:#FFE29A}
+.as-sdk-ct small{display:block;font:600 13px 'DM Sans',sans-serif;opacity:.92}
+.as-sdk-bar{display:block;height:6px;margin-top:6px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden}
+.as-sdk-bar i{display:block;height:100%;background:#F28C28}
+.as-sdk-daily{position:relative;display:block;width:100%;padding:11px 14px 12px;border-radius:18px;cursor:pointer;text-align:left;font:inherit;color:#FFF8EA;
+  background:linear-gradient(135deg,var(--gc,#5A2596),var(--gc-d,#35115E));border:2px solid #E9C46A;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.as-sdk-daily.on{box-shadow:0 0 0 3px rgba(255,226,154,.45),0 5px 0 rgba(0,0,0,.3)}
+.as-sdk-tag{display:inline-block;padding:1px 9px;border-radius:99px;background:#F28C28;color:#2A1605;font:800 11px 'DM Sans',sans-serif;letter-spacing:.1em}
+.as-sdk-tick{position:absolute;right:12px;top:10px;width:24px;height:24px;border-radius:50%;background:#FFE29A;color:#2A1605;display:none;align-items:center;justify-content:center;font:900 14px system-ui}
+.as-sdk-daily.on .as-sdk-tick{display:flex}
+.as-sdk-daily>b{display:block;margin-top:4px;font:800 19px/1.15 'Baloo 2',sans-serif;color:#FFE29A}
+.as-sdk-daily>small{display:block;font:600 13px 'DM Sans',sans-serif;opacity:.92}
+.as-sdk-daily.solved{opacity:.92;box-shadow:0 5px 0 rgba(0,0,0,.3);border-style:dashed}
+.as-week{display:flex;align-items:center;gap:4px;margin-top:9px}
+.as-week span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 11.5px 'DM Sans',sans-serif;opacity:.85}
+.as-week span i{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1.5px rgba(255,226,154,.35);font:900 12px system-ui;font-style:normal;color:#2A1605}
+.as-week span.d i{background:linear-gradient(180deg,#FFE29A,#E9C46A)}
+.as-week span.t{opacity:1;color:#FFE29A}
+.as-week span.t i{box-shadow:inset 0 0 0 2px #FFE29A}
+.as-sdk-streak{flex:none;display:flex;align-items:center;gap:3px;margin-left:4px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.3);font:800 13px 'Baloo 2',sans-serif;font-style:normal;color:#FFE29A}
+.as-sdk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.as-sdk-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border-radius:18px;cursor:pointer;text-align:center;font:inherit;color:inherit;
+  background:rgba(0,0,0,.24);border:1.5px solid rgba(233,196,106,.55)}
+.as-sdk-tile.on{background:linear-gradient(180deg,var(--gc,#5A2596),var(--gc-d,#35115E));border:2.5px solid #E9C46A;box-shadow:0 4px 0 rgba(0,0,0,.35);color:#fff}
+.as-sdk-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#E9D49A,#C9A54E);color:#2A1605}
+.as-sdk-tile.on .as-sdk-ic{background:linear-gradient(180deg,#FFF1C4,#F2B92E);box-shadow:0 0 0 3px rgba(255,226,154,.3),0 0 14px rgba(255,214,110,.7)}
+.as-sdk-tile b{font:800 16px 'Baloo 2',sans-serif;line-height:1.1}
+.as-sdk-tile small{font:600 13px 'DM Sans',sans-serif;opacity:.92}
+.as-sdk-lvl{padding:9px 10px 10px 12px;border-radius:16px;background:var(--as-glass,rgba(0,0,0,.24));border:1.5px solid var(--as-line,rgba(233,196,106,.35))}
+.as-sdk-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.as-sdk-hd span{font:800 11.5px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#E9C46A}
+.as-sdk-hd small{font:600 13px 'DM Sans',sans-serif;opacity:.88;text-align:right}
+.as-sdk-lvl .as-seg{max-width:none}
+.as-sdk-lvl .as-seg button{font-size:15px}
+html.as-kit.rc-skin-sudoku #setup .as-lessons{display:flex !important;align-items:center;gap:12px;padding:10px 14px !important;margin:0 !important;border-radius:18px !important;
+  background:linear-gradient(135deg,rgba(233,196,106,.16),rgba(0,0,0,.22)) !important;border:1.5px solid #E9C46A !important;box-shadow:none !important;text-decoration:none}
+html.as-kit.rc-skin-sudoku #setup .as-lessons .learn-ico{flex:none;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#FFE29A,#E9C46A) !important;box-shadow:0 3px 0 #9a7120;font:800 24px 'Cinzel',Georgia,serif;color:#2A1605 !important;border:0 !important}
+html.as-kit.rc-skin-sudoku #setup .as-lessons .learn-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+html.as-kit.rc-skin-sudoku #setup .as-lessons .learn-txt b{font:700 16.5px/1.2 'Baloo 2',sans-serif !important;color:#FFE29A !important;letter-spacing:0 !important;text-transform:none !important;font-variant:normal !important}
+html.as-kit.rc-skin-sudoku #setup .as-lessons .learn-txt span{font:600 13px/1.3 'DM Sans',sans-serif !important;color:rgba(255,248,234,.92) !important}
+html.as-kit.rc-skin-sudoku #setup .as-lessons .learn-go{flex:none;font-size:22px;color:#E9C46A}
+html.as-kit.rc-skin-sudoku .as-sdk-play{min-height:60px;font-size:clamp(16px,5vw,20px) !important;letter-spacing:.08em;white-space:nowrap}
+html.as-kit.rc-skin-sudoku #setup>.note{display:none !important}
+/* Ivory */
+:root.rc-ivory .as-sdk{color:#3A1408}
+:root.rc-ivory :is(.as-sdk-tile,.as-sdk-lvl){background:#fff;border-color:rgba(168,112,26,.4);box-shadow:0 3px 8px rgba(90,6,18,.08)}
+:root.rc-ivory .as-sdk-tile.on{background:linear-gradient(180deg,var(--gc),var(--gc-d));color:#FFF8EA}
+:root.rc-ivory .as-sdk-hd span{color:#8A1E30}
+:root.rc-ivory .as-sdk-cont{background:linear-gradient(135deg,#FFE6C7,#fff);color:#3A1408}
+:root.rc-ivory .as-sdk-ct b{color:#8A3A06}
+:root.rc-ivory.as-kit.rc-skin-sudoku #setup .as-lessons{background:linear-gradient(135deg,#FFF7E2,#fff) !important;border-color:#C99A2E !important}
+:root.rc-ivory.as-kit.rc-skin-sudoku #setup .as-lessons .learn-txt b{color:#7A1426 !important}
+:root.rc-ivory.as-kit.rc-skin-sudoku #setup .as-lessons .learn-txt span{color:#5B4632 !important}
+:root.rc-ivory.as-kit.rc-skin-sudoku #setup .as-lessons .learn-go{color:#8A1E30}
+@media (max-width:359px){.as-sdk-daily>b{font-size:17px}.as-week span i{width:19px;height:19px}.as-sdk-lvl .as-seg button{font-size:13.5px}}
+html.as-kit.rc-skin-sudoku :is(#dailyBtn,#levels,#resumeBtn,#stats).as-gone,html.as-kit.rc-skin-sudoku #setup .as-gone{display:none !important}
+html.rc-skin .as-top{z-index:3}html.rc-skin .as-top>*{position:relative;z-index:3}

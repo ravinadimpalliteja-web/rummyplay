@@ -9,6 +9,8 @@ import { CPU_LEVELS, RoomAccountLine, type StartProps } from "../room/RoomScreen
 import { bgVars, useBg } from "./theme";
 import "./app-lobby.css";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
+import { COIN_SRC } from "../ui/Coin";
+import { useWallet } from "../economy/wallet";
 
 /* Each game's own colour (round 8): the lobby header, the chosen options and the sheets take it, in every app colour.
    Same colours as the plain-HTML games' lobbies (public/app-skin.css html.rc-skin-<game>). */
@@ -58,6 +60,7 @@ export default function AppLobby(p: StartProps) {
   const [look, setLook] = useState<string | null>(null);      // which Look preview was tapped (opens the sheet there)
   useEffect(() => { if (look) requestAnimationFrame(() => document.getElementById(`look-${look}`)?.scrollIntoView({ block: "start" })); }, [look]);
   const bg = useBg();
+  const coins = useWallet().coins;
   // a slim bar in the game's colour slides down once the banner has scrolled away
   const heroRef = useRef<HTMLElement>(null);
   const [bar, setBar] = useState(false);
@@ -91,6 +94,7 @@ export default function AppLobby(p: StartProps) {
         <div className="al-hero-shade" aria-hidden="true" />
         <div className="al-hero-top">
           <button type="button" className="al-round" onClick={p.onBack} aria-label="Back"><Ico d="back" /></button>
+          <span className="al-coins" role="img" aria-label={`${coins} lotus coins`}><img src={COIN_SRC} alt="" width={30} height={30} draggable={false} />{coins.toLocaleString("en-IN")}</span>
           {p.rules && <button type="button" className="al-round" onClick={() => setRules(true)} aria-label="How to play" aria-haspopup="dialog"><Ico d="help" size={22} /></button>}
         </div>
         <div className="al-hero-title">

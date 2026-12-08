@@ -235,3 +235,19 @@
 .al-bar .al-round{background:rgba(0,0,0,.25)}
 @media (prefers-reduced-motion:reduce){.al-bar{transition:none}}
 .al-body>*{flex-shrink:0}
+/* M1 (round 11): coins in the banner, the banner picture lower to make room, readable small text,
+   tappable-looking tiles with a glow on the chosen one */
+.al-hero-top{gap:8px;align-items:flex-start}
+.al-coins{display:flex;align-items:center;gap:5px;height:40px;margin-left:auto;padding:0 12px 0 4px;border-radius:99px;background:rgba(0,0,0,.42);
+  box-shadow:inset 0 0 0 1.5px rgba(233,196,106,.6);font:800 17px 'Baloo 2',sans-serif;color:#FFF8EA;white-space:nowrap}
+.al-coins img{width:30px;height:30px;flex:none}
+.al-hero-art{height:84% !important;top:auto !important;bottom:-2%}
+.al-tile small{font-size:13px;opacity:.92}
+.al-tile:not(.on){border-color:rgba(233,196,106,.55)}
+.al-tile:not(.on) .al-tile-ico{background:linear-gradient(180deg,#E9D49A,#C9A54E);color:#2A1605}
+.al-tile.on .al-tile-ico{background:linear-gradient(180deg,#FFF1C4,#F2B92E);box-shadow:0 0 0 3px rgba(255,226,154,.35),0 0 16px rgba(255,214,110,.8)}
+.al-look strong{font-size:14.5px}
+.al-look small{font-size:12.5px;white-space:normal;line-height:1.15;text-align:center}
+@media (max-width:359px){.al-coins{height:36px;font-size:15px;padding-right:9px}.al-coins img{width:26px;height:26px}.al-look small{font-size:12px}}
+:root.rc-ivory .al-page .al-tile.on .al-tile-ico{background:linear-gradient(180deg,#FFF1C4,#F2B92E);box-shadow:0 0 0 3px rgba(255,226,154,.45),0 0 14px rgba(242,185,46,.7)}
+:root.rc-ivory .al-page .al-coins{background:rgba(0,0,0,.42);color:#FFF8EA}

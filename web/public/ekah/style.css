@@ -608,3 +608,12 @@ button.card { cursor: default; }
 .wheel-custom { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 4px; font-weight: 700; color: var(--muted); }
 .wheel-custom[hidden] { display: none; }
 .wheel-custom input { width: 140px; height: 40px; border-radius: 12px; border: 2px solid var(--gold); background: rgba(0,0,0,.28); color: #fff; font-weight: 800; font-size: 16px; text-align: center; }
+
+/* One table for every number of players (client.js layout): the top seat sits on the rim, so the turn direction,
+   the last move and the cards start just under that seat's cards, and the cards keep clear of your seat below. */
+.felt { --top-clear: 0px; padding: calc(var(--top-clear) + 46px) 0 44px; box-sizing: border-box; }
+.dir-label { top: calc(var(--top-clear) + 4px); }
+.caption { top: calc(var(--top-clear) + 28px); }
+/* The Chat / Stickers bar sits under your cards and already keeps clear of the phone's home bar, so the space kept
+   under your cards for the bottom of the screen is only needed when that bar is not there. */
+#game:has(.rc-dock > :not([hidden])) .me { padding-bottom: 4px; }

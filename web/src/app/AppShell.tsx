@@ -21,6 +21,7 @@ import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
 import { Coin } from "../ui/Coin";
 import { uiSfx } from "../lib/sfx";
+import { REMINDER_HOURS, askPermission, cancelAll, hourLabel, markAsked, permission, readPrefs, remindersAvailable, reschedule, setupReminders, wasAsked, writePrefs, type ReminderPrefs } from "../lib/reminders";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 
 /* The app layout (Android app, and iPhones / iPads in a browser), "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
@@ -189,6 +190,22 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
     window.addEventListener("rc:layer-closed", back);
     return () => window.removeEventListener("rc:layer-closed", back);
   }, [ready]);
+  /* reminders (app only): set up once, reschedule whenever the day's gift or streak changes or the app comes back,
+     and ask once, a moment after a daily gift has been collected */
+  const [remindAsk, setRemindAsk] = useState(false);
+  useEffect(() => {
+    if (!remindersAvailable()) return;
+    void setupReminders(to => { if (to === "gift") onTab("rewards"); else onTab("home"); });
+    const sub = NativeApp.addListener("appStateChange", s => { if (s.isActive) { refreshDay(); void reschedule(walletNow.current); } });
+    return () => { void sub.then(h => h.remove()); };
+  }, []);
+  const walletNow = useRef(w); walletNow.current = w;
+  useEffect(() => { if (ready && remindersAvailable()) void reschedule(w); }, [ready, w.lastDaily, w.streak]);
+  useEffect(() => {
+    if (!ready || welcome || !remindersAvailable() || wasAsked() || !R.dailyStatus(w, Date.now()).done) return;
+    const id = window.setTimeout(() => { void permission().then(p => { if (p === "granted") { markAsked(); void reschedule(walletNow.current); } else if (p === "prompt") setRemindAsk(true); else markAsked(); }); }, 1400);
+    return () => window.clearTimeout(id);
+  }, [ready, welcome, w.lastDaily]);
 
   return <div className={`rx${isCream(shown) ? " rx-light" : ""}`} style={shellVars(shown) as CSSProperties}>
     <GameArtDefs />
@@ -237,6 +254,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
       if (signIn) openAuth("signin");
     }} />}
     {saveAsk && <SaveAsk onClose={() => setSaveAsk(false)} />}
+    {remindAsk && !saveAsk && !earned && <ReminderAsk onClose={() => setRemindAsk(false)} />}
   </div>;
 }
 
@@ -880,6 +898,61 @@ function writeSound(on: boolean) {
   try { for (const [k, yes, no] of SOUND_KEYS) window.localStorage.setItem(k, on ? yes : no); } catch { /* storage off */ }
 }
 
+/* Asked once, right after a daily gift is collected: a reminder for tomorrow's gift, at a time the player picks.
+   Android's own permission box only shows after "Yes, remind me". */
+function ReminderAsk({ onClose }: { onClose: () => void }) {
+  const w = useWallet();
+  const [hour, setHour] = useState(() => readPrefs().hour);
+  const daily = R.dailyStatus(w, Date.now());
+  const tomorrow = R.DAILY_REWARDS[(daily.index + 1) % R.DAILY_REWARDS.length];
+  const done = () => { markAsked(); onClose(); };
+  const yes = async () => {
+    writePrefs({ ...readPrefs(), hour });
+    if (await askPermission()) void reschedule(w);
+    done();
+  };
+  return <div className="rx-scrim ax-scrim" role="presentation" onClick={done}>
+    <div className="ax-sheet rx-remind" role="dialog" aria-modal="true" aria-labelledby="rx-rm-t" onClick={e => e.stopPropagation()}>
+      <span className="rx-remind-bell" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg></span>
+      <h3 id="rx-rm-t">Today's gift collected!</h3>
+      <p>Want a reminder when tomorrow's gift is ready? Tomorrow is <b>{tomorrow} coins</b>, and the gifts grow to <b>{R.DAILY_REWARDS[R.DAILY_REWARDS.length - 1]}</b> on day 7.</p>
+      <div className="rx-remind-times"><span>Remind me at</span>
+        <div role="radiogroup" aria-label="Reminder time">{REMINDER_HOURS.map(h => <button key={h} type="button" role="radio" aria-checked={h === hour} className={h === hour ? "on" : ""} onClick={() => setHour(h)}>{hourLabel(h)}</button>)}</div>
+      </div>
+      <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { void yes(); }}>YES, REMIND ME</button>
+      <button type="button" className="rx-remind-no" onClick={done}>Not now</button>
+      <small>A few reminders a day at most. Change them any time in Settings.</small>
+    </div>
+  </div>;
+}
+
+/* Settings → Reminders (app only). Turning one on asks Android for permission if it hasn't been given yet. */
+function ReminderSettings() {
+  const w = useWallet();
+  const [p, setP] = useState<ReminderPrefs>(readPrefs);
+  const [perm, setPerm] = useState<"granted" | "denied" | "prompt">("prompt");
+  useEffect(() => { void permission().then(setPerm); }, []);
+  const on = perm === "granted";
+  const save = async (next: ReminderPrefs) => {
+    setP(next); writePrefs(next); markAsked();
+    let ok = on;
+    if (!ok && (next.gift || next.streak || next.puzzles)) { ok = await askPermission(); setPerm(ok ? "granted" : await permission()); }
+    if (!ok) return;
+    if (!next.gift && !next.streak && !next.puzzles) void cancelAll(); else void reschedule(w);
+  };
+  const shown = (v: boolean) => on && v;
+  return <section className="rx-card-box rx-list" aria-label="Reminders">
+    {perm === "denied" && <p className="rx-small rx-remind-off">Notifications are turned off for Ambaro. Turn them on in your phone's Settings → Apps → Ambaro → Notifications.</p>}
+    <Switch label="Daily gift" sub="When today's gift is ready and you haven't collected it" on={shown(p.gift)} onChange={v => { void save({ ...p, gift: v }); }} />
+    <Switch label="Streak saver" sub="A 9 PM nudge if a 3+ day streak is about to end" on={shown(p.streak)} onChange={v => { void save({ ...p, streak: v }); }} />
+    <Switch label="Daily puzzles" sub="Sudoku, Chess and the Word of the day, at 8 AM" on={shown(p.puzzles)} onChange={v => { void save({ ...p, puzzles: v }); }} />
+    <div className="rx-row rx-remind-time">
+      <div className="rx-row-text"><strong>Reminder time</strong><span>When the daily gift reminder comes</span></div>
+      <div className="rx-seg3" role="radiogroup" aria-label="Reminder time">{REMINDER_HOURS.map(h => <button key={h} type="button" role="radio" aria-checked={p.hour === h} className={p.hour === h ? "on" : ""} onClick={() => { void save({ ...p, hour: h }); }}>{hourLabel(h)}</button>)}</div>
+    </div>
+  </section>;
+}
+
 function SettingsTab() {
   const [sound, setSound] = useState(readSound);
   const [bigText, setBigText] = useState(() => { try { return window.localStorage.getItem("rc-text") === "large"; } catch { return false; } });
@@ -894,6 +967,7 @@ function SettingsTab() {
     <h1 className="rx-title">Settings</h1>
     <h2 className="rx-kicker">LOOK</h2>
     <LookPicker />
+    {remindersAvailable() && <><h2 className="rx-kicker">REMINDERS</h2><ReminderSettings /></>}
     <h2 className="rx-kicker">GAME</h2>
     <section className="rx-card-box rx-list" aria-label="Game settings">
       <Switch label="Sound" sub="Game sounds in every game (each game's speaker button still works)" on={sound} onChange={v => { setSound(v); writeSound(v); }} />

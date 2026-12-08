@@ -499,6 +499,8 @@
     });
   }
   window.addEventListener('resize', () => { if (view) { arrangeHand(); layout(); placeChevrons(); } });
+  // your bar can change height (a button appears, the message wraps): keep the table fitted to what is left
+  if (window.ResizeObserver) { let rq = 0; new ResizeObserver(() => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { if (view) layout(); }); }).observe(document.querySelector('.mybar')); }
 
   // ---------- effects: flying cards, bubbles by the seats ----------
   function flyCard(html, from, to, cw, done, delay, endScale, spin) {

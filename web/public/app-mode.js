@@ -58,16 +58,10 @@
 /* Royal Ivory, the special theme (Settings › Look, id "bg-cream"): every page gets html.rc-ivory and /rc-ivory.css,
    which turn the app, lobbies, rooms and every game's frame ivory with a maroon top band. The app's theme.ts sends
    "rc:theme" when the player changes it; game pages in the layer follow at once through "storage" too. */
-/* The chosen app colour (Settings › Look). Royal Ivory is the default in the app view; the website keeps Emerald.
-   Same rule as src/app/theme.ts. */
-window.rcBg = function () {
-  var v = null;
-  try { v = window.localStorage.getItem('rc-app-bg'); } catch (e) { /* storage off */ }
-  return ['bg-emerald', 'bg-ruby', 'bg-cream', 'bg-indigo', 'bg-purple', 'bg-peacock'].indexOf(v) >= 0 ? v : (window.rcAppView ? 'bg-cream' : 'bg-emerald');
-};
 (function () {
   var apply = function () {
-    var on = window.rcBg() === 'bg-cream';
+    var on = false;
+    try { on = window.localStorage.getItem('rc-app-bg') === 'bg-cream'; } catch (e) { /* storage off */ }
     var root = document.documentElement;
     root.classList.toggle('rc-ivory', on);
     if (on && !document.getElementById('rc-ivory-css')) {

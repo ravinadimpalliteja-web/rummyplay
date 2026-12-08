@@ -156,3 +156,69 @@
 .al-stats div{padding:6px 4px;border-radius:14px;background:rgba(0,0,0,.24);border:1.5px solid var(--al-line);text-align:center;line-height:1}
 .al-stats b{display:block;font-size:18px;font-weight:800;color:var(--al-gold)}
 .al-stats small{display:block;margin-top:3px;font-size:11px;font-weight:700;color:rgba(255,248,234,.8)}
+
+/* ===== Game colour (round 8): every lobby wears its game's colour (--gc, --gc-d, set by AppLobby.tsx), in every app
+   colour: a coloured header with rays and a big gold name, the info line as a pill, one stats card, kickers with a rule,
+   and the chosen mode, choices and Look tiles in the game colour. Ivory tweaks are in public/rc-ivory.css. ===== */
+.al-hero{height:clamp(150px,38vw,210px);background:radial-gradient(120% 120% at 70% 30%,var(--gc,#127A50),var(--gc-d,#0A4D33) 75%)}
+.al-hero::before{content:"";position:absolute;inset:-40%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg at 70% 45%,rgba(255,226,154,.12) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask-image:radial-gradient(circle at 70% 45%,#000 10%,transparent 60%);mask-image:radial-gradient(circle at 70% 45%,#000 10%,transparent 60%)}
+.al-hero-bg{display:none}
+.al-hero-shade{background:linear-gradient(90deg,rgba(0,0,0,.34) 0%,rgba(0,0,0,.08) 50%,rgba(0,0,0,0) 66%),linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,0) 30%)}
+.al-hero-title{top:auto;bottom:16px}
+.al-hero-title h1{font-weight:900;font-size:clamp(30px,9.4vw,46px);color:#FFE29A;-webkit-text-stroke:5px var(--gc-d,#0A4D33);paint-order:stroke fill;
+  text-shadow:0 3px 0 rgba(0,0,0,.45);letter-spacing:.01em}
+.al-hero-title h1.al-long{font-size:clamp(24px,7.4vw,36px);white-space:normal;line-height:1}
+.al-hero-title p{align-self:flex-start;margin-top:6px;padding:3px 11px;border-radius:99px;background:rgba(0,0,0,.34);color:#FFF3DC;font-size:13px;white-space:nowrap;opacity:1}
+@media (max-height:700px){.al-hero{height:130px}}
+@media (min-width:600px){.al-hero{border-radius:24px}}
+/* one stats card with dividers */
+.al-stats{gap:0;border-radius:16px;overflow:hidden;border:1.5px solid var(--al-line);background:rgba(0,0,0,.24)}
+.al-stats div{border:0;border-radius:0;background:none;padding:7px 4px}
+.al-stats div+div{border-left:1px solid var(--al-line)}
+.al-stats b{font:700 20px/1 'Cinzel',Georgia,serif}
+/* kickers with a thin rule after them */
+.al-kicker{display:flex;align-items:center;gap:8px}
+.al-kicker::after{content:"";flex:1;height:1px;background:currentColor;opacity:.28}
+/* the chosen mode: game colour, gold icon, a small gold tick */
+.al-tile{position:relative}
+.al-tile.on{background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));border-color:#E9C46A;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.al-tile.on small{opacity:.85}
+.al-tile.on .al-tile-ico{background:linear-gradient(180deg,#FFE29A,#E9C46A);color:var(--gc-d,#0A4D33)}
+.al-tile.on::after{content:"✓";position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:#FFE29A;color:var(--gc-d,#0A4D33);
+  font:800 12px/18px 'Baloo 2',sans-serif;text-align:center}
+/* chosen numbers, levels and Classic/Quick */
+.al-seg button.on,.al-pass .rs-chips button.on{background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 1.5px rgba(255,226,154,.55)}
+/* Look tiles: the picture sits on the game colour */
+.al-look-th{background:linear-gradient(160deg,var(--gc,#127A50),var(--gc-d,#0A4D33))}
+
+/* ===== 9/10 lobbies: a framed banner with a thin gold edge (clear in every app colour, even when the app colour is close
+   to the game's), bigger text everywhere (14px and up), and the looks folded into one "More options" row. ===== */
+.al-hero{margin:10px 10px 0;border-radius:22px;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.al-hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 1.5px rgba(255,226,154,.72)}
+.al-hero-top{z-index:3}
+@media (min-width:600px){.al-hero{margin:12px auto 6px}}
+.al-body{padding:8px 14px 0}
+.al-kicker{margin:12px 2px 8px;font-size:13px;letter-spacing:.1em}
+.al-stats{margin-bottom:4px}
+.al-stats b{font-size:20px}
+.al-stats small{font-size:13px}
+.al-tile strong{font-size:15.5px}
+.al-tile small{font-size:13px;opacity:.8}
+.al-variant small,.al-level button small{font-size:12.5px}
+.al-row-label{font-size:15px;opacity:.95;width:auto;min-width:76px}
+.al-box .al-seg button{height:40px;font-size:16px}
+.al-note,.al-or{font-size:14px}
+.al-more{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 14px;border-radius:16px;cursor:pointer;text-align:left;
+  font:inherit;color:var(--al-ivory);background:rgba(0,0,0,.2);border:1.5px dashed rgba(255,226,154,.42)}
+.al-more>span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.al-more strong{font-size:16px;font-weight:800}
+.al-more small{font-size:13.5px;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al-more svg{flex:none;color:var(--al-gold)}
+.al-more:active{transform:translateY(2px)}
+.al-sheet-tabs{flex:none;margin:0 16px 10px}
+.al-sheet-tabs button{height:40px;font-size:16px}
+.al-sheet-tabs button.on{background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 1.5px rgba(255,226,154,.55)}
+/* small phones: everything still fits; the long name wraps onto two lines instead of shrinking to nothing */
+@media (max-width:359px){.al-body{padding:6px 10px 0}.al-tile strong{font-size:14px}.al-tile small{font-size:12px}.al-tiles{gap:6px}}

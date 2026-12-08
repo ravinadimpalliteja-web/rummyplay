@@ -33,7 +33,7 @@
   /* Per game: where the start screen is, what the header says, which existing controls the round buttons use,
      and the mode buttons to decorate ([selector, icon, short line]). */
   var GAMES = {
-    ekah: { screen: '#home', title: 'EKAH', meta: '2–6 players', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
+    ekah: { screen: '#home', title: 'EKAH', meta: '2–7 players', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
       modes: [['#tabLocal', 'bot', 'works offline', 'vs Computer'], ['#tabFriends', 'friends', 'room code', 'Friends'], ['#tabOnline', 'friends', 'Coming soon']] },
     chess: { screen: '#setup', title: 'Chess', meta: '2 players · three computer levels', back: '#clubLink', info: ['#learnLink', 'learn', 'Learn Chess'],
       modes: [['[data-mode="ai"]', 'bot', ''], ['[data-mode="local"]', 'phone', ''], ['[data-mode="multiplayer"]', 'friends', '']] },
@@ -121,7 +121,56 @@
   /** The stats strip: games · wins · day streak, from this device's totals (app-mode.js rcStats). */
   var stats = function (game) {
     var st = window.rcStats ? window.rcStats(game) : { played: 0, wins: 0, streak: 0 };
-    return el('div', 'as-stats', '<div><b>' + st.played + '</b><small>games</small></div><div><b>' + st.wins + '</b><small>wins</small></div><div><b>' + (st.streak ? (window.rcIcon ? window.rcIcon('flame', 16) : '') + st.streak : '0') + '</b><small>day streak</small></div>');
+    var box = el('div', 'as-stats', '<div><b>' + st.played + '</b><small>games</small></div><div><b>' + st.wins + '</b><small>wins</small></div><div><b>' + (st.streak ? (window.rcIcon ? window.rcIcon('flame', 16) : '') + st.streak : '0') + '</b><small>day streak</small></div>');
+    if (!st.played) box.hidden = true;                 // a new player never sees a row of zeros
+    return box;
+  };
+  /** A label with a row of buttons (EKAH players, Chess level…): values [[v, text]], get() → v, set(v). */
+  var segRow = function (label, values, get, set) {
+    var r = el('div', 'as-line', '<span class="as-line-l">' + esc(label) + '</span><div class="as-seg' + (values.length > 4 ? ' many' : '') + '" role="radiogroup" aria-label="' + esc(label) + '"></div>');
+    var seg = r.querySelector('.as-seg');
+    var paint = function () { var cur = String(get()); Array.prototype.forEach.call(seg.children, function (b) { var on = b.dataset.v === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); };
+    values.forEach(function (v) {
+      var b = el('button', '', esc(v[1])); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = String(v[0]);
+      b.addEventListener('click', function () { set(String(v[0])); paint(); try { window.rcSfx && window.rcSfx.ui('tick', { vol: 0.45 }); } catch (e) { /* no sound */ } });
+      seg.appendChild(b);
+    });
+    paint();
+    return { el: r, paint: paint };
+  };
+  /** A label with a drop-down (EKAH Play to, Chess You play and Timer): options [{ v, t, sub }], get() → v, set(v).
+      The list opens below the button, or above it when there is no room below, and never leaves the screen. */
+  var dropRow = function (label, options, get, set) {
+    var r = el('div', 'as-line', '<span class="as-line-l">' + esc(label) + '</span><div class="as-dd-wrap"><button type="button" class="as-dd" aria-haspopup="listbox" aria-expanded="false"><span class="as-dd-v"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>');
+    var btn = r.querySelector('.as-dd'), wrapEl = r.querySelector('.as-dd-wrap');
+    btn.setAttribute('aria-label', label);
+    var list = el('div', 'as-ddl'); list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', label); list.hidden = true;
+    wrapEl.appendChild(list);
+    var paint = function () {
+      var cur = String(get()), o = options.filter(function (x) { return String(x.v) === cur; })[0] || options[0];
+      btn.querySelector('.as-dd-v').innerHTML = o.html || esc(o.t);
+      list.innerHTML = '';
+      options.forEach(function (x) {
+        var it = el('button', 'as-ddo' + (String(x.v) === cur ? ' on' : ''), '<b>' + (x.html || esc(x.t)) + '</b>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : ''));
+        it.type = 'button'; it.setAttribute('role', 'option'); it.setAttribute('aria-selected', String(String(x.v) === cur));
+        it.addEventListener('click', function () { close(); set(String(x.v)); paint(); });
+        list.appendChild(it);
+      });
+    };
+    var outside = function (e) { if (!wrapEl.contains(e.target)) close(); };
+    var close = function () { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); r.classList.remove('open'); document.removeEventListener('pointerdown', outside, true); };
+    var open = function () {
+      paint(); list.hidden = false; r.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+      list.classList.remove('up');
+      var b = btn.getBoundingClientRect(), h = list.offsetHeight;
+      if (b.bottom + h + 8 > window.innerHeight && b.top - h - 8 > 0) list.classList.add('up');
+      var on = list.querySelector('.on'); if (on) on.focus();
+      document.addEventListener('pointerdown', outside, true);
+    };
+    btn.addEventListener('click', function () { if (list.hidden) open(); else close(); });
+    r.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !list.hidden) { e.stopPropagation(); close(); btn.focus(); } });
+    paint();
+    return { el: r, paint: paint, close: close };
   };
   /** Look previews; each opens the sheet. items: [{ label, value(), thumb() }] */
   var looks = function (items, onOpen) {
@@ -155,44 +204,46 @@
         if (st) st.textContent = t[0];
         if (sm) sm.textContent = t[1];
       });
-      var DESC = { easy: 'beginner', medium: 'club player', hard: 'strong' };
-      Array.prototype.forEach.call(document.querySelectorAll('#levelSeg button'), function (b) {
-        if (!b.querySelector('small')) b.insertAdjacentHTML('beforeend', '<small>' + DESC[b.dataset.v] + '</small>');
-      });
-      var K = function (c) { return window.rcIcon ? window.rcIcon(c, 17) + ' ' : ''; };
-      var SHORT = { w: K('kingw') + 'White', b: K('kingb') + 'Black', r: 'Random', none: 'None', '2+1': '2+1', '5+0': '5 min', '10+0': '10 min' };
-      Array.prototype.forEach.call(document.querySelectorAll('#colorSeg button, #timeSeg button'), function (b) { if (SHORT[b.dataset.v]) b.innerHTML = SHORT[b.dataset.v]; });
-      var cl = document.querySelector('#timeField > span'); if (cl) cl.textContent = 'Clock';
-      // Look: board and pieces, like every game's lobby; both open the Themes dialog
-      var dlg = document.getElementById('themeDialog'), topen = document.getElementById('themeOpen');
-      if (dlg && topen) {
-        var cs = function () { var b = getComputedStyle(document.body); return [b.getPropertyValue('--light-sq').trim() || '#e1eee2', b.getPropertyValue('--dark-sq').trim() || '#327b5a']; };
-        var lk = looks([
-          { label: 'Board', value: function () { var b = document.querySelector('#themeDialog .theme-card[data-theme][aria-pressed="true"] b'); return b ? b.textContent : 'Emerald Classic'; },
-            thumb: function () { var c = cs(); return '<span style="display:block;width:100%;height:100%;background:conic-gradient(' + c[1] + ' 0 25%,' + c[0] + ' 0 50%,' + c[1] + ' 0 75%,' + c[0] + ' 0) 0 0/50% 50%"></span>'; } },
-          { label: 'Pieces', value: function () { var b = document.querySelector('#pieceCards [aria-pressed="true"] b'); return b ? b.textContent : 'Ambaro Royal'; },
-            thumb: function () { var sv = document.querySelectorAll('#pieceCards [aria-pressed="true"] .piece-preview svg'); return sv.length ? '<span class="as-pc-th">' + sv[0].outerHTML + sv[3].outerHTML + '</span>' : '♞'; } },
-        ], function () { topen.click(); });
-        new MutationObserver(function () { if (dlg.hidden) lk.paint(); }).observe(dlg, { attributes: true, attributeFilter: ['hidden'] });
-        setup.insertBefore(kicker('Look', 'tap to change'), document.getElementById('startBtn'));
-        setup.insertBefore(lk.el, document.getElementById('startBtn'));
-      }
-      // Learn Chess: one row, continuing where the player is
-      var learn = document.getElementById('learnLink');
+      // Level, You play and Timer: each new row lives inside its old field (the game still hides the field per mode)
+      var pressed = function (segId) { var x = document.querySelector('#' + segId + ' [aria-pressed="true"]'); return x ? x.dataset.v : ''; };
+      var press = function (segId, v) { var x = document.querySelector('#' + segId + ' button[data-v="' + v + '"]'); if (x) x.click(); };
+      var inField = function (fid, r) { var f = document.getElementById(fid); if (!f) return; f.classList.add('as-fld'); f.appendChild(r.el); };
+      var K = function (c) { return window.rcIcon ? window.rcIcon(c, 18) + ' ' : ''; };
+      var lvl = segRow('Level', [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], function () { return pressed('levelSeg') || 'medium'; }, function (v) { press('levelSeg', v); });
+      var col = dropRow('You play', [
+        { v: 'w', t: 'White', html: K('kingw') + 'White', sub: 'you move first' },
+        { v: 'b', t: 'Black', html: K('kingb') + 'Black', sub: 'the computer moves first' },
+        { v: 'r', t: 'Random', sub: 'a coin toss decides' }], function () { return pressed('colorSeg') || 'w'; }, function (v) { press('colorSeg', v); });
+      var tim = dropRow('Timer', [
+        { v: 'none', t: 'None', sub: 'take your time' },
+        { v: '2+1', t: '2+1', sub: '+1 second a move' },
+        { v: '5+0', t: '5 min', sub: '5 minutes each' },
+        { v: '10+0', t: '10 min', sub: '10 minutes each' }], function () { return pressed('timeSeg') || 'none'; }, function (v) { press('timeSeg', v); });
+      inField('levelField', lvl); inField('colorField', col); inField('timeField', tim);
+      // More options: board, pieces and Learn chess in one sheet
+      var lf = document.getElementById('lookField'), learn = document.getElementById('learnLink'), start = document.getElementById('startBtn');
+      var sh = sheet('More options');
+      var lr = lf && lf.querySelector('.look-row');
+      if (lr) { sh.body.appendChild(kicker('Look')); sh.body.appendChild(lr); lf.hidden = true; lf.classList.add('as-gone');
+        Array.prototype.forEach.call(lr.querySelectorAll('button'), function (x) { x.addEventListener('click', function () { sh.close(); }); }); }
       if (learn) {
         var done = 0; try { var lp = JSON.parse(localStorage.getItem('rc-learn-chess-progress') || 'null'); if (lp) done = Array.isArray(lp) ? lp.length : (lp.done ? (Array.isArray(lp.done) ? lp.done.length : Object.keys(lp.done).length) : Object.keys(lp).length); } catch (e) { /* none */ }
         learn.classList.add('as-learnrow');
         var lt = learn.querySelector('.learn-txt span'); if (lt) lt.textContent = done ? 'Lesson ' + Math.min(done + 1, 52) + ' of 52 · continue' : '52 classes · first 3 free';
-        setup.insertBefore(learn, document.getElementById('startBtn'));
+        sh.body.appendChild(kicker('Learn')); sh.body.appendChild(learn);
       }
-      // the Start button names the game
-      var start = document.getElementById('startBtn');
+      var more = row('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>', 'More options', function () { sh.open(); });
+      more.el.classList.add('as-more'); more.set('Board · pieces · Learn chess');
+      setup.insertBefore(more.el, start);
+      // the Play button names the game
+      var TL = { none: '', '2+1': ' · 2+1', '5+0': ' · 5 MIN', '10+0': ' · 10 MIN' };
       var label = function () {
+        lvl.paint(); col.paint(); tim.paint();
         var mode = (setup.querySelector('.mode[aria-pressed="true"]') || {}).dataset || {};
-        if (mode.mode !== 'ai') { start.textContent = mode.mode === 'local' ? 'START · PASS & PLAY' : 'START GAME'; return; }
-        var lv = setup.querySelector('#levelSeg [aria-pressed="true"]'), co = setup.querySelector('#colorSeg [aria-pressed="true"]');
-        var c = co ? co.dataset.v : 'w';
-        start.textContent = 'PLAY ' + (c === 'b' ? 'BLACK' : c === 'r' ? 'RANDOM' : 'WHITE') + ' · ' + (lv ? lv.dataset.v.toUpperCase() : 'MEDIUM');
+        var t = TL[pressed('timeSeg')] || '';
+        if (mode.mode !== 'ai') { start.textContent = mode.mode === 'local' ? 'START · PASS & PLAY' + t : 'START GAME'; return; }
+        var c = pressed('colorSeg') || 'w';
+        start.textContent = 'PLAY ' + (c === 'b' ? 'BLACK' : c === 'r' ? 'RANDOM' : 'WHITE') + ' · ' + (pressed('levelSeg') || 'medium').toUpperCase() + t;
       };
       label(); setup.addEventListener('click', function () { setTimeout(label, 0); });
     },
@@ -204,6 +255,13 @@
       setup.classList.add('as-sudoku');
       var hero = setup.querySelector('.as-hero'), st = document.getElementById('stats');
       if (st && hero) hero.parentNode.insertBefore(st, hero.nextSibling);          // its own stats strip, at the top
+      // a new player never sees zeros: the stats strip and a 0-day streak stay hidden until there is something to show
+      var zeroes = function () {
+        if (st) st.hidden = !Array.prototype.some.call(st.querySelectorAll('b'), function (b) { return parseInt(b.textContent, 10) > 0; });
+        var ds = document.getElementById('dailyStreak'); if (ds) ds.hidden = !/[1-9]\d* day streak/.test(ds.textContent) && !/Best [1-9]/.test(ds.textContent);
+      };
+      zeroes();
+      [st, document.getElementById('dailyStreak')].forEach(function (n) { if (n) new MutationObserver(zeroes).observe(n, { childList: true, subtree: true, characterData: true }); });
       // Race with friends: one row that opens the race panel in a sheet
       var race = document.getElementById('raceCard');
       if (race) {
@@ -231,42 +289,58 @@
       html.classList.add('as-kit');
       var modes = wrap.querySelector('.modes'), tabs = wrap.querySelector('.tabs');
       wrap.insertBefore(stats('ekah'), modes);
-      // How to play stays on the ? button at the top, like every other game
-      // More options: house rules and the player's name
+      // How to play stays on the ? button at the top, like every other game. A new player gets a short welcome
+      // that opens it (EKAH is our own game; nobody knows its cards yet).
+      var stEl = wrap.querySelector('.as-stats');
+      if (stEl && stEl.hidden) {
+        var wel = el('div', 'as-welcome', '<span class="as-welcome-t"><b>New to EKAH?</b><small>Learn the cards in 2 minutes</small></span><button type="button">How to play</button>');
+        wel.querySelector('button').addEventListener('click', function () { go('#openGuide'); });
+        wrap.insertBefore(wel, modes);
+      }
+      // Players (1 to 6 computer players) as buttons and Play to as a drop-down, on the main screen. They drive the
+      // page's own hidden controls (#bots, #localTarget, #localCustom), which the game reads when it starts.
+      var bots = document.getElementById('bots'), tgt = document.getElementById('localTarget');
+      var wheels = panel.querySelector('.wheels'), wheelOpt = wheels && wheels.closest('.opt');
+      var playBtn = document.getElementById('playLocal');
+      var label = function () {
+        var cv = document.getElementById('localCustom'), t = tgt && tgt.value === 'custom' ? ((cv && cv.value) || '') : (tgt ? tgt.value : '250');
+        playBtn.textContent = 'START · VS ' + (bots ? bots.value : 3) + (t ? ' · TO ' + t : '');
+      };
+      var opts = el('div', 'as-lines');
+      if (bots) {
+        var pr = segRow('Players', [1, 2, 3, 4, 5, 6].map(function (n) { return [n, String(n)]; }), function () { return bots.value; },
+          function (v) { bots.value = v; try { localStorage.setItem('ekahBots', v); } catch (e) { /* storage off */ } label(); });
+        opts.appendChild(pr.el);
+      }
+      if (tgt) {
+        var TG = [{ v: '100', t: '100 points', sub: 'quick game' }, { v: '150', t: '150 points', sub: 'short' }, { v: '200', t: '200 points', sub: 'short' },
+          { v: '250', t: '250 points', sub: 'standard' }, { v: '300', t: '300 points', sub: 'longer' }, { v: '500', t: '500 points', sub: 'long game' },
+          { v: 'custom', t: 'Custom…', sub: 'any score' }];
+        var tr = dropRow('Play to', TG, function () { return tgt.value; },
+          function (v) { if (tgt.value !== v) { tgt.value = v; tgt.dispatchEvent(new Event('change')); } label(); });
+        opts.appendChild(tr.el);
+        var cbox = document.getElementById('localCustomBox');
+        var cin = document.getElementById('localCustom');
+        if (cbox) { cbox.classList.add('as-custom'); opts.appendChild(cbox); }
+        if (cin) cin.addEventListener('input', label);
+      }
+      if (wheelOpt) { wheels.hidden = true; wheelOpt.insertBefore(opts, wheelOpt.firstChild); }
+      var lvl = document.getElementById('levelLabel'); if (lvl) { lvl.textContent = 'Level'; var lo = lvl.closest('.opt'); if (lo) lo.classList.add('as-lvl'); }
+      // More options: house rules, the player's name, and the table and card looks
       var more = sheet('More options');
       var house = document.getElementById('houseLocal').closest('.opt');
       var profile = wrap.querySelector('.profile');
       more.body.appendChild(house);
+      var pick = wrap.querySelector('.table-pick');
+      if (pick) more.body.appendChild(pick);
       if (profile) { more.body.appendChild(kicker('Your name')); more.body.appendChild(profile); }
       var moreRow = row(svg('learn', 20), 'More options', more.open);
-      var summary = function () {
-        var on = Array.prototype.slice.call(document.querySelectorAll('#houseLocal .switch')).map(function (b) { return (b.getAttribute('aria-checked') === 'true' ? '✓ ' : '✗ ') + (b.querySelector('b') || b).textContent; });
-        var nm = document.getElementById('name');
-        moreRow.set(on.join(' · ') + (nm && nm.value ? ' · ' + nm.value : ''));
-      };
-      more.onClose = summary;
+      moreRow.el.classList.add('as-more');
+      moreRow.set('Rules · table and cards · your name');
       var errEl = document.getElementById('localErr');
       panel.insertBefore(moreRow.el, errEl);
-      // Look: Table and Cards
-      var look = sheet('Look');
-      var pick = wrap.querySelector('.table-pick');
-      if (pick) look.body.appendChild(pick);
-      var TABLE = { royal: ['Royal Purple', 'radial-gradient(circle at 50% 35%,#4B2A8A,#2A1A55 60%,#1C103A)'], kesari: ['Kesari', 'radial-gradient(circle at 50% 35%,#C2621F,#8A3410 60%,#3A1206)'], emerald: ['Emerald', 'radial-gradient(circle at 50% 35%,#1D7A59,#0F4D3A 60%,#062A1E)'], maroon: ['Royal Maroon', 'radial-gradient(circle at 50% 35%,#A8323F,#7A1426 60%,#3E030B)'] };
-      var CARDS = { classic: 'Classic', gold: 'Royal Gold', mandala: 'Mandala', neon: 'Neon Night', pastel: 'Pastel Dream', folk: 'Madhubani' };
-      var tbl = function () { return TABLE[html.dataset.table] || TABLE.royal; };
-      var lk = looks([
-        { label: 'Table', value: function () { return tbl()[0]; }, thumb: function () { return '<span style="display:block;width:100%;height:100%;background:' + tbl()[1] + '"></span>'; } },
-        { label: 'Cards', value: function () { return CARDS[html.dataset.cards || 'classic']; }, thumb: function () { var p = document.querySelector('#cardThemes button[aria-pressed="true"] .cs-prev'); return p ? '<span class="as-cards-th">' + p.innerHTML + '</span>' : '🂠'; } },
-      ], look.open);
-      look.onClose = lk.paint;
-      var playBtn = document.getElementById('playLocal');
-      panel.insertBefore(kicker('Look', 'tap to change'), playBtn);
-      panel.insertBefore(lk.el, playBtn);
       var learn = wrap.querySelector('.learn'); if (learn) learn.classList.add('as-gone');
-      summary();
-      // the Start button says what it will do
-      var label = function () { var n = document.getElementById('bots'); playBtn.textContent = 'START · VS ' + (n ? n.value : 3); };
-      label(); document.getElementById('botChips').addEventListener('click', function () { setTimeout(label, 0); });
+      label();
     },
   };
 
@@ -291,6 +365,6 @@
     }
   };
 
-  var run = function () { build(); try { bars(); } catch (e) { /* keep the bar as it was */ } if (KIT[id]) { try { KIT[id](); } catch (e) { /* keep the page as it was */ } } };
+  var run = function () { build(); try { bars(); } catch (e) { /* keep the bar as it was */ } if (KIT[id]) { try { KIT[id](); } catch (e) { try { console.warn('app-skin', e); } catch (x) { /* no console */ } } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

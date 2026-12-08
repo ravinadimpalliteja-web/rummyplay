@@ -363,3 +363,135 @@ html.as-kit.rc-skin-chess #setup .as-learnrow{padding:5px 12px !important}
 html.as-kit.rc-skin-chess #setup{row-gap:5px}
 html.as-kit.rc-skin-chess #setup>.as-kicker{margin-top:2px}
 html.as-kit.rc-skin-chess #setup .as-look-txt{min-width:0;max-width:100%}html.as-kit.rc-skin-chess #setup .as-look-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* ===== Game colour (round 8): every lobby wears its game's colour, in every app colour, like Ludo and Snakes
+   (src/app/app-lobby.css): a coloured header with rays and a big gold name, the info line as a pill, one stats card,
+   kickers with a rule, and the chosen mode and choices in the game colour. Ivory tweaks are in rc-ivory.css. ===== */
+html.rc-skin-chess{--gc:#24307E;--gc-d:#141B4E}
+html.rc-skin-ekah{--gc:#8A1426;--gc-d:#560A16}
+html.rc-skin-sudoku{--gc:#5A2596;--gc-d:#35115E}
+html.rc-skin-words{--gc:#9A5214;--gc-d:#5E300A}
+html.rc-skin .as-hero{background:radial-gradient(120% 120% at 70% 30%,var(--gc),var(--gc-d) 75%)}
+html.rc-skin .as-hero::before{content:"";position:absolute;inset:-40%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg at 70% 45%,rgba(255,226,154,.12) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask-image:radial-gradient(circle at 70% 45%,#000 10%,transparent 60%);mask-image:radial-gradient(circle at 70% 45%,#000 10%,transparent 60%)}
+html.rc-skin .as-art-bg{display:none}
+html.rc-skin .as-shade{background:linear-gradient(90deg,rgba(0,0,0,.34) 0%,rgba(0,0,0,.08) 50%,rgba(0,0,0,0) 66%),linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,0) 30%)}
+html.rc-skin .as-name{font-weight:900;color:#FFE29A;-webkit-text-stroke:5px var(--gc-d);paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+html.rc-skin .as-meta{align-self:flex-start;margin-top:6px;padding:3px 11px;border-radius:99px;background:rgba(0,0,0,.34);color:#FFF3DC;opacity:1}
+/* one stats card with dividers */
+html.rc-skin .as-stats{gap:0;border-radius:16px;overflow:hidden;border:1.5px solid var(--as-line);background:var(--as-glass)}
+html.rc-skin .as-stats div{border:0;border-radius:0;background:none}
+html.rc-skin .as-stats div+div{border-left:1px solid var(--as-line)}
+html.rc-skin .as-stats b{font-family:'Cinzel',Georgia,serif;font-weight:700}
+/* kickers with a thin rule */
+html.rc-skin .as-kicker,html.rc-skin-ekah #home .modes::before{display:flex;align-items:center;gap:8px}
+html.rc-skin .as-kicker::after{content:"";flex:1;height:1px;background:currentColor;opacity:.28}
+/* the chosen mode: game colour, gold border and icon, gold tick */
+html.rc-skin .as-mode[aria-selected="true"],html.rc-skin .as-mode[aria-pressed="true"]{background:linear-gradient(180deg,var(--gc),var(--gc-d)) !important;border-color:#E9C46A !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) :is(.as-txt>strong,.as-txt>b){color:#fff !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) :is(.as-txt>span,.as-txt>small){color:rgba(255,255,255,.82) !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) .as-ico{background:linear-gradient(180deg,#FFE29A,#E9C46A) !important;color:var(--gc-d) !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) .as-check{background:#FFE29A !important}
+html.rc-skin :is(.as-mode[aria-selected="true"],.as-mode[aria-pressed="true"]) .as-check::after{color:var(--gc-d) !important}
+/* chosen numbers and levels */
+html.rc-skin-ekah #home :is(.chips button[aria-checked="true"],.chips button.on),html.rc-skin #setup .seg button[aria-pressed="true"]{
+  background:linear-gradient(180deg,var(--gc),var(--gc-d)) !important;color:#fff !important;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 1.5px rgba(255,226,154,.55) !important}
+/* Look tiles sit on the game colour; Sudoku levels show the game colour in their names */
+html.rc-skin .as-look-th{background:linear-gradient(160deg,var(--gc),var(--gc-d))}
+html.rc-skin-sudoku #setup .level .dots i.on{background:var(--gc) !important}
+html.rc-skin-sudoku #setup .level .dots i{background:rgba(255,255,255,.22)}
+html.rc-skin-ekah #home .modes::before{padding-left:2px}
+html.as-kit.rc-skin-chess #setup #lookField .look-row{flex:1;min-width:0}
+html.as-kit.rc-skin-chess #setup #lookField .look-btn{min-width:0;overflow:hidden;padding:6px 8px !important;gap:6px}
+html.as-kit.rc-skin-chess #setup #lookField .look-btn :is(b,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+
+/* ===== 9/10 lobbies: a framed banner with a thin gold edge in every app colour, text 13px and up, label-and-buttons
+   rows and drop-downs (EKAH Players / Play to, Chess You play / Timer), one More options row. ===== */
+html.rc-skin .as-hero{width:auto !important;margin:10px 0 6px !important;border-radius:22px;box-shadow:0 8px 20px rgba(0,0,0,.35);height:clamp(150px,42vw,200px) !important}
+html.rc-skin .as-hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;box-shadow:inset 0 0 0 1.5px rgba(255,226,154,.72)}
+html.rc-skin .as-top{z-index:3}
+html.rc-skin .as-title{top:auto !important;bottom:14px;right:44% !important}
+html.rc-skin .as-name{font-size:clamp(26px,8.4vw,40px)}
+html.rc-skin .as-meta{font-size:13.5px}
+@media (max-height:640px){html.rc-skin .as-hero{height:128px !important}html.rc-skin .as-title{bottom:10px}html.rc-skin .as-name{font-size:28px}}
+html.rc-skin .as-stats small{font-size:13px}
+html.rc-skin .as-stats b{font-size:19px}
+html.rc-skin .as-kicker,html.rc-skin-ekah #home .modes::before{font-size:13px !important;letter-spacing:.1em}
+html.rc-skin .as-sub,html.rc-skin .as-txt small,html.rc-skin .as-txt>span{font-size:13px !important}
+html.rc-skin .as-row-txt strong{font-size:16px}
+html.rc-skin .as-row-txt small{font-size:13px}
+html.rc-skin .as-row.as-more{border-style:dashed;border-color:rgba(255,226,154,.42)}
+/* label + buttons, label + drop-down */
+.as-lines{display:flex;flex-direction:column;gap:8px}
+.as-line{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 12px;border-radius:16px;
+  background:var(--as-glass,rgba(0,0,0,.24));border:1.5px solid var(--as-line,rgba(233,196,106,.35));color:var(--as-ivory,#FFF8EA)}
+.as-line.open{z-index:20}
+.as-line-l{flex:none;font:800 15px 'Baloo 2',sans-serif}
+.as-seg{flex:1;max-width:250px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:3px;border-radius:13px;background:rgba(0,0,0,.3)}
+.as-seg button{min-width:0;height:38px;border:0;border-radius:10px;background:transparent;color:inherit;font:800 16px 'Baloo 2',sans-serif;cursor:pointer;padding:0}
+.as-seg.many{max-width:270px}
+.as-seg button.on{background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 1.5px rgba(255,226,154,.6)}
+.as-dd-wrap{position:relative;flex:1;max-width:200px;display:flex;justify-content:flex-end}
+.as-dd{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:42px;padding:0 12px;border-radius:13px;cursor:pointer;
+  background:rgba(0,0,0,.3);border:1.5px solid #E9C46A;color:inherit;font:800 16px 'Baloo 2',sans-serif;white-space:nowrap}
+.as-dd svg{flex:none;color:#E9C46A}
+.as-dd-v{min-width:0;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.as-ddl{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:max(100%,210px);max-width:calc(100vw - 32px);max-height:min(320px,60vh);overflow-y:auto;padding:6px;border-radius:16px;
+  background:linear-gradient(180deg,var(--rx-light,#1B6B50),var(--rx-mid,#0B3B2D) 40%);border:1.5px solid rgba(255,226,154,.55);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.as-ddl.up{top:auto;bottom:calc(100% + 6px)}
+.as-ddl[hidden]{display:none}
+.as-ddo{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px;border:0;border-radius:11px;background:none;color:var(--as-ivory,#FFF8EA);font:inherit;text-align:left;cursor:pointer}
+.as-ddo b{font:800 16px 'Baloo 2',sans-serif;display:flex;align-items:center;gap:4px}
+.as-ddo small{font-size:13px;font-weight:600;opacity:.8}
+.as-ddo.on{background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));box-shadow:inset 0 0 0 1.5px rgba(255,226,154,.6);color:#fff}
+.as-ddo:focus-visible,.as-dd:focus-visible,.as-seg button:focus-visible{outline:3px solid #E9C46A;outline-offset:1px}
+/* the welcome card for a new EKAH player */
+.as-welcome{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,rgba(242,193,78,.22),rgba(242,193,78,.06));border:1.5px solid rgba(242,193,78,.55)}
+.as-welcome-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.as-welcome b{font:800 16px 'Baloo 2',sans-serif;color:#FFE29A}
+.as-welcome small{font-size:13.5px;color:rgba(255,248,234,.85)}
+.as-welcome button{flex:none;border:0;border-radius:12px;padding:8px 12px;background:linear-gradient(180deg,#FFE29A,#E9C46A);color:#2A1605;font:800 14px 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 3px 0 #B8862B}
+/* EKAH: the Players and Play to rows replace the number strips; Level is a label-and-buttons row too */
+html.as-kit.rc-skin-ekah #panelLocal .wheels[hidden]{display:none !important}
+html.as-kit.rc-skin-ekah #panelLocal .as-custom:not([hidden]){display:flex;justify-content:flex-end;margin:0}
+html.as-kit.rc-skin-ekah #panelLocal .opt.as-lvl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 12px;border-radius:16px;
+  background:var(--as-glass,rgba(0,0,0,.24));border:1.5px solid var(--as-line,rgba(233,196,106,.35));margin:8px 0 0 !important}
+html.as-kit.rc-skin-ekah #panelLocal #levelLabel{flex:none;margin:0 !important;font:800 15px 'Baloo 2',sans-serif !important;letter-spacing:0 !important;text-transform:none !important;color:var(--as-ivory,#FFF8EA) !important}
+html.as-kit.rc-skin-ekah #panelLocal #levelChips{flex:1;max-width:250px;display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:3px;border-radius:13px;background:rgba(0,0,0,.3)}
+html.as-kit.rc-skin-ekah #panelLocal #levelChips button{min-height:38px !important;height:38px;border:0 !important;background:transparent !important;font-size:16px !important;padding:0 !important;min-width:0}
+html.as-kit.rc-skin-ekah #panelLocal #levelChips button:is([aria-checked="true"],.on){background:linear-gradient(180deg,var(--gc),var(--gc-d)) !important;color:#fff !important;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 1.5px rgba(255,226,154,.6) !important}
+html.as-kit.rc-skin-ekah #panelLocal .as-row{margin-top:8px;padding:9px 12px}
+html.as-kit.rc-skin-ekah #playLocal{font-size:clamp(17px,5vw,20px) !important;white-space:nowrap}
+/* small phones: still one row each, a little tighter */
+@media (max-width:359px){.as-line{padding:6px 8px 6px 10px;gap:6px}.as-line-l{font-size:14px}.as-seg button,html.as-kit.rc-skin-ekah #panelLocal #levelChips button{font-size:15px !important}.as-dd{padding:0 8px;font-size:15px}}
+
+/* EKAH: the vs Computer panel is not a box of its own any more; its rows are */
+html.as-kit.rc-skin-ekah #panelLocal{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important}
+html.as-kit.rc-skin-ekah #panelLocal .opt.as-lvl{flex-direction:row !important;text-align:left !important}
+/* 9/10: EKAH banner same height as the other games (old 118px rule had higher specificity) */
+html.rc-skin.as-kit.rc-skin-ekah #home .as-hero{height:clamp(150px,42vw,200px) !important}
+@media (max-height:640px){html.rc-skin.as-kit.rc-skin-ekah #home .as-hero{height:128px !important}}
+/* 9/10 Chess: Level / You play / Timer rows sit inside the old fields */
+html.as-kit.rc-skin-chess #setup .field.as-fld{display:block;padding:0;margin:0 0 8px;background:none;border:0;box-shadow:none}
+html.as-kit.rc-skin-chess #setup .field.as-fld[hidden],html.as-kit.rc-skin-chess #setup .as-gone{display:none !important}
+html.as-kit.rc-skin-chess #setup .field.as-fld > span:first-child,html.as-kit.rc-skin-chess #setup .field.as-fld > .seg{display:none !important}
+html.as-kit.rc-skin-chess #setup .field.as-fld .as-line{margin:0}
+.as-sheet-body .look-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.as-sheet-body .as-learnrow{display:flex;margin:0}
+html.as-kit.rc-skin-chess #startBtn{font-size:clamp(14px,4.2vw,17px);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.as-kit.rc-skin-chess #setup .field.as-fld{grid-column:1/-1;width:auto;justify-self:stretch;align-self:stretch}
+html.as-kit.rc-skin-chess #setup .field.as-fld .as-line{width:100%;box-sizing:border-box}
+/* 9/10 Word Puzzle follows the app theme (its own page colours come from the chosen background) */
+html.rc-skin-words{--dark:var(--rx-dark,#072A20);--mid:var(--rx-mid,#0B3B2D);--light:var(--rx-light,#1B6B50)}
+html.rc-skin-words .stage{background:repeating-conic-gradient(from 0deg at 50% -8%,rgba(233,196,106,.07) 0 6deg,transparent 6deg 15deg),radial-gradient(120% 60% at 50% -5%,var(--light),transparent 62%),linear-gradient(180deg,var(--light) -30%,var(--mid) 35%,var(--dark) 100%)}
+html.as-kit.rc-skin-chess #setup .field.as-fld{margin:0 0 8px !important;padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important}
+/* the sticky Start/Play button fades the page out behind it, so rows that scroll under it never look cut */
+html.rc-skin{--as-fade:var(--rx-dark,#072A20)}
+html.rc-skin.rc-ivory{--as-fade:#F6EBD6}
+html.rc-skin-ekah #playLocal,html.rc-skin-chess #startBtn{box-shadow:0 5px 0 var(--as-saffron-dark),0 -8px 18px 12px var(--as-fade) !important}
+@media (max-width:340px){html.as-kit.rc-skin-chess #setup .modes .as-txt strong{font-size:13px;white-space:nowrap}}
+html.as-kit.rc-skin-sudoku #stats[hidden],html.as-kit.rc-skin-sudoku #dailyStreak[hidden]{display:none !important}
+@media (max-width:340px){html.as-kit.rc-skin-chess #setup .modes .mode{padding-left:4px !important;padding-right:4px !important}html.as-kit.rc-skin-chess #setup .modes .mode strong{font-size:12.5px !important;letter-spacing:0 !important}}
+@media (min-width:600px){html.rc-skin .as-hero{margin-left:auto !important;margin-right:auto !important;width:100% !important;max-width:608px;justify-self:center}}
+@media (max-width:340px){html.as-kit.rc-skin-chess #setup .modes .mode b{font-size:12.5px !important;letter-spacing:0 !important;white-space:nowrap}}

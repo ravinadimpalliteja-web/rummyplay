@@ -436,7 +436,7 @@ window.rcPractice = function (game, result, info) {
   document.addEventListener('DOMContentLoaded', function () {
     if (!A || !document.body) return;
     if (document.body.getAttribute('data-app-back') === 'page') { listen(A, 'backButton', goBack); return; }
-    if (!document.getElementById('game')) { if (inLayer) listen(A, 'backButton', function () { if (openDialog) openDialog(false); else goBack(); }); return; }
+    if (!document.getElementById('game')) { if (inLayer) listen(A, 'backButton', function () { if (openDialog) openDialog(false); else if (typeof window.rcAppBack === 'function' && window.rcAppBack()) return; else goBack(); }); return; }
     listen(A, 'backButton', function () {
       if (openDialog) { openDialog(false); return; }
       var sheets = window.rcAppBackSheets || [];                    // an open lobby sheet closes first (app-skin.js)

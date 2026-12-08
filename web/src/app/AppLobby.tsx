@@ -3,12 +3,16 @@
    "Continue your game" card when there is one, "How do you want to play?" mode cards (vs Computer, Pass & Play when the
    game has it, With Friends), that mode's own options, the game's extra options (token sets, dice, start rule…) and a
    big PLAY button at the bottom. Nothing the game offers is removed: the same controls, laid out like an app. */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { GameArtDefs } from "../home/GameArt";
 import { CPU_LEVELS, RoomAccountLine, type StartProps } from "../room/RoomScreens";
 import { bgVars, useBg } from "./theme";
 import "./app-lobby.css";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
+
+/* Each game's own colour (round 8): the lobby header, the chosen options and the sheets take it, in every app colour.
+   Same colours as the plain-HTML games' lobbies (public/app-skin.css html.rc-skin-<game>). */
+const GAME_COLOUR: Record<string, [string, string]> = { "Ludo": ["#127A50", "#0A4D33"], "Snakes & Ladders": ["#0F6672", "#083E47"] };
 
 /* games · wins · day streak, from this phone's running totals (public/app-mode.js rcTally) */
 const STAT_ID: Record<string, string> = { "Ludo": "ludo", "Snakes & Ladders": "snakes" };
@@ -17,6 +21,7 @@ function Stats({ game }: { game: string }) {
   const w = window as unknown as { rcStats?: (g: string) => { played: number; wins: number; streak: number } };
   if (!id || !w.rcStats) return null;
   const st = w.rcStats(id);
+  if (!st.played) return null;      // a new player never sees a row of zeros
   return <div className="al-stats" aria-label="Your stats">
     <div><b>{st.played}</b><small>games</small></div><div><b>{st.wins}</b><small>wins</small></div>
     <div><b>{st.streak ? <><AmbaroIcon name="flame" size={16} />{st.streak}</> : 0}</b><small>day streak</small></div>
@@ -66,7 +71,8 @@ export default function AppLobby(p: StartProps) {
     : mode === "pass" ? { label: "START · PASS & PLAY", go: p.passStart!, busy: false }
     : { label: f.busy ? "Connecting…" : "CREATE A ROOM", go: f.onCreate, busy: f.busy };
 
-  return <section className="al-page" style={bgVars(bg)}>
+  const gc = GAME_COLOUR[p.game] ?? ["#7A1426", "#4A0510"];
+  return <section className="al-page" style={{ ...bgVars(bg), "--gc": gc[0], "--gc-d": gc[1] } as CSSProperties}>
     <GameArtDefs />
     <div className="al-scroll">
       <header className="al-hero">
@@ -129,10 +135,11 @@ export default function AppLobby(p: StartProps) {
         {p.msg && <p className="al-msg" role="alert">{p.msg}</p>}
 
         {p.look ? <>
-          <p className="al-kicker">LOOK <span className="al-kicker-note">· tap to change</span></p>
-          <div className="al-looks">{p.look.items.map(it => <button key={it.key} type="button" className="al-look" onClick={() => setLook(it.key)} aria-label={`${it.label}: ${it.value}. Change`}>
-            <span className="al-look-th" aria-hidden="true">{it.thumb}</span><strong>{it.label}</strong><small>{it.value}</small>
-          </button>)}</div>
+          {/* the looks (board, tokens, dice…) are one tap away, folded into one row, so the main screen stays short */}
+          <button type="button" className="al-more" onClick={() => setLook(p.look!.items[0].key)} aria-haspopup="dialog">
+            <span><strong>More options</strong><small>{p.look.items.map(it => it.label).join(", ")}</small></span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
         </> : p.after && <>
           <p className="al-kicker">YOUR STYLE &amp; OPTIONS</p>
           <div className="al-after">{p.after}</div>
@@ -148,8 +155,11 @@ export default function AppLobby(p: StartProps) {
 
     {look && p.look && <div className="al-sheet-scrim" role="presentation" onClick={() => setLook(null)}>
       <div className={`al-sheet${p.look.dark ? " al-sheet-dark" : ""}`} role="dialog" aria-modal="true" aria-labelledby="al-look-t" onClick={e => e.stopPropagation()}>
-        <div className="al-sheet-head"><h2 id="al-look-t">{p.look.items.find(it => it.key === look)?.label ?? "Look"}</h2>
+        <div className="al-sheet-head"><h2 id="al-look-t">More options</h2>
           <button type="button" className="al-round small" onClick={() => setLook(null)} aria-label="Done" autoFocus><Ico d="close" size={20} /></button></div>
+        {p.look.items.length > 1 && <div className="al-seg al-sheet-tabs" role="tablist" aria-label="Options">
+          {p.look.items.map(it => <button key={it.key} type="button" role="tab" aria-selected={look === it.key} className={look === it.key ? "on" : ""} onClick={() => setLook(it.key)}>{it.label}</button>)}
+        </div>}
         <div className="al-sheet-body">{typeof p.look.content === "function" ? p.look.content(look) : p.look.content}</div>
       </div>
     </div>}

@@ -345,3 +345,4 @@
 :root.rc-ivory #wHome .wh-kick{color:#8A1E30}
 :root.rc-ivory #wHome .wh-ri{background:#8A1E30}
 :root.rc-ivory #wHome .wh-go{color:#8A1E30}
+:root.rc-ivory .wh-top .coin{background:rgba(0,0,0,.42);color:#FFF8EA}.wh-top>*{position:relative;z-index:3}

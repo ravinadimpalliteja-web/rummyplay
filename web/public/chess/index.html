@@ -564,7 +564,8 @@ html body .club-back{flex:none}
   (function dailyLine() {                                  // the Daily puzzle card says whether today's is done
     const rec = store.get('rc-chess-daily') || {}, d = new Date(), p = (n) => String(n).padStart(2, '0');
     const k = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-    if (rec[k]) $('dailySub').textContent = "Today's puzzle solved. Come back tomorrow for a new one.";
+    const wd = (d.getDay() + 6) % 7, DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], LV = ['easy', 'easy', 'medium', 'medium', 'medium', 'hard', 'hardest'];
+    $('dailySub').textContent = rec[k] ? 'Solved today · new one tomorrow' : DAYS[wd] + ' · ' + LV[wd];
   })();
   document.querySelectorAll('.theme-card[data-theme]').forEach((button) => {
     if (lookLocked('board-' + button.dataset.theme)) { button.classList.add('locked'); button.querySelector('small').innerHTML = (window.rcIcon ? window.rcIcon('lock', 13) + ' ' : '') + window.rcLooks.item('chess-board-' + button.dataset.theme).price.toLocaleString('en-IN') + ' coins'; }

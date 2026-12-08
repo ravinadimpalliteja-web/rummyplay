@@ -184,7 +184,8 @@ window.rcPractice = function (game, result, info) {
     'html.rc-app{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}',
     'html.rc-app body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
     'html.rc-app input,html.rc-app textarea,html.rc-app select,html.rc-app [contenteditable]{-webkit-user-select:text;user-select:text}',
-    'html.rc-app img{-webkit-user-drag:none}',
+    'html.rc-app img,html.rc-app svg,html.rc-app a{-webkit-user-drag:none}',
+    'html.rc-app body{touch-action:manipulation}',
     /* buttons press down a touch when tapped; no scrollbars (fixed bars, only the middle scrolls) */
     'html.rc-app :is(button,[role="button"],a.btn,.btn):not(:disabled):active{filter:brightness(.9);scale:.97;transition:scale .06s,filter .06s}',
     'html.rc-app ::-webkit-scrollbar{display:none}html.rc-app *{scrollbar-width:none}',
@@ -195,6 +196,12 @@ window.rcPractice = function (game, result, info) {
        own safe-area padding (lobbies, rooms, Ludo) keep their content clear of the bars and the camera cut-out. */
     'html.rc-app .app-shell:not(:has(.rx, .sl-screen)){padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}'
   ].join('\n');
+  /* no pinch or double-tap zoom, no long-press menu (except in text boxes), nothing to drag: an app, not a page */
+  var vp = document.querySelector('meta[name="viewport"]');
+  if (!vp) { vp = document.createElement('meta'); vp.name = 'viewport'; (document.head || root).appendChild(vp); }
+  vp.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' + (/viewport-fit=cover/.test(vp.getAttribute('content') || '') ? ', viewport-fit=cover' : ''));
+  document.addEventListener('contextmenu', function (e) { if (!(e.target.closest && e.target.closest('input,textarea,[contenteditable]'))) e.preventDefault(); });
+  document.addEventListener('dragstart', function (e) { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
   var style = document.createElement('style');
   style.id = 'rc-app-style';
   style.textContent = css;
@@ -353,7 +360,22 @@ window.rcPractice = function (game, result, info) {
     '.rc-layer.in{transform:none}.rc-layer iframe{display:block;width:100%;height:100%;border:0;background:transparent}' +
     '.rc-layer-shade{position:fixed;inset:0;z-index:2147479999;background:#000;opacity:0;transition:opacity .28s;pointer-events:none}' +
     '.rc-layer-shade.in{opacity:.45}' +
-    '@media (prefers-reduced-motion:reduce){.rc-layer,.rc-layer-shade{transition:none}}';
+    '.rc-splash{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .25s;pointer-events:none}' +
+    '.rc-splash img{width:min(52vw,220px);height:auto;border-radius:28px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45));animation:rcSplash 1.1s ease-in-out infinite alternate}' +
+    '.rc-splash b{font:700 clamp(28px,9vw,40px)/1 Cinzel,Georgia,serif;color:#FFE29A;letter-spacing:.04em;text-shadow:0 3px 0 rgba(0,0,0,.35)}' +
+    '.rc-splash.out{opacity:0}@keyframes rcSplash{to{transform:translateY(-6px) scale(1.03)}}' +
+    '@media (prefers-reduced-motion:reduce){.rc-layer,.rc-layer-shade{transition:none}.rc-splash img{animation:none}}';
+  /* a game opens on its own colour, art and name (like an app's splash), until its page is drawn */
+  var SPLASH = { ekah: ['EKAH', '#8A1426', '#560A16'], chess: ['Chess', '#24307E', '#141B4E'], sudoku: ['Sudoku', '#5A2596', '#35115E'], words: ['Word Puzzle', '#9A5214', '#5E300A'] };
+  var splashFor = function (href) {
+    var g = (String(href).match(/\/(ekah|chess|sudoku|words)\//) || [])[1], c = g && SPLASH[g];
+    if (!c) return null;
+    var d = document.createElement('div'); d.className = 'rc-splash'; d.setAttribute('aria-hidden', 'true');
+    d.style.background = 'radial-gradient(120% 80% at 50% 35%,' + c[1] + ',' + c[2] + ')';
+    d.innerHTML = '<img src="/art/' + g + '.svg" alt="" decoding="async"><b></b>';
+    d.querySelector('b').textContent = c[0];
+    return d;
+  };
   (document.head || root).appendChild(layerCss);
   function openLayer(href) {
     if (layer) { layer.frame.src = href; return; }
@@ -361,7 +383,10 @@ window.rcPractice = function (game, result, info) {
     var wrap = document.createElement('div'); wrap.className = 'rc-layer';
     var f = document.createElement('iframe'); f.title = 'Game'; f.setAttribute('allow', 'autoplay; clipboard-write; web-share; fullscreen');
     f.src = href;
-    wrap.appendChild(f); document.body.appendChild(shade); document.body.appendChild(wrap);
+    var sp = splashFor(href);
+    wrap.appendChild(f); if (sp) wrap.appendChild(sp); document.body.appendChild(shade); document.body.appendChild(wrap);
+    var unsplash = function () { if (!sp) return; var x = sp; sp = null; setTimeout(function () { x.classList.add('out'); setTimeout(function () { x.remove(); }, 260); }, 120); };
+    setTimeout(unsplash, 6000);                        // never stays on screen, even if the page is slow
     root.classList.add('rc-layer-open');
     layer = { wrap: wrap, shade: shade, frame: f };
     f.addEventListener('load', function () {
@@ -370,6 +395,7 @@ window.rcPractice = function (game, result, info) {
         if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) wrap.style.backgroundColor = c;
         f.contentWindow.focus();
       } catch (e) { /* not ready */ }
+      unsplash();
     });
     requestAnimationFrame(function () { requestAnimationFrame(function () { wrap.classList.add('in'); shade.classList.add('in'); }); });
   }

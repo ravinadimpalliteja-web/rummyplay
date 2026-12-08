@@ -3,12 +3,14 @@
    "Continue your game" card when there is one, "How do you want to play?" mode cards (vs Computer, Pass & Play when the
    game has it, With Friends), that mode's own options, the game's extra options (token sets, dice, start rule…) and a
    big PLAY button at the bottom. Nothing the game offers is removed: the same controls, laid out like an app. */
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { GameArtDefs } from "../home/GameArt";
 import { CPU_LEVELS, RoomAccountLine, type StartProps } from "../room/RoomScreens";
 import { bgVars, useBg } from "./theme";
 import "./app-lobby.css";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
+import { COIN_SRC } from "../ui/Coin";
+import { useWallet } from "../economy/wallet";
 
 /* Each game's own colour (round 8): the lobby header, the chosen options and the sheets take it, in every app colour.
    Same colours as the plain-HTML games' lobbies (public/app-skin.css html.rc-skin-<game>). */
@@ -58,6 +60,17 @@ export default function AppLobby(p: StartProps) {
   const [look, setLook] = useState<string | null>(null);      // which Look preview was tapped (opens the sheet there)
   useEffect(() => { if (look) requestAnimationFrame(() => document.getElementById(`look-${look}`)?.scrollIntoView({ block: "start" })); }, [look]);
   const bg = useBg();
+  const coins = useWallet().coins;
+  // a slim bar in the game's colour slides down once the banner has scrolled away
+  const heroRef = useRef<HTMLElement>(null);
+  const [bar, setBar] = useState(false);
+  useEffect(() => {
+    const h = heroRef.current;
+    if (!h || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(es => setBar(!es[es.length - 1].isIntersecting), { rootMargin: "-60px 0px 0px 0px" });
+    io.observe(h);
+    return () => io.disconnect();
+  }, []);
 
   // the three ways to play, as tiles in one row
   const card = (m: Mode, icon: keyof typeof I, title: string, sub: string) =>
@@ -75,12 +88,13 @@ export default function AppLobby(p: StartProps) {
   return <section className="al-page" style={{ ...bgVars(bg), "--gc": gc[0], "--gc-d": gc[1] } as CSSProperties}>
     <GameArtDefs />
     <div className="al-scroll">
-      <header className="al-hero">
+      <header className="al-hero" ref={heroRef}>
         <div className="al-hero-bg" aria-hidden="true">{p.art}</div>
         <div className="al-hero-art" aria-hidden="true">{p.art}</div>
         <div className="al-hero-shade" aria-hidden="true" />
         <div className="al-hero-top">
           <button type="button" className="al-round" onClick={p.onBack} aria-label="Back"><Ico d="back" /></button>
+          <span className="al-coins" role="img" aria-label={`${coins} lotus coins`}><img src={COIN_SRC} alt="" width={30} height={30} draggable={false} />{coins.toLocaleString("en-IN")}</span>
           {p.rules && <button type="button" className="al-round" onClick={() => setRules(true)} aria-label="How to play" aria-haspopup="dialog"><Ico d="help" size={22} /></button>}
         </div>
         <div className="al-hero-title">
@@ -135,16 +149,22 @@ export default function AppLobby(p: StartProps) {
         {p.msg && <p className="al-msg" role="alert">{p.msg}</p>}
 
         {p.look ? <>
-          {/* the looks (board, tokens, dice…) are one tap away, folded into one row, so the main screen stays short */}
-          <button type="button" className="al-more" onClick={() => setLook(p.look!.items[0].key)} aria-haspopup="dialog">
-            <span><strong>More options</strong><small>{p.look.items.map(it => it.label).join(", ")}</small></span>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-          </button>
+          {/* the looks (board, tokens, dice…) on the main screen: tap one to change it */}
+          <p className="al-kicker">LOOK <span className="al-kicker-note">· tap to change</span></p>
+          <div className="al-looks">{p.look.items.map(it => <button key={it.key} type="button" className="al-look" onClick={() => setLook(it.key)} aria-haspopup="dialog" aria-label={`${it.label}: ${it.value}. Change`}>
+            <span className="al-look-th" aria-hidden="true">{it.thumb}</span><strong>{it.label}</strong><small>{it.value}</small>
+          </button>)}</div>
         </> : p.after && <>
           <p className="al-kicker">YOUR STYLE &amp; OPTIONS</p>
           <div className="al-after">{p.after}</div>
         </>}
       </div>
+    </div>
+
+    <div className={`al-bar${bar ? " show" : ""}`} aria-hidden={!bar}>
+      <button type="button" className="al-round small" onClick={p.onBack} aria-label="Back" tabIndex={bar ? 0 : -1}><Ico d="back" size={20} /></button>
+      <b>{p.game}</b>
+      {p.rules && <button type="button" className="al-round small" onClick={() => setRules(true)} aria-label="How to play" tabIndex={bar ? 0 : -1}><Ico d="help" size={20} /></button>}
     </div>
 
     <div className="al-foot">
@@ -155,11 +175,8 @@ export default function AppLobby(p: StartProps) {
 
     {look && p.look && <div className="al-sheet-scrim" role="presentation" onClick={() => setLook(null)}>
       <div className={`al-sheet${p.look.dark ? " al-sheet-dark" : ""}`} role="dialog" aria-modal="true" aria-labelledby="al-look-t" onClick={e => e.stopPropagation()}>
-        <div className="al-sheet-head"><h2 id="al-look-t">More options</h2>
+        <div className="al-sheet-head"><h2 id="al-look-t">{p.look.items.find(it => it.key === look)?.label ?? "Look"}</h2>
           <button type="button" className="al-round small" onClick={() => setLook(null)} aria-label="Done" autoFocus><Ico d="close" size={20} /></button></div>
-        {p.look.items.length > 1 && <div className="al-seg al-sheet-tabs" role="tablist" aria-label="Options">
-          {p.look.items.map(it => <button key={it.key} type="button" role="tab" aria-selected={look === it.key} className={look === it.key ? "on" : ""} onClick={() => setLook(it.key)}>{it.label}</button>)}
-        </div>}
         <div className="al-sheet-body">{typeof p.look.content === "function" ? p.look.content(look) : p.look.content}</div>
       </div>
     </div>}

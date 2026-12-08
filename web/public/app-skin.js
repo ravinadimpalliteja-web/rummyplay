@@ -33,11 +33,11 @@
   /* Per game: where the start screen is, what the header says, which existing controls the round buttons use,
      and the mode buttons to decorate ([selector, icon, short line]). */
   var GAMES = {
-    ekah: { screen: '#home', title: 'EKAH', meta: '2–7 players', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
+    ekah: { screen: '#home', title: 'EKAH', meta: 'You + 1 to 6 computers', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
       modes: [['#tabLocal', 'bot', 'works offline', 'vs Computer'], ['#tabFriends', 'friends', 'room code', 'Friends'], ['#tabOnline', 'friends', 'Coming soon']] },
     chess: { screen: '#setup', title: 'Chess', meta: '2 players · three computer levels', back: '#clubLink', info: ['#learnLink', 'learn', 'Learn Chess'],
       modes: [['[data-mode="ai"]', 'bot', ''], ['[data-mode="local"]', 'phone', ''], ['[data-mode="multiplayer"]', 'friends', '']] },
-    sudoku: { screen: '#setup', title: 'Sudoku', meta: 'A new daily puzzle · 4 levels', back: '#clubLink', info: ['#learnLink', 'learn', 'Learn Sudoku'], modes: [] },
+    sudoku: { screen: '#setup', title: 'Sudoku', meta: 'A new daily puzzle · 4 levels', back: '#clubLink', info: ['#rcHowto', 'help', 'How to play'], modes: [] },
     words: { frame: true, back: '#backBtn' }
   };
   var id = (location.pathname.match(/^\/(ekah|chess|sudoku|words)\/(?:index\.html)?$/) || [])[1];
@@ -53,7 +53,17 @@
   };
 
   var build = function () {
-    if (cfg.frame) return;                              // Word Puzzle: one screen, restyled by app-skin.css only
+    if (cfg.frame) {                                    // Word Puzzle: one screen, restyled by app-skin.css; only its Play button is docked
+      var map = document.getElementById('map'), wplay = document.getElementById('whPlay'), wh = document.getElementById('wHome');
+      if (map && wplay && wh && !document.querySelector('.as-dockbg')) {
+        html.classList.add('as-docked');
+        document.body.appendChild(wplay); wplay.classList.add('as-dockbtn');     // out of the scrolling column so it stays put
+        var wbg = el('div', 'as-dockbg'); document.body.appendChild(wbg); wh.appendChild(el('div', 'as-dockpad'));
+        var wsync = function () { var on = map.classList.contains('home') && !map.hidden; wplay.hidden = !on; wbg.hidden = !on; };
+        new MutationObserver(wsync).observe(map, { attributes: true, attributeFilter: ['class', 'hidden'] }); wsync();
+      }
+      return;
+    }
     var screen = document.querySelector(cfg.screen);
     if (!screen || screen.querySelector('.as-hero')) return;
     var hero = document.createElement('header');
@@ -68,10 +78,36 @@
       '</span>' +
       '<span class="as-title"><span class="as-name"></span><span class="as-meta"></span></span>';
     hero.querySelector('.as-name').textContent = cfg.title;
+    /* the player's lotus coins, next to the ? button (the app's wallet keeps a read-only copy: rc-wallet-mirror) */
+    var coinEl = el('span', 'as-coins'); coinEl.setAttribute('role', 'img');
+    var paintCoins = function () {
+      var n = 0; try { n = (JSON.parse(localStorage.getItem('rc-wallet-mirror') || 'null') || {}).coins || 0; } catch (e) { /* none */ }
+      coinEl.innerHTML = '<img src="/brand/coin.webp" alt="" width="30" height="30" draggable="false">' + Number(n).toLocaleString('en-IN');
+      coinEl.setAttribute('aria-label', n + ' lotus coins');
+    };
+    paintCoins();
+    window.addEventListener('storage', function (e) { if (e.key === 'rc-wallet-mirror') paintCoins(); });
+    document.addEventListener('visibilitychange', paintCoins);
+    var topRow = hero.querySelector('.as-top'); topRow.insertBefore(coinEl, topRow.lastElementChild);
     hero.querySelector('.as-meta').textContent = cfg.meta;
     hero.querySelector('[data-as="back"]').addEventListener('click', function () { go(cfg.back); });
     hero.querySelector('[data-as="info"]').addEventListener('click', function () { go(cfg.info[0]); });
     screen.insertBefore(hero, screen.firstChild);
+
+    /* A slim bar in the game's colour slides down once the banner scrolls away: back, the name, the ? button. */
+    var bar = el('div', 'as-bar', '<button type="button" class="as-round small" data-as="back" aria-label="Back to Ambaro">' + svg('back', 20) + '</button>' +
+      '<b></b><button type="button" class="as-round small" data-as="info" aria-label="' + cfg.info[2] + '">' + svg(cfg.info[1], 20) + '</button>');
+    bar.querySelector('b').textContent = cfg.title;
+    bar.setAttribute('aria-hidden', 'true');
+    bar.querySelector('[data-as="back"]').addEventListener('click', function () { go(cfg.back); });
+    bar.querySelector('[data-as="info"]').addEventListener('click', function () { go(cfg.info[0]); });
+    Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.tabIndex = -1; });
+    screen.appendChild(bar);
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) {
+      var away = !es[es.length - 1].isIntersecting;
+      bar.classList.toggle('show', away); bar.setAttribute('aria-hidden', String(!away));
+      Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.tabIndex = away ? 0 : -1; });
+    }, { rootMargin: '-60px 0px 0px 0px' }).observe(hero);
 
     /* Mode buttons become lobby cards: icon | name over a short line | tick. The button's own contents move into
        the text column (EKAH: plain text; Chess: <b> name and <span> line, its own .ico is hidden by the CSS). */
@@ -185,6 +221,16 @@
     paint();
     return { el: wrap, paint: paint };
   };
+  /** The main button(s) sit in a bar fixed to the bottom of the screen, so they never cover the rows above them.
+      The buttons stay where they are in the page (the game still shows and hides them); only their place on screen
+      changes. The screen gets room at the end so its last row scrolls clear of the bar. */
+  var dock = function (screen, ids) {
+    if (!screen || screen.querySelector('.as-dockbg')) return;
+    html.classList.add('as-docked');
+    ids.forEach(function (i) { var b = document.getElementById(i); if (b) b.classList.add('as-dockbtn'); });
+    screen.appendChild(el('div', 'as-dockpad'));
+    screen.appendChild(el('div', 'as-dockbg'));
+  };
   var kicker = function (t, note) { return el('p', 'as-kicker', esc(t) + (note ? ' <span>· ' + esc(note) + '</span>' : '')); };
 
   var KIT = {
@@ -220,21 +266,33 @@
         { v: '5+0', t: '5 min', sub: '5 minutes each' },
         { v: '10+0', t: '10 min', sub: '10 minutes each' }], function () { return pressed('timeSeg') || 'none'; }, function (v) { press('timeSeg', v); });
       inField('levelField', lvl); inField('colorField', col); inField('timeField', tim);
-      // More options: board, pieces and Learn chess in one sheet
+      // You play and Timer side by side; all three rows have a small label on top (round 11)
+      [lvl, col, tim].forEach(function (r) { r.el.classList.add('as-col'); });
+      var cfEl = document.getElementById('colorField'), tfEl = document.getElementById('timeField');
+      if (cfEl && tfEl) { var pair = el('div', 'as-pair'); cfEl.parentNode.insertBefore(pair, cfEl); pair.appendChild(cfEl); pair.appendChild(tfEl); }
+      // Lessons to master chess: the paid course, a normal row right under the ways to play (KARO round)
       var lf = document.getElementById('lookField'), learn = document.getElementById('learnLink'), start = document.getElementById('startBtn');
-      var sh = sheet('More options');
-      var lr = lf && lf.querySelector('.look-row');
-      if (lr) { sh.body.appendChild(kicker('Look')); sh.body.appendChild(lr); lf.hidden = true; lf.classList.add('as-gone');
-        Array.prototype.forEach.call(lr.querySelectorAll('button'), function (x) { x.addEventListener('click', function () { sh.close(); }); }); }
       if (learn) {
         var done = 0; try { var lp = JSON.parse(localStorage.getItem('rc-learn-chess-progress') || 'null'); if (lp) done = Array.isArray(lp) ? lp.length : (lp.done ? (Array.isArray(lp.done) ? lp.done.length : Object.keys(lp.done).length) : Object.keys(lp).length); } catch (e) { /* none */ }
-        learn.classList.add('as-learnrow');
-        var lt = learn.querySelector('.learn-txt span'); if (lt) lt.textContent = done ? 'Lesson ' + Math.min(done + 1, 52) + ' of 52 · continue' : '52 classes · first 3 free';
-        sh.body.appendChild(kicker('Learn')); sh.body.appendChild(learn);
+        learn.classList.add('as-learnrow', 'as-lessons');
+        var lb = learn.querySelector('.learn-txt b'); if (lb) lb.textContent = 'Lessons to master chess';
+        var lt = learn.querySelector('.learn-txt span');
+        if (lt) lt.innerHTML = '<i class="as-tag">PREMIUM</i>' + esc(done ? 'Lesson ' + Math.min(done + 1, 52) + ' of 52 · continue' : '52 classes · first 3 free');
+        modes.parentNode.insertBefore(learn, modes.nextSibling);
       }
-      var more = row('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>', 'More options', function () { sh.open(); });
-      more.el.classList.add('as-more'); more.set('Board · pieces · Learn chess');
-      setup.insertBefore(more.el, start);
+      // Board & pieces: one row, its sheet holds the two look buttons (each opens its own picker)
+      var lr = lf && lf.querySelector('.look-row');
+      if (lr) {
+        var sh = sheet('Board & pieces');
+        sh.body.appendChild(lr); lf.hidden = true; lf.classList.add('as-gone');
+        Array.prototype.forEach.call(lr.querySelectorAll('button'), function (x) { x.addEventListener('click', function () { sh.close(); }); });
+        var bp = row('<svg width="26" height="26" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" rx="1.2" fill="#F3EBD6"/><path fill="#2E7D55" d="M1 0h1v1H1zM3 0h1v1H3zM5 0h1v1H5zM7 0h1v1H7zM0 1h1v1H0zM2 1h1v1H2zM4 1h1v1H4zM6 1h1v1H6zM1 2h1v1H1zM3 2h1v1H3zM5 2h1v1H5zM7 2h1v1H7zM0 3h1v1H0zM2 3h1v1H2zM4 3h1v1H4zM6 3h1v1H6zM1 4h1v1H1zM3 4h1v1H3zM5 4h1v1H5zM7 4h1v1H7zM0 5h1v1H0zM2 5h1v1H2zM4 5h1v1H4zM6 5h1v1H6zM1 6h1v1H1zM3 6h1v1H3zM5 6h1v1H5zM7 6h1v1H7zM0 7h1v1H0zM2 7h1v1H2zM4 7h1v1H4zM6 7h1v1H6z"/></svg>', 'Board & pieces', function () { sh.open(); });
+        bp.el.classList.add('as-bp');
+        var bpName = function () { var a = document.getElementById('lookBoardName'), c = document.getElementById('lookPiecesName'); bp.set([a && a.textContent, c && c.textContent].filter(Boolean).join(' · ')); };
+        bpName();
+        ['lookBoardName', 'lookPiecesName'].forEach(function (i) { var n = document.getElementById(i); if (n && window.MutationObserver) new MutationObserver(bpName).observe(n, { childList: true, characterData: true, subtree: true }); });
+        setup.insertBefore(bp.el, start);
+      }
       // the Play button names the game
       var TL = { none: '', '2+1': ' · 2+1', '5+0': ' · 5 MIN', '10+0': ' · 10 MIN' };
       var label = function () {
@@ -246,39 +304,131 @@
         start.textContent = 'PLAY ' + (c === 'b' ? 'BLACK' : c === 'r' ? 'RANDOM' : 'WHITE') + ' · ' + (pressed('levelSeg') || 'medium').toUpperCase() + t;
       };
       label(); setup.addEventListener('click', function () { setTimeout(label, 0); });
+      dock(setup, ['startBtn']);
     },
-    /* Sudoku: Today's puzzle as one bright row, Race with friends and Learn as rows, levels as tiles. */
+    /* Sudoku (round 11): Continue card when a puzzle is unfinished, the daily card with the week and the streak,
+       Solo / Race friends tiles, one Level row, Lessons, and one Play button at the bottom that says what it will do.
+       Everything drives the page's own buttons (#dailyBtn, #levels, #resumeBtn), so the game itself is unchanged. */
     sudoku: function () {
       var setup = document.getElementById('setup');
-      if (!setup || setup.querySelector('.as-sudoku')) return;
+      if (!setup || setup.querySelector('.as-sdk')) return;
       html.classList.add('as-kit');
       setup.classList.add('as-sudoku');
       var hero = setup.querySelector('.as-hero'), st = document.getElementById('stats');
-      if (st && hero) hero.parentNode.insertBefore(st, hero.nextSibling);          // its own stats strip, at the top
-      // a new player never sees zeros: the stats strip and a 0-day streak stay hidden until there is something to show
-      var zeroes = function () {
-        if (st) st.hidden = !Array.prototype.some.call(st.querySelectorAll('b'), function (b) { return parseInt(b.textContent, 10) > 0; });
-        var ds = document.getElementById('dailyStreak'); if (ds) ds.hidden = !/[1-9]\d* day streak/.test(ds.textContent) && !/Best [1-9]/.test(ds.textContent);
-      };
-      zeroes();
-      [st, document.getElementById('dailyStreak')].forEach(function (n) { if (n) new MutationObserver(zeroes).observe(n, { childList: true, subtree: true, characterData: true }); });
-      // Race with friends: one row that opens the race panel in a sheet
-      var race = document.getElementById('raceCard');
-      if (race) {
-        var sh = sheet('Race with friends');
-        sh.body.appendChild(race);
-        var r = row('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z"/></svg>', 'Race with friends', function () { race.hidden = false; sh.open(); });
-        r.set('Same puzzle for everyone · fastest wins');
-        var lv = document.getElementById('levels');
-        lv.parentNode.insertBefore(r.el, lv.nextSibling);
-        if (document.getElementById('backToRace') && !document.getElementById('backToRace').hidden) r.set('You are in a race · tap to return');
-      }
+      var get = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+      var LV = ['easy', 'medium', 'hard', 'expert'], LVN = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
+      var NOTE = { easy: '40 clues', medium: '33 clues', hard: '28 clues', expert: 'about 25 clues' };
+      var box = el('div', 'as-sdk');
+      // continue card
+      var cont = el('button', 'as-sdk-cont', '<span class="as-mini" aria-hidden="true"></span><span class="as-sdk-ct"><b>Continue your puzzle</b><small></small><span class="as-sdk-bar"><i></i></span></span>');
+      cont.type = 'button';
+      // daily card
+      var daily = el('button', 'as-sdk-daily', '<span class="as-sdk-tag">DAILY PUZZLE</span><span class="as-sdk-tick" aria-hidden="true">✓</span><b></b><small></small><span class="as-week"></span>');
+      daily.type = 'button';
+      // ways to play
+      var modesK = kicker('How do you want to play?');
+      var tiles = el('div', 'as-sdk-tiles', '<button type="button" class="as-sdk-tile on" data-m="solo" aria-pressed="true"><span class="as-sdk-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg></span><b>Solo</b><small>works offline</small></button>' +
+        '<button type="button" class="as-sdk-tile" data-m="race" aria-pressed="false"><span class="as-sdk-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z"/></svg></span><b>Race friends</b><small>room code</small></button>');
+      // level row
+      var sel = null;                                    // 'resume' | 'daily' | a level
+      var lvlRow = el('div', 'as-sdk-lvl', '<div class="as-sdk-hd"><span>Level</span><small></small></div>');
+      var seg = segRow('Level', LV.map(function (k) { return [k, LVN[k]]; }), function () { return LV.indexOf(sel) >= 0 ? sel : ''; }, function (v) { sel = v; paint(); });
+      lvlRow.appendChild(seg.el.querySelector('.as-seg'));
+      // lessons
       var learn = document.getElementById('learnLink');
-      if (learn) learn.classList.add('as-learnrow');
-      var ey = setup.querySelectorAll('.eyebrow'); if (ey[1]) ey[1].textContent = 'Choose a level';
-      // a short Play button leaves room for the date (the page's own script may change its text; keep it short)
-      var go = document.getElementById('dailyGo');
-      if (go) { var fix = function () { if (/today/i.test(go.textContent)) go.textContent = 'Play'; else if (/again|replay/i.test(go.textContent)) go.textContent = 'Replay'; }; fix(); new MutationObserver(fix).observe(go, { childList: true, characterData: true, subtree: true }); }
+      if (learn) {
+        learn.classList.add('as-learnrow', 'as-lessons');
+        var lb = learn.querySelector('.learn-txt b'); if (lb) lb.textContent = 'Lessons to master Sudoku';
+        var lt = learn.querySelector('.learn-txt span'); if (lt) lt.innerHTML = '<i class="as-tag">FREE</i>25 classes · free for now';
+      }
+      // race: the page's race panel in a sheet
+      var race = document.getElementById('raceCard'), rsh = null;
+      if (race) { rsh = sheet('Race with friends'); rsh.body.appendChild(race); rsh.onClose = function () { paintTiles(false); }; }
+      var paintTiles = function (r) { Array.prototype.forEach.call(tiles.children, function (t) { var on = (t.dataset.m === 'race') === r; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); };
+      tiles.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-m]'); if (!t) return;
+        if (t.dataset.m === 'race' && rsh) { race.hidden = false; paintTiles(true); rsh.open(); } else paintTiles(false);
+      });
+      // the Play button, fixed to the bottom
+      var play = el('button', 'btn primary big as-sdk-play'); play.type = 'button'; play.id = 'sdkPlay';
+      // how to play: the ? button opens the rules in a sheet
+      var howto = setup.querySelector('details.howto');
+      var hsh = sheet('How to play');
+      if (howto) { var ul = howto.querySelector('ul'); if (ul) hsh.body.appendChild(ul); howto.classList.add('as-gone'); }
+      var hbtn = el('button', 'as-gone'); hbtn.type = 'button'; hbtn.id = 'rcHowto'; hbtn.addEventListener('click', function () { hsh.open(); }); setup.appendChild(hbtn);
+
+      box.appendChild(cont); box.appendChild(daily);
+      box.appendChild(modesK); box.appendChild(tiles);
+      box.appendChild(lvlRow);
+      if (learn) box.appendChild(learn);
+      if (hero) hero.parentNode.insertBefore(box, hero.nextSibling); else setup.insertBefore(box, setup.firstChild);
+      if (st) { st.classList.add('as-gone'); }
+      setup.appendChild(play);
+      ['dailyBtn', 'levels', 'resumeBtn'].forEach(function (i) { var x = document.getElementById(i); if (x) x.classList.add('as-gone'); });
+      Array.prototype.forEach.call(setup.querySelectorAll(':scope > .eyebrow, :scope > .as-row'), function (x) { x.classList.add('as-gone'); });
+
+      var fmt = function (ms) { var t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+      var dkey = function (d) { var p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+      var state = function () {
+        var g = get('rc-sudoku-game', null), stx = get('rc-sudoku-stats', {}) || {}, today = dkey(new Date());
+        var saved = !document.getElementById('resumeBtn').hidden && g && !g.daily ? g : null;
+        var dailyGame = g && g.daily === today && !g.done && !g.lost ? g : null;
+        return { g: g, saved: saved, dailyGame: dailyGame, stats: stx, today: today, done: (stx.dailyDone || {})[today] != null };
+      };
+      var paint = function () {
+        var s = state();
+        // Race friends only when race rooms are on (the page hides its race panel otherwise)
+        modesK.hidden = tiles.hidden = !race || (race.hidden && !(rsh && race.parentNode && race.closest('.as-scrim') && !race.closest('.as-scrim').hidden));
+        // continue
+        cont.hidden = !s.saved;
+        if (s.saved) {
+          var g = s.saved, filled = g.grid.filter(function (v) { return v; }).length;
+          cont.querySelector('small').textContent = (LVN[g.level] || '') + ' · ' + fmt(g.elapsed || 0) + ' · ' + filled + ' of 81 filled';
+          cont.querySelector('.as-sdk-bar i').style.width = Math.round(filled / 81 * 100) + '%';
+          cont.querySelector('.as-mini').innerHTML = g.grid.map(function (v, i) { return '<i class="' + (g.puzzle[i] ? 'f' : v ? 'u' : '') + '">' + (v || '') + '</i>'; }).join('');
+        }
+        if (!sel || (sel === 'resume' && !s.saved) || (sel === 'daily' && s.done)) sel = s.saved ? 'resume' : !s.done ? 'daily' : ((s.g && s.g.level) || 'easy');
+        // daily
+        var dt = document.getElementById('dailyTitle'), dm = document.getElementById('dailyMeta');
+        daily.querySelector('b').textContent = dt ? dt.textContent : 'Today';
+        daily.querySelector('small').textContent = s.done ? 'Solved today · a new puzzle arrives tomorrow' : (dm ? dm.textContent : '');
+        daily.classList.toggle('on', sel === 'daily'); daily.classList.toggle('solved', s.done);
+        daily.setAttribute('aria-pressed', String(sel === 'daily'));
+        var now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+        var dd = s.stats.dailyDone || {}, w = '';
+        for (var i = 0; i < 7; i++) {
+          var d = new Date(mon); d.setDate(mon.getDate() + i);
+          var k = dkey(d), cls = (dd[k] != null ? ' d' : '') + (k === s.today ? ' t' : '');
+          w += '<span class="' + cls + '"><i>' + (dd[k] != null ? '✓' : '') + '</i>' + 'MTWTFSS'[i] + '</span>';
+        }
+        var streak = (document.getElementById('dailyStreak') || {}).textContent || '';
+        var sn = (streak.match(/(\d+)\s*day/) || [])[1] || '0';
+        w += '<em class="as-sdk-streak" aria-label="' + sn + ' day streak">' + (window.rcIcon ? window.rcIcon('flame', 15) : '') + sn + '</em>';
+        daily.querySelector('.as-week').innerHTML = w;
+        // level row
+        var isL = LV.indexOf(sel) >= 0;
+        lvlRow.classList.toggle('dim', !isL);
+        var bestEl = document.querySelector('#levels [data-level="' + (isL ? sel : '') + '"] em');
+        lvlRow.querySelector('.as-sdk-hd small').textContent = isL ? NOTE[sel] + (bestEl && /Best/.test(bestEl.textContent) ? ' · ' + bestEl.textContent.replace('Best', 'best') : '') : 'or pick a level';
+        seg.paint();
+        cont.classList.toggle('on', sel === 'resume');
+        // the Play button
+        play.textContent = sel === 'resume' && s.saved ? 'CONTINUE · ' + fmt(s.saved.elapsed || 0)
+          : sel === 'daily' ? (s.dailyGame ? "CONTINUE TODAY'S PUZZLE" : "PLAY TODAY'S PUZZLE")
+          : 'PLAY ' + (LVN[sel] || 'Easy').toUpperCase();
+      };
+      cont.addEventListener('click', function () { sel = 'resume'; paint(); });
+      daily.addEventListener('click', function () { if (state().done) { sel = sel || 'easy'; return; } sel = 'daily'; paint(); });
+      play.addEventListener('click', function () {
+        if (sel === 'resume') document.getElementById('resumeBtn').click();
+        else if (sel === 'daily') document.getElementById('dailyBtn').click();
+        else { var lb2 = document.querySelector('#levels [data-level="' + sel + '"]'); if (lb2) lb2.click(); }
+      });
+      paint();
+      // the page redraws its menu each time it is shown: follow it
+      ['levels', 'dailyStreak', 'resumeBtn', 'dailyTitle'].forEach(function (i) { var n = document.getElementById(i); if (n) new MutationObserver(function () { paint(); }).observe(n, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }); });
+      new MutationObserver(function () { if (!setup.hidden) paint(); }).observe(setup, { attributes: true, attributeFilter: ['hidden'] });
+      dock(setup, ['sdkPlay']);
     },
     /* EKAH: stats, mode tiles, Computers / Score / Level on screen, More options (house rules, name),
        Table and Cards previews, Start at the bottom. */
@@ -308,7 +458,7 @@
       };
       var opts = el('div', 'as-lines');
       if (bots) {
-        var pr = segRow('Players', [1, 2, 3, 4, 5, 6].map(function (n) { return [n, String(n)]; }), function () { return bots.value; },
+        var pr = segRow('Opponents', [1, 2, 3, 4, 5, 6].map(function (n) { return [n, String(n)]; }), function () { return bots.value; },
           function (v) { bots.value = v; try { localStorage.setItem('ekahBots', v); } catch (e) { /* storage off */ } label(); });
         opts.appendChild(pr.el);
       }
@@ -326,21 +476,88 @@
       }
       if (wheelOpt) { wheels.hidden = true; wheelOpt.insertBefore(opts, wheelOpt.firstChild); }
       var lvl = document.getElementById('levelLabel'); if (lvl) { lvl.textContent = 'Level'; var lo = lvl.closest('.opt'); if (lo) lo.classList.add('as-lvl'); }
-      // More options: house rules, the player's name, and the table and card looks
-      var more = sheet('More options');
-      var house = document.getElementById('houseLocal').closest('.opt');
-      var profile = wrap.querySelector('.profile');
-      more.body.appendChild(house);
-      var pick = wrap.querySelector('.table-pick');
-      if (pick) more.body.appendChild(pick);
-      if (profile) { more.body.appendChild(kicker('Your name')); more.body.appendChild(profile); }
-      var moreRow = row(svg('learn', 20), 'More options', more.open);
-      moreRow.el.classList.add('as-more');
-      moreRow.set('Rules · table and cards · your name');
+      // KARO round: fixed rules (client.js hides the switches), Table and Card themes side by side, then Your name
+      var house = document.getElementById('houseLocal').closest('.opt'); if (house) house.classList.add('as-gone');
       var errEl = document.getElementById('localErr');
-      panel.insertBefore(moreRow.el, errEl);
+      var pick = wrap.querySelector('.table-pick'), tt = document.getElementById('tableThemes'), ct = document.getElementById('cardThemes');
+      if (pick && tt && ct) {
+        pick.classList.add('as-gone');
+        var two = el('div', 'as-two');
+        var chev = '<svg class="as-ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+        // Table: a small swatch and the name; the list drops down under it
+        var tw = el('div', 'as-tile-wrap');
+        var tb = el('button', 'as-tile2', '<span class="as-tl">Table</span><span class="as-tv"><i class="as-sq" aria-hidden="true"></i><span class="as-tn"></span>' + chev + '</span>');
+        tb.type = 'button'; tb.setAttribute('aria-haspopup', 'listbox'); tb.setAttribute('aria-expanded', 'false');
+        var tl = el('div', 'as-ddl as-tlist'); tl.setAttribute('role', 'listbox'); tl.setAttribute('aria-label', 'Table colour'); tl.hidden = true;
+        tw.appendChild(tb); tw.appendChild(tl);
+        var swatch = function (btn) { var sp = btn.querySelector('span'); return sp ? getComputedStyle(sp).backgroundImage !== 'none' ? getComputedStyle(sp).backgroundImage : getComputedStyle(sp).backgroundColor : ''; };
+        var tname = function (btn) { return btn.textContent.trim(); };
+        var tpaint = function () {
+          var cur = tt.querySelector('[aria-pressed="true"]') || tt.querySelector('button');
+          if (!cur) return;
+          tb.querySelector('.as-sq').style.background = swatch(cur);
+          tb.querySelector('.as-tn').textContent = tname(cur);
+          tl.innerHTML = '';
+          Array.prototype.forEach.call(tt.querySelectorAll('button'), function (x) {
+            var on = x === cur, o = el('button', 'as-ddo' + (on ? ' on' : ''), '<b><i class="as-sq" aria-hidden="true"></i>' + esc(tname(x)) + '</b>');
+            o.type = 'button'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(on));
+            o.querySelector('.as-sq').style.background = swatch(x);
+            o.addEventListener('click', function () { tclose(); x.click(); setTimeout(tpaint, 0); });
+            tl.appendChild(o);
+          });
+        };
+        var toutside = function (e) { if (!tw.contains(e.target)) tclose(); };
+        var tclose = function () { tl.hidden = true; tb.setAttribute('aria-expanded', 'false'); tw.classList.remove('open'); document.removeEventListener('pointerdown', toutside, true); };
+        tb.addEventListener('click', function () {
+          if (!tl.hidden) { tclose(); return; }
+          tpaint(); tl.hidden = false; tw.classList.add('open'); tb.setAttribute('aria-expanded', 'true');
+          tl.classList.remove('up'); var r = tb.getBoundingClientRect();
+          if (r.bottom + tl.offsetHeight + 8 > window.innerHeight && r.top - tl.offsetHeight - 8 > 0) tl.classList.add('up');
+          document.addEventListener('pointerdown', toutside, true);
+        });
+        tw.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !tl.hidden) { e.stopPropagation(); tclose(); tb.focus(); } });
+        window.rcAppBackSheets = window.rcAppBackSheets || [];
+        window.rcAppBackSheets.push(function () { if (tl.hidden) return false; tclose(); return true; });
+        // Card themes: a tiny preview of the cards in use; the sheet shows every theme
+        var cs = sheet('Card themes');
+        cs.body.appendChild(kicker('Tap a theme to use it'));
+        cs.body.appendChild(ct);
+        var cb = el('button', 'as-tile2', '<span class="as-tl">Card themes</span><span class="as-tv"><span class="as-fan" aria-hidden="true"></span><span class="as-tn"></span><b class="as-go" aria-hidden="true">›</b></span>');
+        cb.type = 'button'; cb.setAttribute('aria-haspopup', 'dialog');
+        var cpaint = function () {
+          var cur = ct.querySelector('[aria-pressed="true"]') || ct.querySelector('button');
+          if (!cur) return;
+          var nm = cur.cloneNode(true); var pv = nm.querySelector('.cs-prev'); if (pv) pv.remove();
+          cb.querySelector('.as-tn').textContent = nm.textContent.trim();
+          cb.setAttribute('aria-label', 'Card themes: ' + nm.textContent.trim() + '. Change');
+          var fan = cb.querySelector('.as-fan'), src = cur.querySelector('.cs-prev');
+          fan.innerHTML = src ? src.outerHTML : '';
+          var fp = fan.firstChild;
+          if (fp) requestAnimationFrame(function () {
+            fp.style.transform = 'none';
+            var w = Math.max(fp.scrollWidth, fp.getBoundingClientRect().width), h = Math.max(fp.scrollHeight, fp.getBoundingClientRect().height);
+            if (!w || !h) return;
+            var FW = fan.clientWidth || 58, FH = fan.clientHeight || 42, k = Math.min(FW / w, FH / h);
+            fp.style.transform = 'scale(' + k + ')'; fp.style.left = ((FW - w * k) / 2) + 'px'; fp.style.top = ((FH - h * k) / 2) + 'px';
+          });
+        };
+        cb.addEventListener('click', function () { cs.open(); });
+        ct.addEventListener('click', function (e) { if (e.target.closest('button')) setTimeout(function () { cpaint(); cs.close(); }, 0); });
+        two.appendChild(tw); two.appendChild(cb);
+        panel.insertBefore(two, errEl);
+        tpaint(); cpaint();
+        if (window.MutationObserver) new MutationObserver(function () { cpaint(); }).observe(ct, { childList: true });
+      }
+      // Your name: its own row (shown to other players)
+      var profile = wrap.querySelector('.profile');
+      if (profile) {
+        profile.classList.add('as-you');
+        var pl = profile.querySelector('label'); if (pl) pl.textContent = 'Your name';
+        panel.insertBefore(profile, errEl);
+      }
       var learn = wrap.querySelector('.learn'); if (learn) learn.classList.add('as-gone');
       label();
+      dock(home, ['playLocal', 'createRoom']);
     },
   };
 

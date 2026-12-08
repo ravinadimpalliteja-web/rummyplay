@@ -319,3 +319,24 @@
 :root.rc-ivory.rc-skin-sudoku #setup .level .dots i.on{background:var(--gc) !important}
 :root.rc-ivory.rc-skin-chess #setup .look-btn{background:#fff !important;color:var(--iv-ink) !important;border:1.5px solid var(--iv-line) !important;box-shadow:var(--iv-shadow) !important}
 :root.rc-ivory.rc-skin-chess #setup .look-btn small{color:var(--iv-muted) !important}
+
+/* ===== Ivory fixes (round 9): boxes that were dark glass on the dark looks turned grey on ivory ===== */
+/* Profile › Achievements: soft ivory rows with a thin gold edge, a light progress track */
+:root.rc-ivory .rx-ach li{background:var(--iv-bg);box-shadow:inset 0 0 0 1px var(--iv-line);color:var(--iv-ink)}
+:root.rc-ivory .rx-ach li.ready{background:#FFF6E2;box-shadow:inset 0 0 0 1.5px #D99A2B}
+:root.rc-ivory .rx-ach li.claimed{opacity:1}
+:root.rc-ivory .rx-ach li.claimed .rx-ach-txt{opacity:.7}
+:root.rc-ivory .rx-ach-txt small{color:var(--iv-muted);opacity:1}
+:root.rc-ivory .rx-ach-bar{background:rgba(74,10,20,.1)}
+:root.rc-ivory .rx-ach-pay{color:var(--iv-maroon);opacity:1}
+:root.rc-ivory .rx-ach-head span{color:var(--iv-gold)}
+:root.rc-ivory .rx-ach-more{border-color:var(--iv-line);color:var(--iv-maroon)}
+/* EKAH: the room code and passcode boxes */
+:root.rc-ivory.rc-skin-ekah input{background:#fff !important;color:var(--iv-ink) !important;border-color:var(--iv-line) !important;box-shadow:var(--iv-shadow)}
+:root.rc-ivory.rc-skin-ekah input::placeholder{color:rgba(74,10,20,.45) !important}
+/* EKAH Look sheet: white tiles with dark names, the chosen one edged in the game colour, readable prices */
+:root.rc-ivory.rc-skin-ekah :is(.table-themes,.card-themes) button{background:#fff !important;color:var(--iv-ink) !important;border-color:var(--iv-line) !important;box-shadow:var(--iv-shadow)}
+:root.rc-ivory.rc-skin-ekah :is(.table-themes,.card-themes) button[aria-pressed="true"]{border-color:var(--gc) !important;box-shadow:0 0 0 2px rgba(138,20,38,.18),var(--iv-shadow)}
+:root.rc-ivory.rc-skin-ekah :is(.table-pick h2,#cardsLbl){color:var(--gc) !important}
+:root.rc-ivory.rc-skin-ekah #cardThemes .cs-lock{color:#8A5A12}
+:root.rc-ivory.rc-skin .as-sheet .as-round{background:var(--iv-soft);color:var(--iv-maroon);border-color:var(--iv-line);box-shadow:none}

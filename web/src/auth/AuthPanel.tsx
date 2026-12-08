@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { startLookSync } from "./look";
+import { SignupLook, myGender, setMyAvatar, setMyGender, type Gender } from "../app/avatar";
 import { EyeIcon } from "../ui/EyeIcon";
 import { createPortal } from "react-dom";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -62,6 +63,10 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   const [reason, setReason] = useState<AuthReason>("signin");
   const [tab, setTab] = useState<Tab>("signin");
   const [name, setName] = useState("");
+  // creating an account: who you are and your avatar (chosen here, not on the first screen)
+  const [lookGender, setLookGender] = useState<Gender | null>(null);
+  const [lookPick, setLookPick] = useState<string | null>(null);
+  const applyLook = () => { if (lookGender) setMyGender(lookGender); if (lookPick) setMyAvatar(lookPick); };
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [pick, setPick] = useState("");
@@ -151,6 +156,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     if (password.length < 6) { setError("Use a password with at least 6 characters."); return; }
     if (tab === "signup" && signupAvail === "taken") { setError("That username is taken. Try another one."); return; }
     if (tab === "signup" && rudeName(u)) { setError(RUDE_NAME); return; }
+    if (tab === "signup" && !lookGender) { setError("Choose Male, Female or Other, then your avatar."); return; }
     setBusy("form"); setError("");
     try {
       if (guest) await c.auth.signOut();               // a guest creating an account starts a fresh one
@@ -166,6 +172,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
         if (!data.session) throw new Error("Account created, but sign-in is waiting for email confirmation.");
         const claimErr = await claimUsername(u);
         if (claimErr) { setError(claimErr); return; }
+        applyLook();
         setToast(`Welcome, ${u}!`);
         void rememberUser(u); setKnown(u);
         void offerToSave(u, password);
@@ -179,12 +186,14 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
 
   /* After Google: pick a username and your own password, so you can also sign in with them (remembered on this
      device; the username-signin function finds Google accounts by username). */
+  const askLook = !!session && isGoogle(session) && !myGender();
   const savePick = async (e: FormEvent) => {
     e.preventDefault();
     const u = pick.trim();
     if (pickAvail === "taken") { setError("That username is taken. Try another one."); return; }
     const withPw = !!session && isGoogle(session);
     if (withPw && password.length < 6) { setError("Use a password with at least 6 characters."); return; }
+    if (askLook && !lookGender) { setError("Choose Male, Female or Other, then your avatar."); return; }
     setBusy("username"); setError("");
     if (withPw && c) {
       const { error: pwErr } = await c.auth.updateUser({ password });
@@ -192,7 +201,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     }
     const err = await claimUsername(u);
     setBusy(null);
-    if (err) setError(err); else { setPassword(""); setToast(`You're ${u} now.`); }
+    if (err) setError(err); else { if (askLook) applyLook(); setPassword(""); setToast(`You're ${u} now.`); }
   };
 
   const sendReset = async (e: FormEvent) => {
@@ -341,6 +350,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
           {session && isGoogle(session) && <>
             <label>Password<span className="auth-pw"><input name="password" id="rc-password" type={showPw ? "text" : "password"} autoComplete="new-password" minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}><EyeIcon open={!showPw} /></button></span></label>
           </>}
+          {askLook && <SignupLook gender={lookGender} onGender={setLookGender} pick={lookPick} onPick={setLookPick} />}
           <button className="auth-option auth-primary" type="submit" disabled={busy !== null || pickAvail !== "free"}>{busy === "username" ? "Saving…" : "Save username"}</button>
         </form>
         {error && <p className="auth-error" role="alert">{error}</p>}
@@ -359,6 +369,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
           <label>Username<input name="username" id="rc-username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} required value={name} onChange={e => setName(e.target.value.replace(/\s/g, ""))} placeholder="Your username" /></label>
           {tab === "signup" && <AvailLine avail={signupAvail} />}
           <label>Password<span className="auth-pw"><input ref={pwRef} name="password" id="rc-password" type={showPw ? "text" : "password"} autoComplete={tab === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}><EyeIcon open={!showPw} /></button></span></label>
+          {tab === "signup" && <SignupLook gender={lookGender} onGender={setLookGender} pick={lookPick} onPick={setLookPick} />}
           <button className="auth-option auth-primary" type="submit" disabled={busy !== null || (tab === "signup" && signupAvail === "taken")}>{busy === "form" ? "Please wait…" : tab === "signin" ? "Sign in" : "Create account"}</button>
         </form>
         {tab === "signin" && <button className="auth-option auth-mail" onClick={() => { setTab("link"); setError(""); setLinkSent(""); }}>✉ Email me a sign-in link</button>}

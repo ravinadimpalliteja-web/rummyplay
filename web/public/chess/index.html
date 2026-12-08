@@ -170,6 +170,9 @@ body[data-board-theme="marble"] .bar { background: #0e165099; border-color: #c9a
 body[data-board-theme="marble"] .bar.turn { border-color: #e6c36a; }
 body[data-board-theme="marble"] #panel .moves { background: #0e165088; border-color: #c9a24a66; }
 body[data-board-theme="marble"] .board-wrap { background: linear-gradient(145deg,#f6dc8e,#b8862e 40%,#6b4a12 75%,#e6c36a); }
+/* move hints on marble: gold dots and rings with a dark edge, clear on both black and ivory stone */
+body[data-board-theme="marble"] .sq .dot { width: 32%; height: 32%; background: radial-gradient(circle at 40% 35%, #fff1c2 0 30%, #e6c36a 55%, #b8862e 100%); box-shadow: 0 0 0 2px rgba(20,14,4,.8), 0 0 10px 2px rgba(255,214,120,.7); }
+body[data-board-theme="marble"] .sq .ring { inset: 5%; border: 4px solid #e6c36a; box-shadow: 0 0 0 2px rgba(20,14,4,.7), inset 0 0 0 2px rgba(20,14,4,.7), 0 0 12px 2px rgba(255,214,120,.65); }
 /* painted piece sets: a soft dark edge keeps ivory pieces clear on the light squares */
 .pc.img, svg.img { filter: drop-shadow(0 0 .7px rgba(0,0,0,.7)) drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 body[data-board-theme="emerald"] { --light-sq:#e1eee2; --dark-sq:#327b5a; --board-edge:#57916f; --sq-light-image:linear-gradient(145deg,#f4faf0,#d6e8d6 65%,#c0d9c4); --sq-dark-image:linear-gradient(145deg,#579b76,#327b5a 65%,#205b40); }

@@ -114,3 +114,31 @@ export function AvatarPicker({ onClose, name }: { onClose: () => void; name?: st
     </div>
   </div>;
 }
+
+/** The first avatar of a gender's own group (an animal for Other). */
+export const firstAvatarFor = (g: Gender) => g === "other" ? "a0" : PEOPLE_GROUPS[g].adults[0];
+
+/** Creating an account: "You are" Male / Female / Other, then that gender's people and all the animals, wrapping down
+   the screen (nothing scrolls sideways, so every choice is in view). */
+export function SignupLook({ gender, onGender, pick, onPick }: { gender: Gender | null; onGender: (g: Gender) => void; pick: string | null; onPick: (id: string) => void }) {
+  const all = avatarList();
+  const people = all.filter(x => x.kind !== "animal" && (gender === "other" || x.kind === gender));
+  const animals = all.filter(x => x.kind === "animal");
+  const grid = (list: typeof all) => <div className="auth-av-grid" role="radiogroup" aria-label="Pick an avatar">
+    {list.map(x => <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} aria-label={x.name} className={pick === x.id ? "on" : ""} onClick={() => onPick(x.id)}>
+      <Avatar id={x.id} size={52} /></button>)}
+  </div>;
+  return <div className="auth-look">
+    <div className="auth-look-lbl">You are</div>
+    <div className="auth-gen" role="radiogroup" aria-label="Your gender">
+      {GENDERS.map(g => <button key={g.id} type="button" role="radio" aria-checked={gender === g.id} className={gender === g.id ? "on" : ""}
+        onClick={() => { onGender(g.id); if (!pick || !pick.startsWith("a")) onPick(firstAvatarFor(g.id)); }}>{g.label}</button>)}
+    </div>
+    {gender && <>
+      <div className="auth-look-lbl">Your avatar</div>
+      {people.length > 0 && <><div className="auth-av-sec">{gender === "other" ? "PEOPLE" : gender === "male" ? "MEN" : "WOMEN"}<span>{people.length}</span></div>{grid(people)}</>}
+      <div className="auth-av-sec">ANIMALS<span>{animals.length}</span></div>{grid(animals)}
+      <p className="auth-look-note">You can change these any time in Profile.</p>
+    </>}
+  </div>;
+}

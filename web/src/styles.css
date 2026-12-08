@@ -785,3 +785,16 @@ html.rc-app .app-shell:has(.mode-page) .tp-tabs button{color:rgba(255,248,234,.8
 .auth-pw{position:relative;display:block}
 .auth-pw input{padding-right:48px}
 .auth-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin-top:2px;min-height:40px;min-width:40px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:#0f684b;cursor:pointer}
+/* Creating an account: gender and avatar (app/avatar.tsx SignupLook) */
+.auth-look{margin:4px 0 8px}
+.auth-look-lbl{margin:12px 0 6px;color:#655a43;font-size:12px;font-weight:700}
+.auth-gen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.auth-gen button{padding:10px 4px;border-radius:10px;border:1px solid #cbb98f;background:#fff;color:#1f2a24;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.auth-gen button.on{background:#0f4d3a;border-color:#0f4d3a;color:#fff}
+.auth-av-sec{display:flex;justify-content:space-between;margin:10px 0 6px;color:#8a7c5c;font-size:10px;font-weight:800;letter-spacing:.12em}
+.auth-av-sec span{letter-spacing:0}
+.auth-av-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.auth-av-grid button{min-width:0;aspect-ratio:1;padding:2px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center}
+.auth-av-grid button .av,.auth-av-grid button .av svg{width:100%!important;height:100%!important;display:block}
+.auth-av-grid button.on{box-shadow:0 0 0 3px #fbf7ee,0 0 0 6px #c9a24a}
+.auth-look-note{margin:10px 0 0;font-size:11px;color:#8a7c5c}

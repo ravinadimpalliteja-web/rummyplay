@@ -491,3 +491,6 @@ html.rc-skin{--as-fade:var(--rx-dark,#072A20)}
 html.rc-skin.rc-ivory{--as-fade:#F6EBD6}
 html.rc-skin-ekah #playLocal,html.rc-skin-chess #startBtn{box-shadow:0 5px 0 var(--as-saffron-dark),0 -8px 18px 12px var(--as-fade) !important}
 @media (max-width:340px){html.as-kit.rc-skin-chess #setup .modes .as-txt strong{font-size:13px;white-space:nowrap}}
+html.as-kit.rc-skin-sudoku #stats[hidden],html.as-kit.rc-skin-sudoku #dailyStreak[hidden]{display:none !important}
+@media (max-width:340px){html.as-kit.rc-skin-chess #setup .modes .mode{padding-left:4px !important;padding-right:4px !important}html.as-kit.rc-skin-chess #setup .modes .mode strong{font-size:12.5px !important;letter-spacing:0 !important}}
+@media (min-width:600px){html.rc-skin .as-hero{margin-left:auto !important;margin-right:auto !important;max-width:608px}}

@@ -222,3 +222,5 @@
 .al-sheet-tabs button.on{background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 1.5px rgba(255,226,154,.55)}
 /* small phones: everything still fits; the long name wraps onto two lines instead of shrinking to nothing */
 @media (max-width:359px){.al-body{padding:6px 10px 0}.al-tile strong{font-size:14px}.al-tile small{font-size:12px}.al-tiles{gap:6px}}
+/* short screens: a long name ("Snakes & Ladders") stays on one line so it never reaches the back button */
+@media (max-height:700px){.al-hero-title h1.al-long{white-space:nowrap;font-size:clamp(20px,6.6vw,30px)}}

@@ -684,3 +684,11 @@ html.as-kit.rc-skin-sudoku #setup>.note{display:none !important}
 @media (max-width:359px){.as-sdk-daily>b{font-size:17px}.as-week span i{width:19px;height:19px}.as-sdk-lvl .as-seg button{font-size:13.5px}}
 html.as-kit.rc-skin-sudoku :is(#dailyBtn,#levels,#resumeBtn,#stats).as-gone,html.as-kit.rc-skin-sudoku #setup .as-gone{display:none !important}
 html.rc-skin .as-top{z-index:3}html.rc-skin .as-top>*{position:relative;z-index:3}
+/* Word Puzzle: docked Play */
+html.rc-skin-words #whPlay.as-dockbtn{width:auto}
+html.as-docked .as-dockbg[hidden]{display:none}
+/* Chess: the daily puzzle row on one line */
+html.as-kit.rc-skin-chess #dailyLink{padding-top:9px !important;padding-bottom:9px !important}
+html.as-kit.rc-skin-chess #dailyLink .learn-txt{flex-direction:row !important;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+/* EKAH: the empty name box */
+html.rc-skin-ekah #name::placeholder{font-size:15px !important;font-weight:600 !important;font-style:italic;opacity:.75 !important}

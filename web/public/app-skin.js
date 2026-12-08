@@ -33,7 +33,7 @@
   /* Per game: where the start screen is, what the header says, which existing controls the round buttons use,
      and the mode buttons to decorate ([selector, icon, short line]). */
   var GAMES = {
-    ekah: { screen: '#home', title: 'EKAH', meta: '2–7 players', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
+    ekah: { screen: '#home', title: 'EKAH', meta: 'You + 1 to 6 computers', back: '#home .club-back', info: ['#openGuide', 'help', 'How to play'],
       modes: [['#tabLocal', 'bot', 'works offline', 'vs Computer'], ['#tabFriends', 'friends', 'room code', 'Friends'], ['#tabOnline', 'friends', 'Coming soon']] },
     chess: { screen: '#setup', title: 'Chess', meta: '2 players · three computer levels', back: '#clubLink', info: ['#learnLink', 'learn', 'Learn Chess'],
       modes: [['[data-mode="ai"]', 'bot', ''], ['[data-mode="local"]', 'phone', ''], ['[data-mode="multiplayer"]', 'friends', '']] },
@@ -53,7 +53,17 @@
   };
 
   var build = function () {
-    if (cfg.frame) return;                              // Word Puzzle: one screen, restyled by app-skin.css only
+    if (cfg.frame) {                                    // Word Puzzle: one screen, restyled by app-skin.css; only its Play button is docked
+      var map = document.getElementById('map'), wplay = document.getElementById('whPlay'), wh = document.getElementById('wHome');
+      if (map && wplay && wh && !document.querySelector('.as-dockbg')) {
+        html.classList.add('as-docked');
+        document.body.appendChild(wplay); wplay.classList.add('as-dockbtn');     // out of the scrolling column so it stays put
+        var wbg = el('div', 'as-dockbg'); document.body.appendChild(wbg); wh.appendChild(el('div', 'as-dockpad'));
+        var wsync = function () { var on = map.classList.contains('home') && !map.hidden; wplay.hidden = !on; wbg.hidden = !on; };
+        new MutationObserver(wsync).observe(map, { attributes: true, attributeFilter: ['class', 'hidden'] }); wsync();
+      }
+      return;
+    }
     var screen = document.querySelector(cfg.screen);
     if (!screen || screen.querySelector('.as-hero')) return;
     var hero = document.createElement('header');
@@ -448,7 +458,7 @@
       };
       var opts = el('div', 'as-lines');
       if (bots) {
-        var pr = segRow('Players', [1, 2, 3, 4, 5, 6].map(function (n) { return [n, String(n)]; }), function () { return bots.value; },
+        var pr = segRow('Opponents', [1, 2, 3, 4, 5, 6].map(function (n) { return [n, String(n)]; }), function () { return bots.value; },
           function (v) { bots.value = v; try { localStorage.setItem('ekahBots', v); } catch (e) { /* storage off */ } label(); });
         opts.appendChild(pr.el);
       }

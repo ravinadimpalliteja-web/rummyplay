@@ -926,9 +926,36 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
 
   /* ---------- screens ---------- */
   const pending: SLSave | null = local && local.phase !== "gameEnd" ? { game: local, names: localNames, pieces: localPieces } : saved;
+  /* the board and dice choices: shown in the in-game Settings sheet and in the lobby's Look sheet */
+  const boardOpts = <>
+          <div className="sl-opts models">{MODEL_IDS.map(m => <button key={m} className={`${m === model ? "on" : ""}${modelLocked(m) ? " locked" : ""}`} aria-pressed={m === model} onClick={() => chooseModel(m)}><i className={`sl-model m-${m}`} aria-hidden="true" /><span><b>{MODELS[m].name}</b><small>{modelLocked(m) ? `🔒 ${(SHOP.find(x => x.id === `snakes-${m}`)?.price ?? 0).toLocaleString("en-IN")} coins` : MODELS[m].blurb}</small></span></button>)}</div>
+          {askModel && (() => {
+            const price = SHOP.find(x => x.id === `snakes-${askModel}`)?.price ?? 0, need = price - wallet.coins;
+            return <div className="sl-buy" role="group" aria-label="Unlock board">
+              <p>Unlock <b>{MODELS[askModel].name}</b> for <b className="sl-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b>?<br /><small>You have <span className="sl-coinamt"><Coin size={15} />{wallet.coins.toLocaleString("en-IN")}</span>{need > 0 ? `: ${need.toLocaleString("en-IN")} more to go. Coins come from games, missions and the daily gift.` : "."}</small></p>
+              <span>{need <= 0 && <button className="sl-buy-yes" onClick={() => { if (unlockLook(`snakes-${askModel}`)) { const m = askModel; setAskModel(null); setModel(m); keep(MODEL_KEY, m); } }}>Unlock</button>}
+                <button className="sl-buy-no" onClick={() => setAskModel(null)}>{need > 0 ? "OK" : "Not now"}</button></span>
+            </div>;
+          })()}
+          <small className="sl-sub">Colour</small>
+          <div className="sl-opts themes">{THEME_IDS.map(t => { const [a, b] = THEMES[t].swatch; return <button key={t} className={t === theme ? "on" : ""} aria-pressed={t === theme} onClick={() => chooseTheme(t)}><i className="sl-swatch" style={{ background: `conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0)` }} />{THEMES[t].name}</button>; })}</div>
+  </>;
+  const diceOpts = <div className="sl-opts dice">{DICE.map(d => <button key={d.id} className={d.id === dice ? "on" : ""} aria-pressed={d.id === dice} onClick={() => chooseDice(d.id)}><span className={`sl-mini d-${d.id}`}><span className="sl-face"><Face v={5} /></span></span>{d.name}</button>)}</div>;
+  const lookItems = {
+    items: [
+      { key: "board", label: "Board", value: `${MODELS[model].name} · ${THEMES[theme].name}`, thumb: <i className={`sl-model sl-look-model m-${model}`} /> },
+      { key: "dice", label: "Dice", value: DICE.find(d => d.id === dice)?.name ?? "", thumb: <span className={`sl-mini sl-look-die d-${dice}`}><span className="sl-face"><Face v={5} /></span></span> },
+      { key: "view", label: "View", value: view3d === "3d" ? "3D" : "Flat 2D", thumb: <span className="sl-look-view">{view3d === "3d" ? "3D" : "2D"}</span> },
+    ],
+    dark: true,
+    content: (key: string) => <div className="sl-look-in">{key === "board" ? boardOpts : key === "dice" ? diceOpts
+      : <><div className="sl-row"><span>Board view</span><div className="sl-seg">{(["flat", "3d"] as const).map(v => <button key={v} className={v === view3d ? "on" : ""} aria-pressed={v === view3d} disabled={v === "3d" && !can3d} onClick={() => chooseView(v)}>{v === "3d" ? "3D" : "2D"}</button>)}</div></div>
+        <p className="sl-hint">{can3d ? "2D is the smoothest on every phone. 3D looks best on newer phones." : "This phone can't show the 3D board, so it uses 2D."}</p></>}</div>,
+  };
   const startScreen = <PlayStart className="sl-mode" game="Snakes & Ladders" tagline="Climb the ladders, dodge the snakes, first to 100 wins."
     art={<SnakesArt />} meta="2–4 players"
     variant={{ label: "Start rule", value: quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "roll a 6 to start" }, { id: "quick", name: "Quick", sub: "any roll starts" }], onChange: v => setQuick(v === "quick") }}
+    look={isAppView() ? lookItems : undefined}
     onBack={onHome}
     vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: choosePracticeTokens, playLabel: "Choose tokens →" }}
     friends={{ onCreate: createRoom, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
@@ -1083,17 +1110,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       <div className={`sl-acc${openSet === "board" ? " open" : ""}`}>
         <button className="sl-acc-h" aria-expanded={openSet === "board"} onClick={() => setOpenSet(openSet === "board" ? null : "board")}><i className={`sl-model m-${model}`} aria-hidden="true" /><span><b>Board</b><small>{MODELS[model].name} · {THEMES[theme].name}</small></span><em aria-hidden="true">›</em></button>
         {openSet === "board" && <div className="sl-acc-in">
-          <div className="sl-opts models">{MODEL_IDS.map(m => <button key={m} className={`${m === model ? "on" : ""}${modelLocked(m) ? " locked" : ""}`} aria-pressed={m === model} onClick={() => chooseModel(m)}><i className={`sl-model m-${m}`} aria-hidden="true" /><span><b>{MODELS[m].name}</b><small>{modelLocked(m) ? `🔒 ${(SHOP.find(x => x.id === `snakes-${m}`)?.price ?? 0).toLocaleString("en-IN")} coins` : MODELS[m].blurb}</small></span></button>)}</div>
-          {askModel && (() => {
-            const price = SHOP.find(x => x.id === `snakes-${askModel}`)?.price ?? 0, need = price - wallet.coins;
-            return <div className="sl-buy" role="group" aria-label="Unlock board">
-              <p>Unlock <b>{MODELS[askModel].name}</b> for <b className="sl-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b>?<br /><small>You have <span className="sl-coinamt"><Coin size={15} />{wallet.coins.toLocaleString("en-IN")}</span>{need > 0 ? `: ${need.toLocaleString("en-IN")} more to go. Coins come from games, missions and the daily gift.` : "."}</small></p>
-              <span>{need <= 0 && <button className="sl-buy-yes" onClick={() => { if (unlockLook(`snakes-${askModel}`)) { const m = askModel; setAskModel(null); setModel(m); keep(MODEL_KEY, m); } }}>Unlock</button>}
-                <button className="sl-buy-no" onClick={() => setAskModel(null)}>{need > 0 ? "OK" : "Not now"}</button></span>
-            </div>;
-          })()}
-          <small className="sl-sub">Colour</small>
-          <div className="sl-opts themes">{THEME_IDS.map(t => { const [a, b] = THEMES[t].swatch; return <button key={t} className={t === theme ? "on" : ""} aria-pressed={t === theme} onClick={() => chooseTheme(t)}><i className="sl-swatch" style={{ background: `conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0)` }} />{THEMES[t].name}</button>; })}</div>
+          {boardOpts}
         </div>}
       </div>
       <div className={`sl-acc${openSet === "table" ? " open" : ""}`}>
@@ -1102,7 +1119,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       </div>
       <div className={`sl-acc${openSet === "dice" ? " open" : ""}`}>
         <button className="sl-acc-h" aria-expanded={openSet === "dice"} onClick={() => setOpenSet(openSet === "dice" ? null : "dice")}><span className={`sl-mini d-${dice}`} aria-hidden="true"><span className="sl-face"><Face v={5} /></span></span><span><b>Dice</b><small>{DICE.find(d => d.id === dice)?.name}</small></span><em aria-hidden="true">›</em></button>
-        {openSet === "dice" && <div className="sl-acc-in"><div className="sl-opts dice">{DICE.map(d => <button key={d.id} className={d.id === dice ? "on" : ""} aria-pressed={d.id === dice} onClick={() => chooseDice(d.id)}><span className={`sl-mini d-${d.id}`}><span className="sl-face"><Face v={5} /></span></span>{d.name}</button>)}</div></div>}
+        {openSet === "dice" && <div className="sl-acc-in">{diceOpts}</div>}
       </div>
       <div className="sl-row"><span>Speed</span><div className="sl-seg">{([false, true] as const).map(f => <button key={String(f)} className={f === fast ? "on" : ""} aria-pressed={f === fast} onClick={() => { setSpeed(f); setFast(f); }}>{f ? "Fast" : "Normal"}</button>)}</div></div>
       <div className="sl-row"><span>Animations</span><div className="sl-seg">{([false, true] as const).map(v => <button key={String(v)} className={v === lessMotion ? "on" : ""} aria-pressed={v === lessMotion} onClick={() => { setReduced(v); setLessMotion(v); }}>{v ? "Less" : "Full"}</button>)}</div></div>

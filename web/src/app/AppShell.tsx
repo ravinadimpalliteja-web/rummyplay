@@ -242,7 +242,6 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
       }
     }} />}
     {picking && <AvatarPicker onClose={() => setPicking(false)} name={acctName ?? undefined} />}
-    {!welcome && !gender && <GenderGate />}
     {genderOpen && <AxSheet title="Your gender" onClose={() => setGenderOpen(false)}>
       <p>We use it to show you avatars for your gender first.</p>
       <GenderChips value={gender} onPick={g => { setMyGender(g); setGenderOpen(false); }} />
@@ -258,39 +257,28 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
   </div>;
 }
 
-/* ---------- first launch: one screen (gender, avatar, today's gift) ---------- */
+/* ---------- first launch: one screen (welcome and today's gift) ----------
+   Nothing to choose here: a guest plays as the elephant. Gender and avatar are chosen when making an account
+   (auth/AuthPanel.tsx), and anyone can change the avatar later in Profile. */
 const ONBOARD_KEY = "rc-onboarded";
 function Welcome({ onDone }: { onDone: (signIn: boolean) => void }) {
-  const mine = useMyAvatar();
-  const gender = useMyGender();
-  const [pick, setPick] = useState(mine);
-  const all = avatarList();
-  const list = [...sortPeople(all.filter(x => x.kind !== "animal"), gender), ...all.filter(x => x.kind === "animal")];
   const w = useWallet();
   const daily = R.dailyStatus(w, Date.now());
   const start = () => {
-    setMyAvatar(pick);
+    setMyAvatar("a0");
     if (!daily.done) { const c = claimDaily(); if (c) { uiSfx("gift"); toast(`+${fmtCoins(c)} · Today's gift`); } }
     buzz(20);
     onDone(false);
   };
   return <div className="rx-scrim rx-welcome" role="presentation">
-    <div className="rx-wl-card rx-wl-one" role="dialog" aria-modal="true" aria-labelledby="rx-wl-t">
+    <div className="rx-wl-card rx-wl-one rx-wl-plain" role="dialog" aria-modal="true" aria-labelledby="rx-wl-t">
       <img className="rx-wl-logo" src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} />
       <h2 id="rx-wl-t">Welcome to Ambaro</h2>
-      <p className="rx-wl-lbl">You are <b>Required</b></p>
-      <GenderChips value={gender} required onPick={g => setMyGender(g)} />
-      <p className="rx-wl-lbl">Your avatar</p>
-      <div className="rx-wl-strip" role="radiogroup" aria-label="Pick an avatar">
-        {list.map(x => <button key={x.id} type="button" role="radio" aria-checked={pick === x.id} aria-label={x.name} className={pick === x.id ? "on" : ""} onClick={() => setPick(x.id)}>
-          <Avatar id={x.id} size={56} />
-        </button>)}
-      </div>
-      <button type="button" className="rx-btn rx-saffron rx-wide rx-wl-go" disabled={!gender} onClick={start}>
+      <p className="rx-wl-sub">EKAH, Ludo, Snakes &amp; Ladders, Chess, Sudoku and Word Puzzle. Play with friends or the computer.</p>
+      <button type="button" className="rx-btn rx-saffron rx-wide rx-wl-go" onClick={start}>
         START{!daily.done && <> · +{fmtCoins(daily.coins)} <Coin size={22} /></>}
       </button>
-      {!gender && <p className="rx-wl-need">Choose who you are to start</p>}
-      <button type="button" className="ax-link" onClick={() => { setMyAvatar(pick); onDone(true); }}>I have an account · Sign in</button>
+      <button type="button" className="ax-link" onClick={() => onDone(true)}>I have an account · Sign in</button>
     </div>
   </div>;
 }
@@ -327,16 +315,6 @@ function SaveAsk({ onClose }: { onClose: () => void }) {
 }
 
 /* Players who had the app before gender was asked: one sheet, once, that closes only after they choose. */
-function GenderGate() {
-  return <div className="rx-scrim ax-scrim" role="presentation">
-    <div className="ax-sheet" role="dialog" aria-modal="true" aria-labelledby="rx-gg-t">
-      <h3 id="rx-gg-t">One quick thing</h3>
-      <p>Please choose your gender. It helps us show you the right avatars. You can change it later in Profile.</p>
-      <GenderChips value={null} required onPick={g => setMyGender(g)} />
-    </div>
-  </div>;
-}
-
 /* The avatar at the top left of Home: guests get Create account and Sign in, signed-in players their account at a
    glance with My profile and Sign out. */
 function AccountMenu({ onClose, onAvatar, onProfile }: { onClose: () => void; onAvatar: () => void; onProfile: () => void }) {

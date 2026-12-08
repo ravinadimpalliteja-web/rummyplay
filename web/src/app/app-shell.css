@@ -603,3 +603,6 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-light .rx-seg3 button{color:#5B4632}
 .rx-light .rx-seg3 button.on{color:#2A1605}
 .rx-light .rx-remind-off{color:#A3361F}
+/* first launch with nothing to choose: logo, one line about the games, START */
+.rx-wl-plain .rx-wl-logo{width:52%}
+.rx-wl-plain .rx-wl-sub{margin:2px 0 18px;font-size:14px;opacity:.85}

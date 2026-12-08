@@ -224,3 +224,4 @@
 @media (max-width:359px){.al-body{padding:6px 10px 0}.al-tile strong{font-size:14px}.al-tile small{font-size:12px}.al-tiles{gap:6px}}
 /* short screens: a long name ("Snakes & Ladders") stays on one line so it never reaches the back button */
 @media (max-height:700px){.al-hero-title h1.al-long{white-space:nowrap;font-size:clamp(20px,6.6vw,30px)}}
+@media (max-height:700px){.al-hero{height:140px}.al-hero-title{bottom:12px}.al-hero-title h1:not(.al-long){font-size:clamp(26px,8vw,36px)}}

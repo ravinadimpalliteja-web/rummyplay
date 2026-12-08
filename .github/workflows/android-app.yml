@@ -70,6 +70,25 @@ jobs:
           printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources><color name="rc_bars">#06140F</color></resources>' > android/app/src/main/res/values/rc_colors.xml
           sed -i 's#<item name="windowNoTitle">true</item>#<item name="windowNoTitle">true</item>\n        <item name="android:windowBackground">@color/rc_bars</item>#' android/app/src/main/res/values/styles.xml
           grep -n "windowBackground" android/app/src/main/res/values/styles.xml || echo "note: windowBackground not added (template changed)"
+          # Reminders (src/lib/reminders.ts): a white lotus for the status bar, and no exact-alarm permission
+          # (Play only allows it for alarm and calendar apps; reminders may come a few minutes late instead).
+          mkdir -p android/app/src/main/res/drawable
+          printf '%s\n' '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">' \
+            '<path android:fillColor="#FFFFFF" android:pathData="M12,3c2,2.5 3,5 3,7.5S13.7,15 12,16c-1.7,-1 -3,-3 -3,-5.5S10,5.5 12,3z"/>' \
+            '<path android:fillColor="#FFFFFF" android:pathData="M3,9c3,0.3 5.4,1.6 6.7,3.8 0.8,1.4 1.2,2.8 1.3,4.2 -2.6,0.1 -5,-0.8 -6.4,-2.8C3.4,12.6 3,11 3,9z"/>' \
+            '<path android:fillColor="#FFFFFF" android:pathData="M21,9c-3,0.3 -5.4,1.6 -6.7,3.8 -0.8,1.4 -1.2,2.8 -1.3,4.2 2.6,0.1 5,-0.8 6.4,-2.8C20.6,12.6 21,11 21,9z"/>' \
+            '<path android:fillColor="#FFFFFF" android:pathData="M5,18.5h14c-1.3,1.6 -3.9,2.5 -7,2.5s-5.7,-0.9 -7,-2.5z"/>' \
+            '</vector>' > android/app/src/main/res/drawable/ic_stat_ambaro.xml
+          python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          if 'xmlns:tools' not in s:
+              s = s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+          if 'SCHEDULE_EXACT_ALARM' not in s:
+              s = s.replace('</manifest>', '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />\n</manifest>', 1)
+          open(p, 'w').write(s)
+          PY
+          grep -n "SCHEDULE_EXACT_ALARM" android/app/src/main/AndroidManifest.xml
           # Google sign-in comes back into the app through com.royalclubgames.app://auth-callback (src/auth/account.ts).
           python3 - <<'PY'
           p = 'android/app/src/main/AndroidManifest.xml'

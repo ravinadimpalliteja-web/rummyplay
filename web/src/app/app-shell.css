@@ -584,3 +584,22 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-avbody .rx-avgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px}
 .rx-avbody .rx-avopt span:last-child{font-size:11.5px;line-height:1.15;text-align:center}
 .rx-avnone{border-top:1px solid rgba(255,248,234,.14);padding-top:8px}
+/* reminders: the one-time ask and the Settings rows */
+.rx-remind{justify-items:center;text-align:center}
+.rx-remind p{margin:0;font:500 15px/1.45 'DM Sans',sans-serif}
+.rx-remind-bell{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#FFF1C4,#F2B92E);color:#2A1605;box-shadow:0 0 0 4px rgba(255,226,154,.25),0 0 18px rgba(242,185,46,.6)}
+.rx-remind-times{width:100%}
+.rx-remind-times>span{display:block;margin-bottom:6px;font:800 11.5px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#E9C46A}
+.rx-remind-times>div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.25)}
+.rx-remind-times button{border:0;border-radius:10px;padding:9px 0;background:none;color:inherit;font:800 15px 'Baloo 2',sans-serif;cursor:pointer}
+.rx-remind-times button.on{background:linear-gradient(180deg,#FFE29A,#E9C46A);color:#2A1605}
+.rx-remind-no{border:0;background:none;color:inherit;font:700 15px 'DM Sans',sans-serif;padding:6px 12px;opacity:.85;cursor:pointer}
+.rx-remind small{font:500 13px 'DM Sans',sans-serif;opacity:.75}
+.rx-remind-time{flex-direction:column;align-items:stretch;gap:8px}
+.rx-remind-time .rx-seg3{display:grid;grid-template-columns:repeat(4,1fr)}
+.rx-remind-off{margin:4px 0 8px;color:#FFB4A2}
+.rx-light .rx-remind-times>span{color:#8A1E30}
+.rx-light .rx-remind-times>div,.rx-light .rx-seg3{background:#F1E4C8}
+.rx-light .rx-seg3 button{color:#5B4632}
+.rx-light .rx-seg3 button.on{color:#2A1605}
+.rx-light .rx-remind-off{color:#A3361F}

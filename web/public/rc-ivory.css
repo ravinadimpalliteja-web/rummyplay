@@ -340,3 +340,24 @@
 :root.rc-ivory.rc-skin-ekah :is(.table-pick h2,#cardsLbl){color:var(--gc) !important}
 :root.rc-ivory.rc-skin-ekah #cardThemes .cs-lock{color:#8A5A12}
 :root.rc-ivory.rc-skin .as-sheet .as-round{background:var(--iv-soft);color:var(--iv-maroon);border-color:var(--iv-line);box-shadow:none}
+/* Settings: the three-way switch (Computer chatter) on a soft ivory track */
+:root.rc-ivory .rx-seg3{background:var(--iv-soft);box-shadow:inset 0 0 0 1px var(--iv-line)}
+:root.rc-ivory .rx-seg3 button{color:var(--iv-ink)}
+:root.rc-ivory .rx-seg3 button.on{color:#2A1605}
+/* Profile: the achievements count */
+:root.rc-ivory .rx-ach-head span{color:#8A5A12 !important}
+/* Ludo and Snakes: the Join button in the game's colour, not blue */
+:root.rc-ivory .al-join-btn{background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));box-shadow:0 4px 0 rgba(0,0,0,.28)}
+/* placeholders a little darker everywhere (Code, Passcode, player names) */
+:root.rc-ivory :is(input,textarea)::placeholder{color:rgba(74,10,20,.55) !important}
+:root.rc-ivory .al-kicker-note{opacity:.9}
+/* Sudoku: How to play text */
+:root.rc-ivory.rc-skin #setup .howto :is(li,li b,p){color:var(--iv-ink) !important}
+:root.rc-ivory.rc-skin #setup .howto summary{color:var(--iv-maroon) !important}
+/* EKAH More options: House rules heading and the switch notes */
+:root.rc-ivory.rc-skin-ekah :is(.opt-label,.switch .st small,.house-note){color:var(--iv-muted) !important}
+:root.rc-ivory.rc-skin-ekah .switch{background:#fff;border-color:var(--iv-line);color:var(--iv-ink)}
+:root.rc-ivory.rc-skin-ekah .switch .sw{background:rgba(74,10,20,.18)}
+:root.rc-ivory.rc-skin-ekah .switch[aria-checked="true"] .sw{background:#2E9E5B}
+/* EKAH number strips: the numbers either side of the chosen one are easier to read */
+:root.rc-ivory.rc-skin-ekah .wheel-it{color:rgba(74,10,20,.55)}

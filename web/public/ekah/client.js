@@ -1514,9 +1514,10 @@
     paint();
     return { paint: paint, read: () => Object.assign({}, rules) };
   }
-  let savedHouse = null;
-  try { savedHouse = JSON.parse(store.get('ekahHouse') || 'null'); } catch (e) { /* ignore */ }
-  const houseLocal = House($('houseLocal'), savedHouse, (r) => store.set('ekahHouse', JSON.stringify(r)));
+  /* The rules are fixed for now (owner's call): no house-rule switches anywhere, every game plays the standard rules
+     (engine.js RULES: stacking on, Maya and Chakra can answer). A choice saved on this phone earlier is ignored. */
+  const houseLocal = House($('houseLocal'), null, () => {});
+  { const o = $('houseLocal').closest('.opt'); if (o) o.hidden = true; if ($('rulesBox')) $('rulesBox').hidden = true; }
   const houseLobby = House($('houseLobby'), null, (r) => { if (ctrl && ctrl.send) ctrl.send({ t: 'rules', value: r }); });
   function houseRead(which) { return which === 'local' ? houseLocal.read() : houseLobby.read(); }
   chipGroup($('levelChips'), [

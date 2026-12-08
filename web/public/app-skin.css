@@ -495,3 +495,74 @@ html.as-kit.rc-skin-sudoku #stats[hidden],html.as-kit.rc-skin-sudoku #dailyStrea
 @media (max-width:340px){html.as-kit.rc-skin-chess #setup .modes .mode{padding-left:4px !important;padding-right:4px !important}html.as-kit.rc-skin-chess #setup .modes .mode strong{font-size:12.5px !important;letter-spacing:0 !important}}
 @media (min-width:600px){html.rc-skin .as-hero{margin-left:auto !important;margin-right:auto !important;width:100% !important;max-width:608px;justify-self:center}}
 @media (max-width:340px){html.as-kit.rc-skin-chess #setup .modes .mode b{font-size:12.5px !important;letter-spacing:0 !important;white-space:nowrap}}
+
+/* ===== KARO round: app feel ===== */
+/* nothing on a lobby is ever squashed: rows keep their own height and the screen scrolls instead */
+html.rc-skin #setup>*,html.rc-skin #home .home-wrap>*,html.as-kit.rc-skin-ekah #panelLocal>*{flex-shrink:0}
+html.rc-skin .as-stats small{line-height:1.25}
+/* the main button sits in a bar fixed to the bottom (no fade shadow over the rows any more) */
+html.as-docked .as-dockbtn{position:fixed !important;left:max(16px,calc(50% - 304px)) !important;right:max(16px,calc(50% - 304px)) !important;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px)) !important;top:auto !important;z-index:41 !important;width:auto !important;margin:0 !important;
+  box-shadow:0 5px 0 var(--as-saffron-dark) !important}
+html.as-docked .as-dockbtn[hidden],html.as-docked .hidden .as-dockbtn,html.as-docked [hidden] .as-dockbtn{display:none !important}
+html.as-docked .as-dockbg{position:fixed;left:0;right:0;bottom:0;z-index:40;height:calc(84px + env(safe-area-inset-bottom,0px));pointer-events:none;
+  background:var(--as-fade,#072A20);border-top:1.5px solid var(--as-line,rgba(233,196,106,.35));box-shadow:0 -10px 24px rgba(0,0,0,.28)}
+html.as-docked .as-dockpad{flex:none;height:calc(84px + env(safe-area-inset-bottom,0px))}
+html.rc-skin.rc-ivory.as-docked .as-dockbg{border-top-color:rgba(176,122,30,.35);box-shadow:0 -8px 20px rgba(90,6,18,.08)}
+/* the slim top bar in the game's colour, once the banner has scrolled away */
+.as-bar{position:fixed;left:0;right:0;top:0;z-index:42;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;
+  background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));border-bottom:1.5px solid rgba(233,196,106,.6);box-shadow:0 6px 16px rgba(0,0,0,.35);
+  transform:translateY(-110%);transition:transform .22s ease;pointer-events:none}
+.as-bar.show{transform:none;pointer-events:auto}
+.as-bar b{flex:1;min-width:0;font:700 21px/1 'Cinzel',Georgia,serif;color:#FFE29A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-bar .as-round{background:rgba(0,0,0,.25)}
+@media (prefers-reduced-motion:reduce){.as-bar{transition:none}}
+
+/* Chess: Lessons to master chess, a normal-size row with a PREMIUM tag; Board & pieces as one row */
+html.as-kit.rc-skin-chess #setup .as-lessons{display:flex !important;align-items:center;gap:12px;padding:10px 14px !important;margin:0 !important;border-radius:18px !important;
+  background:linear-gradient(135deg,rgba(233,196,106,.16),rgba(0,0,0,.22)) !important;border:1.5px solid #E9C46A !important;box-shadow:none !important;text-decoration:none}
+html.as-kit.rc-skin-chess #setup .as-lessons .learn-ico{flex:none;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#FFE29A,#E9C46A);box-shadow:0 3px 0 #9a7120}
+html.as-kit.rc-skin-chess #setup .as-lessons .learn-ico svg g{fill:#2A1605;stroke:#2A1605}
+html.as-kit.rc-skin-chess #setup .as-lessons .learn-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+html.as-kit.rc-skin-chess #setup .as-lessons .learn-txt b{font:700 16.5px/1.2 'Baloo 2',sans-serif !important;color:#FFE29A !important}
+html.as-kit.rc-skin-chess #setup .as-lessons .learn-txt span{font:600 13px/1.3 'DM Sans',sans-serif !important;color:rgba(255,248,234,.92) !important}
+.as-tag{display:inline-block;vertical-align:1px;margin-right:6px;padding:0 6px;border-radius:99px;background:#E9C46A;color:#2A1605;font:800 10px/1.6 'DM Sans',sans-serif;font-style:normal;letter-spacing:.1em}
+html.as-kit.rc-skin-chess #setup .as-lessons .learn-go{flex:none;font-size:22px;color:#E9C46A}
+html.as-kit.rc-skin-chess #setup .as-row.as-bp{margin:0}
+html.as-kit.rc-skin-chess #setup .as-row.as-bp .as-row-ico{background:none;box-shadow:none}
+.as-sheet-body>.look-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+:root.rc-ivory.as-kit.rc-skin-chess #setup .as-lessons{background:linear-gradient(135deg,#FFF7E2,#fff) !important;border-color:#C99A2E !important}
+:root.rc-ivory.as-kit.rc-skin-chess #setup .as-lessons .learn-txt b{color:#7A1426 !important}
+:root.rc-ivory.as-kit.rc-skin-chess #setup .as-lessons .learn-txt span{color:#5B4632 !important}
+:root.rc-ivory.as-kit.rc-skin-chess #setup .as-lessons .learn-go{color:#8A1E30}
+
+/* EKAH: Table and Card themes side by side, then Your name */
+.as-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.as-tile-wrap{position:relative;min-width:0}
+.as-tile-wrap.open{z-index:20}
+.as-tile2{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;height:100%;min-width:0;padding:10px 12px 11px;border-radius:16px;cursor:pointer;text-align:left;
+  background:var(--as-glass,rgba(0,0,0,.24));border:1.5px solid var(--as-line,rgba(233,196,106,.4));color:var(--as-ivory,#FFF8EA);font:inherit}
+.as-tile-wrap.open .as-tile2{border-color:#E9C46A}
+.as-tl{font:800 11.5px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#E9C46A}
+.as-tv{display:flex;align-items:center;gap:8px;min-width:0;font:700 15px 'Baloo 2',sans-serif}
+.as-tn{flex:1;min-width:0;line-height:1.1}
+.as-sq{flex:none;display:inline-block;width:26px;height:26px;border-radius:7px;box-shadow:0 0 0 1.5px rgba(255,226,154,.85)}
+.as-ddo .as-sq{width:20px;height:20px;border-radius:6px;margin-right:6px}
+.as-ch{flex:none;color:#E9C46A}
+.as-go{flex:none;font-size:22px;line-height:1;color:#E9C46A}
+.as-fan{flex:none;position:relative;width:40px;height:34px;overflow:hidden;border-radius:6px}
+.as-fan .cs-prev{position:absolute !important;left:0;top:0;margin:0 !important;transform-origin:0 0;pointer-events:none}
+.as-tlist{left:0;right:auto;width:max(100%,200px)}
+html.as-kit.rc-skin-ekah #panelLocal .profile.as-you{display:flex !important;align-items:center;gap:10px;margin:8px 0 0 !important;padding:9px 12px !important;border-radius:16px !important;
+  background:var(--as-glass,rgba(0,0,0,.24)) !important;border:1.5px solid var(--as-line,rgba(233,196,106,.35)) !important;box-shadow:none !important}
+html.as-kit.rc-skin-ekah #panelLocal .profile.as-you label{font:600 12.5px 'DM Sans',sans-serif !important;letter-spacing:0 !important;text-transform:none !important;opacity:.8}
+html.as-kit.rc-skin-ekah .as-gone{display:none !important}
+:root.rc-ivory .as-tile2{background:#fff;color:#3A1408;border-color:rgba(168,112,26,.4);box-shadow:0 3px 8px rgba(90,6,18,.08)}
+:root.rc-ivory :is(.as-tl,.as-ch,.as-go){color:#8A1E30}
+:root.rc-ivory .as-tile-wrap.open .as-tile2{border-color:#8A1E30}
+:root.rc-ivory.as-kit.rc-skin-ekah #panelLocal .profile.as-you{background:#fff !important;border-color:rgba(168,112,26,.4) !important;color:#3A1408}
+:root.rc-ivory.as-kit.rc-skin-ekah #home .profile.as-you input{color:#3A1408 !important}
+:root.rc-ivory.as-kit.rc-skin-ekah #home .profile.as-you input::placeholder{color:rgba(58,20,8,.45)}
+:root.rc-ivory.as-kit.rc-skin-ekah #home .profile.as-you label{color:#8A1E30 !important}
+:root.rc-ivory.as-kit.rc-skin-ekah #home .profile.as-you .iconbtn{color:#8A1E30;border-color:rgba(138,30,48,.35);background:#FFF7E2}
+@media (max-width:359px){.as-tile2{padding:9px 9px 10px}.as-tv{gap:6px;font-size:14px}.as-sq{width:22px;height:22px}.as-fan{width:34px}}

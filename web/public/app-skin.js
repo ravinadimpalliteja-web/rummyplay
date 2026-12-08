@@ -73,6 +73,21 @@
     hero.querySelector('[data-as="info"]').addEventListener('click', function () { go(cfg.info[0]); });
     screen.insertBefore(hero, screen.firstChild);
 
+    /* A slim bar in the game's colour slides down once the banner scrolls away: back, the name, the ? button. */
+    var bar = el('div', 'as-bar', '<button type="button" class="as-round small" data-as="back" aria-label="Back to Ambaro">' + svg('back', 20) + '</button>' +
+      '<b></b><button type="button" class="as-round small" data-as="info" aria-label="' + cfg.info[2] + '">' + svg(cfg.info[1], 20) + '</button>');
+    bar.querySelector('b').textContent = cfg.title;
+    bar.setAttribute('aria-hidden', 'true');
+    bar.querySelector('[data-as="back"]').addEventListener('click', function () { go(cfg.back); });
+    bar.querySelector('[data-as="info"]').addEventListener('click', function () { go(cfg.info[0]); });
+    Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.tabIndex = -1; });
+    screen.appendChild(bar);
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) {
+      var away = !es[es.length - 1].isIntersecting;
+      bar.classList.toggle('show', away); bar.setAttribute('aria-hidden', String(!away));
+      Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) { b.tabIndex = away ? 0 : -1; });
+    }, { rootMargin: '-60px 0px 0px 0px' }).observe(hero);
+
     /* Mode buttons become lobby cards: icon | name over a short line | tick. The button's own contents move into
        the text column (EKAH: plain text; Chess: <b> name and <span> line, its own .ico is hidden by the CSS). */
     cfg.modes.forEach(function (m) {
@@ -185,6 +200,16 @@
     paint();
     return { el: wrap, paint: paint };
   };
+  /** The main button(s) sit in a bar fixed to the bottom of the screen, so they never cover the rows above them.
+      The buttons stay where they are in the page (the game still shows and hides them); only their place on screen
+      changes. The screen gets room at the end so its last row scrolls clear of the bar. */
+  var dock = function (screen, ids) {
+    if (!screen || screen.querySelector('.as-dockbg')) return;
+    html.classList.add('as-docked');
+    ids.forEach(function (i) { var b = document.getElementById(i); if (b) b.classList.add('as-dockbtn'); });
+    screen.appendChild(el('div', 'as-dockpad'));
+    screen.appendChild(el('div', 'as-dockbg'));
+  };
   var kicker = function (t, note) { return el('p', 'as-kicker', esc(t) + (note ? ' <span>· ' + esc(note) + '</span>' : '')); };
 
   var KIT = {
@@ -220,21 +245,29 @@
         { v: '5+0', t: '5 min', sub: '5 minutes each' },
         { v: '10+0', t: '10 min', sub: '10 minutes each' }], function () { return pressed('timeSeg') || 'none'; }, function (v) { press('timeSeg', v); });
       inField('levelField', lvl); inField('colorField', col); inField('timeField', tim);
-      // More options: board, pieces and Learn chess in one sheet
+      // Lessons to master chess: the paid course, a normal row right under the ways to play (KARO round)
       var lf = document.getElementById('lookField'), learn = document.getElementById('learnLink'), start = document.getElementById('startBtn');
-      var sh = sheet('More options');
-      var lr = lf && lf.querySelector('.look-row');
-      if (lr) { sh.body.appendChild(kicker('Look')); sh.body.appendChild(lr); lf.hidden = true; lf.classList.add('as-gone');
-        Array.prototype.forEach.call(lr.querySelectorAll('button'), function (x) { x.addEventListener('click', function () { sh.close(); }); }); }
       if (learn) {
         var done = 0; try { var lp = JSON.parse(localStorage.getItem('rc-learn-chess-progress') || 'null'); if (lp) done = Array.isArray(lp) ? lp.length : (lp.done ? (Array.isArray(lp.done) ? lp.done.length : Object.keys(lp.done).length) : Object.keys(lp).length); } catch (e) { /* none */ }
-        learn.classList.add('as-learnrow');
-        var lt = learn.querySelector('.learn-txt span'); if (lt) lt.textContent = done ? 'Lesson ' + Math.min(done + 1, 52) + ' of 52 · continue' : '52 classes · first 3 free';
-        sh.body.appendChild(kicker('Learn')); sh.body.appendChild(learn);
+        learn.classList.add('as-learnrow', 'as-lessons');
+        var lb = learn.querySelector('.learn-txt b'); if (lb) lb.textContent = 'Lessons to master chess';
+        var lt = learn.querySelector('.learn-txt span');
+        if (lt) lt.innerHTML = '<i class="as-tag">PREMIUM</i>' + esc(done ? 'Lesson ' + Math.min(done + 1, 52) + ' of 52 · continue' : '52 classes · first 3 free');
+        modes.parentNode.insertBefore(learn, modes.nextSibling);
       }
-      var more = row('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>', 'More options', function () { sh.open(); });
-      more.el.classList.add('as-more'); more.set('Board · pieces · Learn chess');
-      setup.insertBefore(more.el, start);
+      // Board & pieces: one row, its sheet holds the two look buttons (each opens its own picker)
+      var lr = lf && lf.querySelector('.look-row');
+      if (lr) {
+        var sh = sheet('Board & pieces');
+        sh.body.appendChild(lr); lf.hidden = true; lf.classList.add('as-gone');
+        Array.prototype.forEach.call(lr.querySelectorAll('button'), function (x) { x.addEventListener('click', function () { sh.close(); }); });
+        var bp = row('<svg width="26" height="26" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" rx="1.2" fill="#F3EBD6"/><path fill="#2E7D55" d="M1 0h1v1H1zM3 0h1v1H3zM5 0h1v1H5zM7 0h1v1H7zM0 1h1v1H0zM2 1h1v1H2zM4 1h1v1H4zM6 1h1v1H6zM1 2h1v1H1zM3 2h1v1H3zM5 2h1v1H5zM7 2h1v1H7zM0 3h1v1H0zM2 3h1v1H2zM4 3h1v1H4zM6 3h1v1H6zM1 4h1v1H1zM3 4h1v1H3zM5 4h1v1H5zM7 4h1v1H7zM0 5h1v1H0zM2 5h1v1H2zM4 5h1v1H4zM6 5h1v1H6zM1 6h1v1H1zM3 6h1v1H3zM5 6h1v1H5zM7 6h1v1H7zM0 7h1v1H0zM2 7h1v1H2zM4 7h1v1H4zM6 7h1v1H6z"/></svg>', 'Board & pieces', function () { sh.open(); });
+        bp.el.classList.add('as-bp');
+        var bpName = function () { var a = document.getElementById('lookBoardName'), c = document.getElementById('lookPiecesName'); bp.set([a && a.textContent, c && c.textContent].filter(Boolean).join(' · ')); };
+        bpName();
+        ['lookBoardName', 'lookPiecesName'].forEach(function (i) { var n = document.getElementById(i); if (n && window.MutationObserver) new MutationObserver(bpName).observe(n, { childList: true, characterData: true, subtree: true }); });
+        setup.insertBefore(bp.el, start);
+      }
       // the Play button names the game
       var TL = { none: '', '2+1': ' · 2+1', '5+0': ' · 5 MIN', '10+0': ' · 10 MIN' };
       var label = function () {
@@ -246,6 +279,7 @@
         start.textContent = 'PLAY ' + (c === 'b' ? 'BLACK' : c === 'r' ? 'RANDOM' : 'WHITE') + ' · ' + (pressed('levelSeg') || 'medium').toUpperCase() + t;
       };
       label(); setup.addEventListener('click', function () { setTimeout(label, 0); });
+      dock(setup, ['startBtn']);
     },
     /* Sudoku: Today's puzzle as one bright row, Race with friends and Learn as rows, levels as tiles. */
     sudoku: function () {
@@ -326,21 +360,88 @@
       }
       if (wheelOpt) { wheels.hidden = true; wheelOpt.insertBefore(opts, wheelOpt.firstChild); }
       var lvl = document.getElementById('levelLabel'); if (lvl) { lvl.textContent = 'Level'; var lo = lvl.closest('.opt'); if (lo) lo.classList.add('as-lvl'); }
-      // More options: house rules, the player's name, and the table and card looks
-      var more = sheet('More options');
-      var house = document.getElementById('houseLocal').closest('.opt');
-      var profile = wrap.querySelector('.profile');
-      more.body.appendChild(house);
-      var pick = wrap.querySelector('.table-pick');
-      if (pick) more.body.appendChild(pick);
-      if (profile) { more.body.appendChild(kicker('Your name')); more.body.appendChild(profile); }
-      var moreRow = row(svg('learn', 20), 'More options', more.open);
-      moreRow.el.classList.add('as-more');
-      moreRow.set('Rules · table and cards · your name');
+      // KARO round: fixed rules (client.js hides the switches), Table and Card themes side by side, then Your name
+      var house = document.getElementById('houseLocal').closest('.opt'); if (house) house.classList.add('as-gone');
       var errEl = document.getElementById('localErr');
-      panel.insertBefore(moreRow.el, errEl);
+      var pick = wrap.querySelector('.table-pick'), tt = document.getElementById('tableThemes'), ct = document.getElementById('cardThemes');
+      if (pick && tt && ct) {
+        pick.classList.add('as-gone');
+        var two = el('div', 'as-two');
+        var chev = '<svg class="as-ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+        // Table: a small swatch and the name; the list drops down under it
+        var tw = el('div', 'as-tile-wrap');
+        var tb = el('button', 'as-tile2', '<span class="as-tl">Table</span><span class="as-tv"><i class="as-sq" aria-hidden="true"></i><span class="as-tn"></span>' + chev + '</span>');
+        tb.type = 'button'; tb.setAttribute('aria-haspopup', 'listbox'); tb.setAttribute('aria-expanded', 'false');
+        var tl = el('div', 'as-ddl as-tlist'); tl.setAttribute('role', 'listbox'); tl.setAttribute('aria-label', 'Table colour'); tl.hidden = true;
+        tw.appendChild(tb); tw.appendChild(tl);
+        var swatch = function (btn) { var sp = btn.querySelector('span'); return sp ? getComputedStyle(sp).backgroundImage !== 'none' ? getComputedStyle(sp).backgroundImage : getComputedStyle(sp).backgroundColor : ''; };
+        var tname = function (btn) { return btn.textContent.trim(); };
+        var tpaint = function () {
+          var cur = tt.querySelector('[aria-pressed="true"]') || tt.querySelector('button');
+          if (!cur) return;
+          tb.querySelector('.as-sq').style.background = swatch(cur);
+          tb.querySelector('.as-tn').textContent = tname(cur);
+          tl.innerHTML = '';
+          Array.prototype.forEach.call(tt.querySelectorAll('button'), function (x) {
+            var on = x === cur, o = el('button', 'as-ddo' + (on ? ' on' : ''), '<b><i class="as-sq" aria-hidden="true"></i>' + esc(tname(x)) + '</b>');
+            o.type = 'button'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', String(on));
+            o.querySelector('.as-sq').style.background = swatch(x);
+            o.addEventListener('click', function () { tclose(); x.click(); setTimeout(tpaint, 0); });
+            tl.appendChild(o);
+          });
+        };
+        var toutside = function (e) { if (!tw.contains(e.target)) tclose(); };
+        var tclose = function () { tl.hidden = true; tb.setAttribute('aria-expanded', 'false'); tw.classList.remove('open'); document.removeEventListener('pointerdown', toutside, true); };
+        tb.addEventListener('click', function () {
+          if (!tl.hidden) { tclose(); return; }
+          tpaint(); tl.hidden = false; tw.classList.add('open'); tb.setAttribute('aria-expanded', 'true');
+          tl.classList.remove('up'); var r = tb.getBoundingClientRect();
+          if (r.bottom + tl.offsetHeight + 8 > window.innerHeight && r.top - tl.offsetHeight - 8 > 0) tl.classList.add('up');
+          document.addEventListener('pointerdown', toutside, true);
+        });
+        tw.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !tl.hidden) { e.stopPropagation(); tclose(); tb.focus(); } });
+        window.rcAppBackSheets = window.rcAppBackSheets || [];
+        window.rcAppBackSheets.push(function () { if (tl.hidden) return false; tclose(); return true; });
+        // Card themes: a tiny preview of the cards in use; the sheet shows every theme
+        var cs = sheet('Card themes');
+        cs.body.appendChild(kicker('Tap a theme to use it'));
+        cs.body.appendChild(ct);
+        var cb = el('button', 'as-tile2', '<span class="as-tl">Card themes</span><span class="as-tv"><span class="as-fan" aria-hidden="true"></span><span class="as-tn"></span><b class="as-go" aria-hidden="true">›</b></span>');
+        cb.type = 'button'; cb.setAttribute('aria-haspopup', 'dialog');
+        var cpaint = function () {
+          var cur = ct.querySelector('[aria-pressed="true"]') || ct.querySelector('button');
+          if (!cur) return;
+          var nm = cur.cloneNode(true); var pv = nm.querySelector('.cs-prev'); if (pv) pv.remove();
+          cb.querySelector('.as-tn').textContent = nm.textContent.trim();
+          cb.setAttribute('aria-label', 'Card themes: ' + nm.textContent.trim() + '. Change');
+          var fan = cb.querySelector('.as-fan'), src = cur.querySelector('.cs-prev');
+          fan.innerHTML = src ? src.outerHTML : '';
+          var fp = fan.firstChild;
+          if (fp) requestAnimationFrame(function () {
+            fp.style.transform = 'none';
+            var w = Math.max(fp.scrollWidth, fp.getBoundingClientRect().width), h = Math.max(fp.scrollHeight, fp.getBoundingClientRect().height);
+            if (!w || !h) return;
+            var k = Math.min(40 / w, 34 / h);
+            fp.style.transform = 'scale(' + k + ')'; fp.style.left = ((40 - w * k) / 2) + 'px'; fp.style.top = ((34 - h * k) / 2) + 'px';
+          });
+        };
+        cb.addEventListener('click', function () { cs.open(); });
+        ct.addEventListener('click', function (e) { if (e.target.closest('button')) setTimeout(function () { cpaint(); cs.close(); }, 0); });
+        two.appendChild(tw); two.appendChild(cb);
+        panel.insertBefore(two, errEl);
+        tpaint(); cpaint();
+        if (window.MutationObserver) new MutationObserver(function () { cpaint(); }).observe(ct, { childList: true });
+      }
+      // Your name: its own row (shown to other players)
+      var profile = wrap.querySelector('.profile');
+      if (profile) {
+        profile.classList.add('as-you');
+        var pl = profile.querySelector('label'); if (pl) pl.textContent = 'Your name';
+        panel.insertBefore(profile, errEl);
+      }
       var learn = wrap.querySelector('.learn'); if (learn) learn.classList.add('as-gone');
       label();
+      dock(home, ['playLocal', 'createRoom']);
     },
   };
 

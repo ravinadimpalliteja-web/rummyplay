@@ -452,38 +452,28 @@
     const arena = $('arena'), W = arena.clientWidth, H = arena.clientHeight;
     const seats = Array.from($('opps').children);
     const felt = $('felt');
-    // The table is always a big, wide oval: as wide as the screen, never taller than ~4/5 of its width (so it never
-    // turns into a circle or a thin upright ellipse). Seats across the top sit above it; seats at the sides sit on its rim.
-    const L = 8; let T = 8, sw = 0, sh = 0, ang = [];
+    // The table is always a tall oval (as in the 2-4 player table): seats sit round it, and when nothing presses on its
+    // sides (one opponent, wide screens) it is narrowed to the same shape instead of growing into a circle.
+    let L = 10, T = 8;
     if (seats.length) {
-      sw = seats[0].offsetWidth; sh = seats[0].offsetHeight; ang = seatAngles(seats.length);
-      if (ang.some((d) => Math.sin(d * Math.PI / 180) > 0.5)) T = sh + 34;   // room for the seat's card fan underneath
+      const sw = seats[0].offsetWidth, sh = seats[0].offsetHeight, ang = seatAngles(seats.length);
+      const rx = Math.max(0, W / 2 - sw / 2 - 2), ry = Math.max(0, H / 2 - sh / 2 - 2);
+      seats.forEach((el, j) => {
+        const a = ang[j] * Math.PI / 180;
+        el.style.left = (W / 2 + rx * Math.cos(a) - sw / 2) + 'px';
+        el.style.top = (H / 2 - ry * Math.sin(a) - sh / 2) + 'px';
+      });
+      if (ang.some((a) => Math.abs(Math.cos(a * Math.PI / 180)) > 0.55)) L = sw + 10;
+      if (ang.some((a) => Math.sin(a * Math.PI / 180) > 0.5)) T = sh + 34;   // room for the seat's card fan underneath
     }
-    const fw = W - 2 * L, avail = Math.max(60, H - T - 8);
-    const fh = Math.round(Math.min(avail, fw * 0.8));
-    const ftop = Math.round(T + Math.max(0, avail - fh) * 0.45);
+    const fh = H - T - 8;
+    L = Math.max(L, Math.round((W - Math.max(160, fh * 0.6)) / 2));      // never wider than 0.6 x its height
     felt.style.left = felt.style.right = L + 'px';
-    felt.style.top = ftop + 'px';
-    felt.style.bottom = Math.max(0, H - ftop - fh) + 'px';
-    const cy = ftop + fh / 2, rx = Math.max(0, W / 2 - sw / 2 - 2), ry = Math.max(0, H / 2 - sh / 2 - 2);
-    let side = false;
-    seats.forEach((el, j) => {
-      const d = ang[j] * Math.PI / 180, s = Math.sin(d), c = Math.cos(d);
-      el.style.left = (W / 2 + rx * c - sw / 2) + 'px';
-      if (s > 0.5) el.style.top = (H / 2 - ry * s - sh / 2) + 'px';               // across the top, above the table
-      else { side = true; el.style.top = Math.max(T, cy - (fh / 2) * 0.55 * s - sh / 2) + 'px'; }   // on the side rim
-    });
-    // Your name bar overlaps the bottom of the table, and the last-move line sits near its top: keep the deck and the
-    // pile (with their labels under them) in the part of the table between the two, on every screen size.
-    const ar = arena.getBoundingClientRect(), mb = document.querySelector('.mybar').getBoundingClientRect();
-    const cover = Math.max(0, Math.min(fh / 2, ar.top + ftop + fh - mb.top + 4));
-    const cap = $('lastMove'), capB = cap && cap.textContent.trim() ? Math.max(0, fh * 0.15 + cap.offsetHeight + 4) : Math.max(0, fh * 0.1);
-    felt.style.paddingTop = Math.round(capB) + 'px';
-    felt.style.paddingBottom = Math.round(cover) + 'px';
-    const room = fh - capB - cover - 34;                                // 34: the "75 left" and colour labels under the cards
-    const cardsW = side ? fw - 2 * sw - 16 : fw - 40;                  // side seats sit on the rim: keep the cards between them
+    felt.style.top = T + 'px';
+    felt.style.bottom = '8px';
+    const fw = W - 2 * L;
     const handCw = $('hand').firstElementChild ? $('hand').firstElementChild.offsetWidth : 80;
-    feltCw = Math.round(Math.max(34, Math.min(handCw, room / 1.5, cardsW / 2.5)));
+    feltCw = Math.round(Math.max(38, Math.min(handCw, (fh - 46) / 1.5 * 0.82, (fw - 40) / 2.5)));
     felt.style.setProperty('--cw', feltCw + 'px');
     placeChevrons();
   }

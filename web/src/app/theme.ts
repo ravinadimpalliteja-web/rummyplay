@@ -1,5 +1,5 @@
 /* Background colours for the app ("Look" in Settings). Only the background changes; gold, saffron buttons and the
-   game art stay the same. Royal Ivory (the default in the app), Emerald, Maroon, Cream and Indigo are free; the others are unlocked with
+   game art stay the same. Emerald (the default), Maroon, Cream and Indigo are free; the others are unlocked with
    coins or a level (src/economy/rules.ts SHOP). The choice is kept on this phone in localStorage rc-app-bg.
    dark/mid/light/bar are the deep colours used by the game lobbies and menus (and the app for the dark looks).
    Festive Cream is the one light look: the app tabs turn cream (shellVars + .rx-light in app-shell.css) under a maroon
@@ -16,10 +16,7 @@ export const BGS: Bg[] = [
   { id: "bg-peacock", name: "Peacock Teal", dark: "#04222A", mid: "#0A3F4C", light: "#157A8C", bar: "#08323D" },
 ];
 const KEY = "rc-app-bg";
-/* Royal Ivory is the default in the app view (Android app, iPhone); the website keeps Royal Emerald. Same rule as
-   public/app-mode.js rcBg(). A colour the player picked is always kept. */
-const DEFAULT_BG = (window as unknown as { rcAppView?: boolean }).rcAppView ? "bg-cream" : BGS[0].id;
-let current = (() => { try { const v = window.localStorage.getItem(KEY); return BGS.some(b => b.id === v) ? v! : DEFAULT_BG; } catch { return DEFAULT_BG; } })();
+let current = (() => { try { const v = window.localStorage.getItem(KEY); return BGS.some(b => b.id === v) ? v! : BGS[0].id; } catch { return BGS[0].id; } })();
 const subs = new Set<() => void>();
 export const useBg = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => current, () => current);
 export function setBg(id: string) {

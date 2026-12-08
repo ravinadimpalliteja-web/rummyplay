@@ -14,7 +14,8 @@
     'bg-emerald': ['#072A20', '#0B3B2D', '#1B6B50'], 'bg-ruby': ['#2C0207', '#4A0510', '#7A1426'], 'bg-cream': ['#3E030B', '#5A0612', '#8A1E30'],
     'bg-indigo': ['#0B1030', '#18205A', '#2C3A8C'], 'bg-purple': ['#1C0A2E', '#33124F', '#5A2A86'], 'bg-peacock': ['#04222A', '#0A3F4C', '#157A8C']
   };
-  var bg = BGS[window.rcBg ? window.rcBg() : 'bg-emerald'] || BGS['bg-emerald'];
+  var bg = BGS['bg-emerald'];
+  try { bg = BGS[window.localStorage.getItem('rc-app-bg')] || bg; } catch (e) { /* storage off */ }
   html.style.setProperty('--rx-dark', bg[0]);
   html.style.setProperty('--rx-mid', bg[1]);
   html.style.setProperty('--rx-light', bg[2]);
@@ -164,8 +165,7 @@
       var cl = document.querySelector('#timeField > span'); if (cl) cl.textContent = 'Clock';
       // Look: board and pieces, like every game's lobby; both open the Themes dialog
       var dlg = document.getElementById('themeDialog'), topen = document.getElementById('themeOpen');
-      // (skipped when the page has its own Look row, #lookField, which opens Board or Pieces on their own)
-      if (dlg && topen && !document.getElementById('lookField')) {
+      if (dlg && topen) {
         var cs = function () { var b = getComputedStyle(document.body); return [b.getPropertyValue('--light-sq').trim() || '#e1eee2', b.getPropertyValue('--dark-sq').trim() || '#327b5a']; };
         var lk = looks([
           { label: 'Board', value: function () { var b = document.querySelector('#themeDialog .theme-card[data-theme][aria-pressed="true"] b'); return b ? b.textContent : 'Emerald Classic'; },

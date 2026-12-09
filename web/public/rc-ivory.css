@@ -47,7 +47,7 @@
 
 /* ---------- every game's top bar (src/ui/GameBar.tsx): the maroon band with the game's name in gold ---------- */
 :root.rc-ivory .rc-bar{background:var(--iv-band);border-radius:0 0 18px 18px;box-shadow:0 6px 14px rgba(90,6,18,.22);
-  padding-top:6px;padding-bottom:8px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  padding-top:6px;padding-bottom:8px;padding-left:max(10px,var(--safe-area-inset-left,env(safe-area-inset-left,0px)));padding-right:max(10px,var(--safe-area-inset-right,env(safe-area-inset-right,0px)))}
 :root.rc-ivory .rc-bar :is(.rc-bar-back,.rc-ibtn){background:rgba(0,0,0,.22);border-color:rgba(255,226,154,.5);color:var(--iv-gold-on-band);box-shadow:0 3px 0 rgba(0,0,0,.25)}
 :root.rc-ivory .rc-bar .rc-bar-name strong{color:var(--iv-gold-on-band)}
 :root.rc-ivory .rc-bar .rc-bar-name small{color:#F3D6A8}

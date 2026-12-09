@@ -4,7 +4,7 @@
 .app-shell:has(.ld-screen){height:100svh;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#0c573d 0%,#073b2b 48%,#041d16 100%)}
 .app-shell:has(.ld-screen) .topbar,.app-shell:has(.ld-screen) footer{display:none}
 .app-shell:has(.ld-screen) main{display:flex;flex-direction:column;min-height:0;width:100%;max-width:none;margin:0;
-  padding:0 max(6px,env(safe-area-inset-right,0px)) 0 max(6px,env(safe-area-inset-left,0px))}
+  padding:0 max(6px,var(--safe-area-inset-right,env(safe-area-inset-right,0px))) 0 max(6px,var(--safe-area-inset-left,env(safe-area-inset-left,0px)))}
 
 /* ---------- lobby extras ---------- */
 .ld-choice{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 14px;color:#d8cfb6;font-size:13px}
@@ -159,7 +159,7 @@
 /* ---------- sheets (rules, style) ---------- */
 .ld-backdrop{position:fixed;inset:0;z-index:30;background:rgba(0,10,6,.55)}
 .ld-sheet{position:fixed;left:50%;bottom:0;z-index:31;transform:translateX(-50%);width:min(100%,680px);max-height:86svh;overflow:auto;display:grid;gap:12px;
-  padding:16px max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  padding:16px max(16px,var(--safe-area-inset-right,env(safe-area-inset-right,0px))) max(16px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))) max(16px,var(--safe-area-inset-left,env(safe-area-inset-left,0px)));
   border:1px solid #d9b96f;border-bottom:0;border-radius:18px 18px 0 0;background:linear-gradient(180deg,#0b3326,#05211a);color:#f1e3bd;box-shadow:0 -16px 40px #0009}
 .ld-sheet .gold-button{justify-self:center;min-width:160px}
 .ld-rules-list{margin:0;padding-left:18px;display:grid;gap:7px;font-size:14px;line-height:1.4}
@@ -346,10 +346,11 @@
   opacity:.55;cursor:default;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:opacity .2s}
 .ld-sdie .ld-face{filter:drop-shadow(0 2px 0 rgba(60,40,10,.22)) drop-shadow(0 4px 6px rgba(60,40,10,.25))}
 .ld-sdie.live{opacity:1}
-.ld-sdie.ready{opacity:1;cursor:pointer;animation:ldSdie 1.3s ease-in-out infinite}
+.ld-sdie.ready{opacity:1;cursor:pointer;isolation:isolate}
+.ld-sdie.ready::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:20%;background:var(--sa-glow,rgba(238,138,28,.55));pointer-events:none;animation:ldSdie 1.3s ease-in-out infinite}
 .ld-sdie.ready::after{content:"";position:absolute;inset:-12px;border-radius:24%}          /* bigger tap area */
 .ld-sdie:enabled:active .ld-face{scale:.93}
-@keyframes ldSdie{0%,100%{box-shadow:0 0 0 0 var(--sa-glow,rgba(238,138,28,.55))}50%{box-shadow:0 0 0 10px rgba(238,138,28,0)}}
+@keyframes ldSdie{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.37);opacity:0}}
 
 .ld-status{flex:none;width:100%;max-width:760px;margin:0 auto;display:grid;gap:2px;text-align:center}
 .ld-status .ld-hint{justify-content:center;font-size:15px}
@@ -394,7 +395,7 @@
   .ld-status .ld-msg{min-height:0;font-size:12px}
   .ld-main > .ld-reacts button{padding:4px 9px;font-size:11.5px}
 }
-@media (prefers-reduced-motion:reduce){.ld-sdie.ready{animation:none;box-shadow:0 0 0 4px var(--sa-glow,rgba(238,138,28,.55))}}
+@media (prefers-reduced-motion:reduce){.ld-sdie.ready::before{animation:none;transform:scale(1.12);opacity:.7}}
 @media (max-width:440px){.ld-cn{display:none}}
 /* ---------- capture duel: the two tokens step apart on the square, the attacker strikes, the captured one flies off.
    Moves are written after the board's counter-rotation, so they read left-to-right on screen whichever way the board turns. ---------- */
@@ -563,7 +564,9 @@ html.rc-app .ld-screen .ld-hint{color:#E9C46A}
 html.rc-app .ld-screen .ld-hint.ready{color:#FFE08A}
 html.rc-app .ld-screen .ld-msg{color:rgba(255,248,234,.82)}
 html.rc-app .ld-screen .ld-reacts button{background:rgba(0,0,0,.3);border:1.5px solid rgba(233,200,119,.35);color:#FFF8EA}
-html.rc-app .ld-screen .ld-board-wrap{filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))}
+/* the board's soft shadow sits on its own layer behind it (a filter on the board itself made the phone redraw the whole
+   board every frame while anything on it pulsed) */
+html.rc-app .ld-screen .ld-board-wrap::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;box-shadow:0 18px 30px rgba(0,0,0,.45);pointer-events:none}
 
 /* ===================================================================================================================
    Board themes (Style > Board). Only the squares, yards, stars and frame change; the four player colours stay.
@@ -698,11 +701,14 @@ html.rc-app .ld-screen .ld-board-wrap{filter:drop-shadow(0 18px 30px rgba(0,0,0,
 /* whose turn: their home base (yard) glows in their own colour, gently pulsing */
 .ld-turnglow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
 .ld-turnglow rect{fill:none;stroke:var(--gc);vector-effect:non-scaling-stroke}
-.ld-glow-outer{stroke-width:5px;filter:drop-shadow(0 0 4px var(--gc)) drop-shadow(0 0 10px var(--gc));animation:ldGlow 1.4s ease-in-out infinite}
+.ld-glow-outer{stroke-width:5px;filter:drop-shadow(0 0 4px var(--gc)) drop-shadow(0 0 10px var(--gc))}
+/* the pulse fades the finished glow layer in and out, so the phone never redraws it (smooth on slower phones) */
+.ld-turnglow{animation:ldYard 1.4s ease-in-out infinite}
+@keyframes ldYard{0%,100%{opacity:.75}50%{opacity:1}}
 .ld-glow-inner{stroke-width:2.5px;opacity:.9;filter:drop-shadow(0 0 3px var(--gc))}
 .ld-g-red{--gc:#ff4a5a}.ld-g-green{--gc:#2ee07f}.ld-g-yellow{--gc:#ffc928}.ld-g-blue{--gc:#4f8dff}
 @keyframes ldGlow{0%,100%{opacity:.55}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.ld-glow-outer{animation:none;opacity:.9}}
+@media (prefers-reduced-motion:reduce){.ld-turnglow{animation:none}.ld-glow-outer{opacity:.9}}
 .ld-look-tok{display:flex;align-items:center;justify-content:center;width:46px;height:46px}
 .ld-look-tok>svg:not([width="0"]),.ld-look-tok>.ld-piece{width:100%;height:100%}
 .ld-look-tok>svg[width="0"]{position:absolute;width:0;height:0;pointer-events:none}
@@ -719,7 +725,7 @@ html.rc-app .ld-screen .ld-board-wrap{filter:drop-shadow(0 18px 30px rgba(0,0,0,
 /* The finish screen as a card at the bottom, the board still visible above it (the same ending as Chess, Sudoku and
    EKAH): dark green and gold in every look, sliding up after the celebration. */
 .ld-win.ld-win-end{position:fixed;inset:auto auto 0 50%;width:min(100% - 20px,520px);transform:translateX(-50%);box-sizing:border-box;z-index:40;
-  margin-bottom:max(10px,env(safe-area-inset-bottom));padding:16px 16px 14px;gap:8px;border-radius:22px;
+  margin-bottom:max(10px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));padding:16px 16px 14px;gap:8px;border-radius:22px;
   background:linear-gradient(180deg,#14543f,#0a3527);border:2px solid #e9c46a;box-shadow:0 -6px 30px rgba(0,0,0,.45);color:#fff8ea;
   animation:ldWinUp .42s cubic-bezier(.2,1.1,.4,1) both}
 .ld-win.ld-win-end .eyebrow{color:#e9c46a}
@@ -766,10 +772,12 @@ html.rc-app .ld-screen .ld-status.ready{color:#FFE08A}
 
 /* tokens: about 22% bigger on their squares, crisper outline; on your turn the ones you can move glow brighter */
 .ld-token .ld-piece{scale:1.22;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 0 .6px rgba(0,0,0,.7))}
-.ld-token.movable .ld-piece{animation:ldGlowHi .9s ease-in-out infinite}
-@keyframes ldGlowHi{0%,100%{filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 0 2px rgba(255,226,140,.7))}
-  50%{filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 0 8px #FFDC78) drop-shadow(0 0 3px #fff)}}
-@media (prefers-reduced-motion:reduce){.ld-token.movable .ld-piece{animation:none;filter:drop-shadow(0 0 6px #FFDC78) drop-shadow(0 0 2px #fff)}}
+/* the glow is drawn once; only a gold halo behind the piece fades in and out (no redraw each frame) */
+.ld-token.movable .ld-piece{animation:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 0 6px #FFDC78) drop-shadow(0 0 2px #fff)}
+.ld-token.movable:not(.duel-vic)::after{content:"";position:absolute;left:50%;top:42%;width:150%;aspect-ratio:1;border-radius:50%;z-index:-1;pointer-events:none;
+  transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,226,140,.85) 0,rgba(255,220,120,.45) 38%,rgba(255,220,120,0) 68%);animation:ldHalo .9s ease-in-out infinite}
+@keyframes ldHalo{0%,100%{opacity:.15}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ld-token.movable:not(.duel-vic)::after{animation:none;opacity:.7}}
 
 @media (orientation:portrait){
   .ld-main{justify-content:flex-start;gap:8px}
@@ -874,3 +882,5 @@ html.rc-app .ld-screen .ld-status.ready{color:#FFE08A}
 }
 /* Royal Ivory: the "Tap the dice" line in maroon (the gold one was faint on ivory) */
 :root.rc-ivory .ld-screen .ld-status.ready{color:var(--iv-maroon,#7A1F2B)}
+/* the Ludo table keeps clear of the status bar, the camera cut-out and the system buttons when they show */
+html.rc-app .ld-screen{padding-top:calc(4px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));padding-bottom:calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}

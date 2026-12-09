@@ -38,7 +38,7 @@ body{
   background-color:var(--ivory);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='none' stroke='%23B8892E' stroke-opacity='.13' stroke-width='1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3Ccircle cx='22' cy='22' r='5'/%3E%3Cpath d='M0 22H6M38 22H44M22 0V6M22 38V44'/%3E%3C/g%3E%3C/svg%3E");
   background-size:44px 44px;background-attachment:fixed;
-  padding:env(safe-area-inset-top,0) max(12px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0) max(12px,env(safe-area-inset-left,0px));
+  padding:var(--safe-area-inset-top,env(safe-area-inset-top,0)) max(12px,var(--safe-area-inset-right,env(safe-area-inset-right,0px))) var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0)) max(12px,var(--safe-area-inset-left,env(safe-area-inset-left,0px)));
 }
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2.5px solid var(--emerald);outline-offset:2px}
@@ -139,7 +139,7 @@ h1{margin:0;font:700 30px/1.15 var(--display);color:var(--emerald)}
 
 /* overlay */
 .overlay{position:fixed;inset:0;z-index:30;background:rgba(31,42,36,.45);display:grid;place-items:center;padding:16px}
-.overlay.end{background:transparent;place-items:end center;padding:0 10px max(10px,env(safe-area-inset-bottom))}
+.overlay.end{background:transparent;place-items:end center;padding:0 10px max(10px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}
 .overlay.end .sheet{background:linear-gradient(180deg,#14543f,#0a3527);border:2px solid #e9c46a;box-shadow:0 -6px 30px rgba(0,0,0,.45);color:#fff8ea;gap:10px;padding:18px 16px 14px;animation:endUp .42s cubic-bezier(.2,1.1,.4,1) both}
 .overlay.end .sheet h2{color:#ffe29a}
 .overlay.end .sheet p{color:rgba(255,248,234,.82)}

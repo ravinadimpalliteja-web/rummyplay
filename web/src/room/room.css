@@ -160,7 +160,7 @@
 .rs-chip span{font-size:9px;opacity:.85}
 .rs-chip-pop{left:0;right:auto;top:calc(100% + 10px)}
 /* The bottom row of a table: Chat + Stickers in rooms and against the computer; Rules + Style in Pass & Play */
-.rc-dock{display:flex;gap:10px;padding:8px 2px calc(6px + env(safe-area-inset-bottom,0px));flex:none}
+.rc-dock{display:flex;gap:10px;padding:8px 2px calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));flex:none}
 .rc-dock:empty{display:none}
 .rc-dock>.rc-pill{flex:1;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;border:1.5px solid rgba(233,196,106,.55);background:rgba(0,0,0,.3);color:#FFE29A;font:800 15px "Baloo 2",system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent}
 .rc-dock>.rc-pill:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}

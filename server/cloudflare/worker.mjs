@@ -13,13 +13,17 @@
  *   last incoming event, and an alarm counts as one (a setInterval only held it for 15 minutes, after which a room
  *   with nobody connected was lost and its code stopped working). When the last room is gone no new alarm is set
  *   and the object can sleep (no cost).
- * - A restart or new deploy ends games in progress, like a restart of the Node server.
+ * - Rooms are saved in the object's storage (../persist.js) a moment after every change, and loaded back when the
+ *   object starts again. So a new deploy or a restart no longer ends games: the games reconnect, say hello with
+ *   their room code, and carry on where they were.
  */
 import { DurableObject } from "cloudflare:workers";
 import hub from "../hub.js";
 
 const MAX_MESSAGE = 8192;          // same limit as the Node server (wslite.js)
 const TICK_MS = 20000;
+const SAVE_DELAY_MS = 250;         // changes within this time are saved together
+const KEY = "room:";
 const CORS = { "Access-Control-Allow-Origin": "*" };
 
 /** Wraps a Cloudflare WebSocket in the small socket shape hub.js expects. */
@@ -42,6 +46,31 @@ export class Rooms extends DurableObject {
     super(ctx, env);
     this.sockets = new Map();      // Cloudflare WebSocket -> CfSocket
     this.alarmSet = false;
+    this.saveTimer = null;
+    hub.saver.onChange = () => this.saveSoon();
+    // rooms saved before a restart or deploy come back before the first player reconnects
+    ctx.blockConcurrencyWhile(async () => {
+      try {
+        const saved = await ctx.storage.list({ prefix: KEY });
+        if (saved.size) hub.restore([...saved.values()]);
+      } catch (e) { console.error("restore rooms", e); }
+      if (hub.busy()) this.keepAwake();
+    });
+  }
+
+  saveSoon() {
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => { this.saveTimer = null; this.save(); }, SAVE_DELAY_MS);
+  }
+
+  async save() {
+    const put = {}, del = [];
+    for (const { code, text } of hub.takeChanged()) { if (text) put[KEY + code] = text; else del.push(KEY + code); }
+    try {
+      const keys = Object.keys(put);
+      for (let i = 0; i < keys.length; i += 128) await this.ctx.storage.put(Object.fromEntries(keys.slice(i, i + 128).map((k) => [k, put[k]])));
+      for (let i = 0; i < del.length; i += 128) await this.ctx.storage.delete(del.slice(i, i + 128));
+    } catch (e) { console.error("save rooms", e); }
   }
 
   async fetch(request) {
@@ -88,6 +117,7 @@ export class Rooms extends DurableObject {
     hub.heartbeat();
     for (const [ws, s] of this.sockets) if (!s.open) this.drop(ws);
     hub.sweep();
+    await this.save();
     if (hub.busy()) this.keepAwake();
   }
 }

@@ -18,11 +18,11 @@
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--font-body);-webkit-tap-highlight-color:transparent;overflow:hidden;
-  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  padding-left:max(12px,var(--safe-area-inset-left,env(safe-area-inset-left,0px)));padding-right:max(12px,var(--safe-area-inset-right,env(safe-area-inset-right,0px)))}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .app{height:100%;display:flex;flex-direction:column;max-width:1100px;margin:0 auto}
-.top{flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:env(safe-area-inset-top,0px)}
+.top{flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px))}
 .lead-group{display:flex;align-items:center;gap:10px;min-width:0}
 .back{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid #D8C9A6;border-radius:10px;background:var(--card);color:var(--emerald);text-decoration:none;font-size:18px;box-shadow:var(--shadow)}
 .brand{display:flex;align-items:center;gap:8px;min-width:0}
@@ -63,7 +63,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 .stars .off{color:#E2D6B8}
 .note{color:var(--muted);font-size:12.5px;text-align:center;margin:2px 8px}
 
-.lesson{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+.lesson{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:max(10px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
 .lesson-head{width:100%;max-width:560px;display:flex;align-items:center;gap:10px}
 .lesson-head .t{flex:1;min-width:0}
 .lesson-head .t small{display:block;font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--gold-text);text-transform:uppercase}

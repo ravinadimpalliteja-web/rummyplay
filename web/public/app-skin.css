@@ -133,7 +133,7 @@ html.rc-skin-words .brand-text small{font:700 19px/1 'Cinzel',Georgia,serif !imp
    app bar with a big round back button (always visible, also on tablets, below the camera/status area). */
 html.rc-skin-chess body,html.rc-skin-sudoku body{background:radial-gradient(ellipse at 50% 0%,var(--rx-mid,#0B3B2D),var(--rx-dark,#072A20) 75%) fixed !important;color:var(--as-ivory) !important}
 html.rc-skin-chess .rc-watermark,html.rc-skin-sudoku .rc-watermark{opacity:.05 !important;filter:invert(1) sepia(1) saturate(3) hue-rotate(5deg)}
-html.rc-skin-chess .top,html.rc-skin-sudoku .top{height:auto !important;min-height:56px;padding:max(8px,env(safe-area-inset-top)) 2px 6px !important;gap:8px !important}
+html.rc-skin-chess .top,html.rc-skin-sudoku .top{height:auto !important;min-height:56px;padding:max(8px,var(--safe-area-inset-top,env(safe-area-inset-top))) 2px 6px !important;gap:8px !important}
 html.rc-skin-chess .club-back,html.rc-skin-sudoku .club-back,html.rc-skin-chess .top .iconbtn,html.rc-skin-chess .top .chip,html.rc-skin-chess .top button,html.rc-skin-sudoku .top .chip,html.rc-skin-sudoku .top button{
   min-width:44px !important;height:44px !important;border-radius:14px !important;display:inline-flex !important;align-items:center;justify-content:center;gap:6px;padding:0 12px !important;
   background:rgba(0,0,0,.32) !important;border:1.5px solid rgba(255,226,154,.55) !important;box-shadow:0 4px 0 rgba(0,0,0,.3) !important;color:#FFE29A !important;font:800 15px 'Baloo 2',sans-serif !important}
@@ -233,7 +233,7 @@ html.as-kit .as-gone{display:none !important}
 .as-cards-th{--cw:20px;display:flex}.as-cards-th .card{margin-left:-8px;box-shadow:none}.as-cards-th .card:first-child{margin-left:0}
 .as-scrim{position:fixed;inset:0;z-index:2147480000;background:rgba(4,12,9,.55);display:flex;align-items:flex-end;justify-content:center}
 .as-scrim[hidden]{display:none}
-.as-sheet{width:min(100%,560px);max-height:82svh;display:flex;flex-direction:column;border-radius:24px 24px 0 0;background:linear-gradient(180deg,var(--rx-light,#1B6B50),var(--rx-dark,#072A20));border-top:2px solid var(--as-gold,#E9C46A);color:#FFF8EA;padding-bottom:env(safe-area-inset-bottom,0px);animation:as-up .22s ease-out}
+.as-sheet{width:min(100%,560px);max-height:82svh;display:flex;flex-direction:column;border-radius:24px 24px 0 0;background:linear-gradient(180deg,var(--rx-light,#1B6B50),var(--rx-dark,#072A20));border-top:2px solid var(--as-gold,#E9C46A);color:#FFF8EA;padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));animation:as-up .22s ease-out}
 @keyframes as-up{from{transform:translateY(30px);opacity:0}}
 .as-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px}
 .as-sheet-head b{font:800 19px 'Baloo 2',sans-serif}
@@ -502,15 +502,15 @@ html.rc-skin #setup>*,html.rc-skin #home .home-wrap>*,html.as-kit.rc-skin-ekah #
 html.rc-skin .as-stats small{line-height:1.25}
 /* the main button sits in a bar fixed to the bottom (no fade shadow over the rows any more) */
 html.as-docked .as-dockbtn{position:fixed !important;left:max(16px,calc(50% - 304px)) !important;right:max(16px,calc(50% - 304px)) !important;
-  bottom:calc(12px + env(safe-area-inset-bottom,0px)) !important;top:auto !important;z-index:41 !important;width:auto !important;margin:0 !important;
+  bottom:calc(12px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))) !important;top:auto !important;z-index:41 !important;width:auto !important;margin:0 !important;
   box-shadow:0 5px 0 var(--as-saffron-dark) !important}
 html.as-docked .as-dockbtn[hidden],html.as-docked .hidden .as-dockbtn,html.as-docked [hidden] .as-dockbtn{display:none !important}
-html.as-docked .as-dockbg{position:fixed;left:0;right:0;bottom:0;z-index:40;height:calc(84px + env(safe-area-inset-bottom,0px));pointer-events:none;
+html.as-docked .as-dockbg{position:fixed;left:0;right:0;bottom:0;z-index:40;height:calc(84px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));pointer-events:none;
   background:var(--as-fade,#072A20);border-top:1.5px solid var(--as-line,rgba(233,196,106,.35));box-shadow:0 -10px 24px rgba(0,0,0,.28)}
-html.as-docked .as-dockpad{flex:none;height:calc(84px + env(safe-area-inset-bottom,0px))}
+html.as-docked .as-dockpad{flex:none;height:calc(84px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
 html.rc-skin.rc-ivory.as-docked .as-dockbg{border-top-color:rgba(176,122,30,.35);box-shadow:0 -8px 20px rgba(90,6,18,.08)}
 /* the slim top bar in the game's colour, once the banner has scrolled away */
-.as-bar{position:fixed;left:0;right:0;top:0;z-index:42;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;
+.as-bar{position:fixed;left:0;right:0;top:0;z-index:42;display:flex;align-items:center;gap:12px;padding:calc(8px + var(--safe-area-inset-top,env(safe-area-inset-top,0px))) 12px 8px;
   background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));border-bottom:1.5px solid rgba(233,196,106,.6);box-shadow:0 6px 16px rgba(0,0,0,.35);
   transform:translateY(-110%);transition:transform .22s ease;pointer-events:none}
 .as-bar.show{transform:none;pointer-events:auto}

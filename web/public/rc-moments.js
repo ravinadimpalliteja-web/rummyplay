@@ -21,7 +21,7 @@
     '.rcm-rays{position:absolute;inset:-40%;background:repeating-conic-gradient(rgba(255,226,154,.14) 0 8deg,transparent 8deg 20deg);animation:rcm-rays 3s ease-out forwards}',
     '@keyframes rcm-rays{0%{opacity:0;transform:rotate(0) scale(.6)}30%{opacity:1}100%{opacity:.8;transform:rotate(40deg) scale(1)}}',
     '.rcm-stage{position:relative;display:grid;place-items:center;width:280px;height:280px}',
-    '.rcm-banner{position:absolute;left:50%;bottom:calc(14% + env(safe-area-inset-bottom,0px));transform:translateX(-50%) scale(.6);opacity:0;padding:8px 22px;border-radius:999px;font:900 20px "Cinzel",Georgia,serif;letter-spacing:.08em;color:#2A1605;background:linear-gradient(180deg,#FFE29A,#E9C46A);width:max-content;max-width:min(92vw,420px);text-align:center;line-height:1.25;box-shadow:0 10px 24px rgba(0,0,0,.45);animation:rcm-ban .5s cubic-bezier(.3,1.5,.5,1) forwards;animation-delay:var(--d,1.6s)}',
+    '.rcm-banner{position:absolute;left:50%;bottom:calc(14% + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%) scale(.6);opacity:0;padding:8px 22px;border-radius:999px;font:900 20px "Cinzel",Georgia,serif;letter-spacing:.08em;color:#2A1605;background:linear-gradient(180deg,#FFE29A,#E9C46A);width:max-content;max-width:min(92vw,420px);text-align:center;line-height:1.25;box-shadow:0 10px 24px rgba(0,0,0,.45);animation:rcm-ban .5s cubic-bezier(.3,1.5,.5,1) forwards;animation-delay:var(--d,1.6s)}',
     '@keyframes rcm-ban{to{opacity:1;transform:translateX(-50%) scale(1)}}',
     /* chess */
     '.rcm-k{position:absolute;font-size:120px;line-height:1;text-shadow:0 8px 20px rgba(0,0,0,.5)}',

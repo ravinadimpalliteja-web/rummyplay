@@ -738,7 +738,7 @@ html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-preview fig
 @media(max-width:760px){
   /* Game lobbies have their own back bar with the Royal Club badge, so the site header steps aside on phones */
   .app-shell:has(.rs-page, .sl-tokens-page) .topbar{display:none}
-  .app-shell:has(.rs-page, .sl-tokens-page) .rs-clubbar{padding-top:max(8px,env(safe-area-inset-top,0px))}
+  .app-shell:has(.rs-page, .sl-tokens-page) .rs-clubbar{padding-top:max(8px,var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
   /* signed in: just the round avatar on a phone */
   .account-user .account-trigger>span:not(.account-avatar){display:none}
   .account-user .account-trigger{padding:4px;border-radius:50%}

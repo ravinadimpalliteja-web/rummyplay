@@ -95,7 +95,7 @@
 .al-after .sl-rule b{display:block;margin-bottom:8px;color:var(--al-gold)}
 
 /* PLAY button, always visible at the bottom */
-.al-foot{flex:none;padding:10px 16px 12px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.35) 40%);}
+.al-foot{flex:none;padding:10px 16px calc(12px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.35) 40%);}
 .al-play{display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,520px);height:62px;margin:0 auto;border:0;border-radius:30px;cursor:pointer;
   font:800 25px 'Baloo 2',sans-serif;letter-spacing:.05em;color:var(--al-ink);touch-action:manipulation;
   background:linear-gradient(180deg,#FFB766 0%,var(--al-saffron) 55%,#D9711A 140%);box-shadow:0 6px 0 var(--al-saffron-dark),inset 0 3px 0 rgba(255,255,255,.35);transition:transform .07s,box-shadow .07s}
@@ -227,7 +227,7 @@
 @media (max-height:700px){.al-hero{height:140px}.al-hero-title{bottom:12px}.al-hero-title h1:not(.al-long){font-size:clamp(26px,8vw,36px)}}
 .al-hero-title h1.al-long{white-space:nowrap;font-size:clamp(20px,6.6vw,32px)}
 /* KARO: the slim top bar in the game's colour once the banner has scrolled away */
-.al-bar{position:absolute;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;
+.al-bar{position:absolute;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:calc(8px + var(--safe-area-inset-top,env(safe-area-inset-top,0px))) 12px 8px;
   background:linear-gradient(180deg,var(--gc,#127A50),var(--gc-d,#0A4D33));border-bottom:1.5px solid rgba(233,196,106,.6);box-shadow:0 6px 16px rgba(0,0,0,.35);
   transform:translateY(-110%);transition:transform .22s ease;pointer-events:none}
 .al-bar.show{transform:none;pointer-events:auto}
@@ -251,3 +251,5 @@
 @media (max-width:359px){.al-coins{height:36px;font-size:15px;padding-right:9px}.al-coins img{width:26px;height:26px}.al-look small{font-size:12px}}
 :root.rc-ivory .al-page .al-tile.on .al-tile-ico{background:linear-gradient(180deg,#FFF1C4,#F2B92E);box-shadow:0 0 0 3px rgba(255,226,154,.45),0 0 14px rgba(242,185,46,.7)}
 :root.rc-ivory .al-page .al-coins{background:rgba(0,0,0,.42);color:#FFF8EA}
+/* clear of the status bar and the camera cut-out (the Android app passes their size as --safe-area-inset-*; iPhones use env()) */
+.al-page{padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));box-sizing:border-box}

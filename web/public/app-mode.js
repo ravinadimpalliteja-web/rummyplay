@@ -194,7 +194,7 @@ window.rcPractice = function (game, result, info) {
     'html.rc-app .topbar nav{display:none!important}',
     /* Edge to edge (viewport-fit=cover): the app draws behind the status and navigation bars. Screens without their
        own safe-area padding (lobbies, rooms, Ludo) keep their content clear of the bars and the camera cut-out. */
-    'html.rc-app .app-shell:not(:has(.rx, .sl-screen)){padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}'
+    'html.rc-app .app-shell:not(:has(.rx, .sl-screen)){padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));box-sizing:border-box}'
   ].join('\n');
   /* no pinch or double-tap zoom, no long-press menu (except in text boxes), nothing to drag: an app, not a page */
   var vp = document.querySelector('meta[name="viewport"]');
@@ -355,7 +355,7 @@ window.rcPractice = function (game, result, info) {
   var layer = null;
   var layerCss = document.createElement('style');
   layerCss.textContent = '.rc-layer{position:fixed;inset:0;z-index:2147480000;background:#06140F;' +
-    'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);' +
+    'padding:var(--safe-area-inset-top,env(safe-area-inset-top,0px)) var(--safe-area-inset-right,env(safe-area-inset-right,0px)) var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) var(--safe-area-inset-left,env(safe-area-inset-left,0px));' +
     'transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:-14px 0 34px rgba(0,0,0,.5)}' +
     '.rc-layer.in{transform:none}.rc-layer iframe{display:block;width:100%;height:100%;border:0;background:transparent}' +
     '.rc-layer-shade{position:fixed;inset:0;z-index:2147479999;background:#000;opacity:0;transition:opacity .28s;pointer-events:none}' +

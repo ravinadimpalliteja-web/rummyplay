@@ -32,7 +32,7 @@ input:focus, select:focus, .btn:focus-visible, .card:focus-visible { outline: 3p
 /* ---------- home ---------- */
 .screen { min-height: 100vh; min-height: 100dvh; }
 /* EKAH start screen: one phone screen, top to bottom: hero, who you are, how you play, how to learn. */
-#home { display: flex; justify-content: center; padding-block: 14px 22px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+#home { display: flex; justify-content: center; padding-block: 14px 22px; padding-left: max(16px, var(--safe-area-inset-left,env(safe-area-inset-left, 0px))); padding-right: max(16px, var(--safe-area-inset-right,env(safe-area-inset-right, 0px)));
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23ffffff' stroke-opacity='.06' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 14c2 6 8 10 8 18a8 8 0 0 1-16 0c0-4 2-6 4-8 0 4 2 6 4 6 0-6-2-10 0-16z'/%3E%3Cpath d='M96 30c5-5 10-5 15 0s10 5 15 0M96 40c5-5 10-5 15 0s10 5 15 0'/%3E%3Cpath d='M18 136l14-24 10 14 5-7 13 17z'/%3E%3Cpath d='M100 118c0-8 8-14 16-12s10 12 2 14-8-6-2-6M138 126c-4 8-16 10-22 4'/%3E%3C/svg%3E"), radial-gradient(ellipse at 50% 18%, rgba(162,77,224,.28), transparent 60%); background-size: 160px 160px, 100% 100%; }
 .home-wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
 .hero { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; }
@@ -198,7 +198,7 @@ details.rules ul { margin: 6px 0 0; padding-left: 18px; }
 
 /* you */
 /* your name bar and cards sit well clear of the bottom edge and may overlap the bottom of the table */
-.me { position: relative; z-index: 2; margin-top: -44px; padding: 4px 8px calc(72px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 4px; }
+.me { position: relative; z-index: 2; margin-top: -44px; padding: 4px 8px calc(72px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom, 0px))); display: flex; flex-direction: column; gap: 4px; }
 .mybar { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; min-height: 48px; }
 .meseat { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: rgba(20, 10, 44, .78); border: 2px solid transparent; }
 .meseat .avatar { width: 34px; height: 34px; font-size: 17px; border-width: 2px; }
@@ -287,7 +287,7 @@ button.card { cursor: default; }
 @keyframes tin { from { transform: translateY(-10px); opacity: 0; } }
 .err { color: var(--danger); font-size: 14px; min-height: 18px; margin: 0; }
 
-@media (max-height: 640px) { :root { --cw: clamp(46px, 11vw, 68px); --hand-cw: clamp(58px, 16vw, 80px); } .me { margin-top: -28px; padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-height: 640px) { :root { --cw: clamp(46px, 11vw, 68px); --hand-cw: clamp(58px, 16vw, 80px); } .me { margin-top: -28px; padding-bottom: calc(40px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom, 0px))); } }
 /* phones on their side: compact seats, no caption */
 @media (max-height: 500px) {
   .topbar { padding: 4px 10px; } .topbar .title { font-size: 20px; }
@@ -298,7 +298,7 @@ button.card { cursor: default; }
   .seat .dots { position: absolute; right: 6px; top: 6px; }
   .caption { display: none; }
   :root { --cw: clamp(40px, 12.5vh, 58px); --hand-cw: clamp(46px, 15vh, 66px); }
-  .me { margin-top: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .me { margin-top: 0; padding-bottom: calc(14px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom, 0px))); }
   .me { flex-direction: row; align-items: flex-end; gap: 8px; padding-bottom: 6px; }
   .mybar { flex: 0 0 168px; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-height: 0; gap: 6px; }
   .mybar .msg { font-size: 13px; }
@@ -527,7 +527,7 @@ button.card { cursor: default; }
 #cardThemes .cs-lock{display:block;font-size:11px;font-weight:800;color:#E9C46A}
 
 /* The round / match result: a card at the bottom with the table still visible above it, like every game's ending */
-#resultOverlay { align-items: flex-end; background: rgba(10, 4, 24, .32); padding: 0 10px max(10px, env(safe-area-inset-bottom)); }
+#resultOverlay { align-items: flex-end; background: rgba(10, 4, 24, .32); padding: 0 10px max(10px, var(--safe-area-inset-bottom,env(safe-area-inset-bottom))); }
 #resultOverlay .sheet { gap: 12px; padding: 18px 16px 14px; border: 2px solid #e9c46a; box-shadow: 0 -6px 30px rgba(0,0,0,.45); animation: resUp .42s cubic-bezier(.2,1.1,.4,1) both; }
 #resultOverlay .sheet h2 { font-size: 30px; }
 @keyframes resUp { from { transform: translateY(110%); } }

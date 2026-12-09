@@ -847,3 +847,30 @@ html.rc-app .ld-screen .ld-status.ready{color:#FFE08A}
 .ld-set-only .ld-acc{border:0;background:none;box-shadow:none}
 .ld-set-only .ld-acc-h{display:none}
 .ld-set-only .ld-acc-in{padding:0}
+
+/* N2: portrait phones — slimmer player cards (name and home dots on one card, no colour label) so the board gets the room:
+   370 px instead of 305 px on a 390x664 Safari screen. Comes last and wins over the name-on-top card rules above. */
+@media (orientation:portrait) and (max-width:699px){
+  .ld-main{gap:6px!important;justify-content:flex-start!important}
+  /* tall phones: the spare room is shared above the table and above the chat bar, not all at the bottom */
+  .ld-main>.ld-seats.top{margin-top:auto}
+  .ld-main>.ld-grow{flex:0 0 0!important}
+  .ld-main>.ld-bottom{margin-top:auto}
+  .ld-sdie{--sd:42px!important}
+  .ld-seat{padding:5px 7px 5px 9px!important;column-gap:8px!important;row-gap:0!important;border-radius:12px!important;grid-template-rows:auto auto!important}
+  .ld-seat>.ld-seat-av,.ld-seat>.ld-seat-chip{grid-row:2!important;width:32px!important;height:32px!important}
+  .ld-seat>.ld-seat-chip{width:14px!important;height:14px!important;align-self:center}
+  .ld-seat .ld-seat-txt strong{margin-bottom:2px!important;font-size:14px!important;line-height:1.2}
+  .ld-seat .ld-seat-txt small{display:none!important}
+  .ld-seat .ld-seat-home{grid-row:2!important;align-self:center!important;margin-top:0!important}
+  .ld-seat>.ld-sdie{grid-row:1/span 2!important;align-self:center}
+  .ld-seat.off .ld-seat-txt small{display:block!important;grid-row:2!important;align-self:center!important}
+  .ld-stage{margin:0 -6px}
+  .ld-board-wrap{padding:3px!important;border-radius:10px!important}
+  .ld-status .ld-msg{min-height:0!important}
+  .ld-status .ld-msg:empty{display:none}
+  .ld-bottom.rc-dock{padding-top:2px!important}
+  .ld-bottom .rcc-pill{height:40px!important}
+}
+/* Royal Ivory: the "Tap the dice" line in maroon (the gold one was faint on ivory) */
+:root.rc-ivory .ld-screen .ld-status.ready{color:var(--iv-maroon,#7A1F2B)}

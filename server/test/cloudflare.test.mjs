@@ -14,7 +14,8 @@ globalThis.Response = class { constructor(body, init = {}) { this.status = init.
 const mod = await import('../cloudflare/worker.mjs');
 const hub = (await import('../hub.js')).default;
 const accepted = [];
-const dobj = new mod.Rooms({ acceptWebSocket: (ws) => accepted.push(ws) }, {});
+const alarms = [];
+const dobj = new mod.Rooms({ acceptWebSocket: (ws) => accepted.push(ws), storage: { setAlarm: async (t) => { alarms.push(t); } } }, {});
 const env = { ROOMS: { idFromName: (n) => n, get: (_id, opt) => { assert.equal(opt.locationHint, 'apac'); return dobj; } } };
 const req = (upgrade, path = '/') => ({ url: 'https://rooms.test' + path, headers: { get: (h) => (h === 'Upgrade' ? upgrade : null) } });
 const open = async () => { const r = await mod.default.fetch(req('websocket'), env); assert.equal(r.status, 101); return { client: r.webSocket, server: accepted.at(-1) }; };
@@ -50,7 +51,12 @@ assert.equal(stray.closed, true, 'a socket from before a restart is closed so th
 dobj.webSocketMessage(a.server, 'x'.repeat(9000));
 assert.equal(a.server.closed, true, 'oversized messages close the connection');
 
-assert.ok(hub.busy() && dobj.timer, 'the room is kept (for rejoining) and the timer keeps it in memory');
-clearInterval(dobj.timer);
+assert.ok(hub.busy() && dobj.alarmSet && alarms.length === 1, 'the room is kept (for rejoining) and an alarm keeps it in memory');
+await dobj.alarm();
+assert.equal(alarms.length, 2, 'while rooms exist each alarm sets the next one');
 for (const r of hub.rooms.values()) r.destroy();
-console.log('cloudflare room server: ok (create, join, wrong passcode, ping/pong heartbeat, stray and oversized messages)');
+hub.rooms.clear();
+for (const ws of [...dobj.sockets.keys()]) dobj.webSocketClose(ws);
+await dobj.alarm();
+assert.equal(alarms.length, 2, 'no rooms: no new alarm, the object can sleep');
+console.log('cloudflare room server: ok (create, join, wrong passcode, ping/pong heartbeat, stray and oversized messages, alarm keep-alive)');

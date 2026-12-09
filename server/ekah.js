@@ -16,7 +16,7 @@ const Engine = require('./ekah-engine');
 const { recordGame, byPlace, quitters } = require('./results');
 
 const MAX_SEATS = 10;
-const TURN_SECS = 20;            // time to play before the timeout rule plays for you (Engine.timeoutAction)
+const TURN_SECS = 30;            // time to play before the timeout rule plays for you (Engine.timeoutAction)
 const BOT_DELAY_MS = 1800;          // computer players take 1.8 to 2.8 seconds, like a person thinking
 const BOT_DELAY_SPREAD_MS = 1000;
 const AWAY_DELAY_MS = 2000;

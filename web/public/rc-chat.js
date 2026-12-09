@@ -287,7 +287,7 @@
       items.push(m); if (items.length > 60) items.shift();
       if (open && list) paintList();
       else if (!quiet && !isMe(m)) { unread++; paintBadge(); }
-      if (!quiet && !isMe(m)) { try { if (window.rcSfx) window.rcSfx.ui('chat'); } catch (e) { /* none */ } }   // a soft pop for others' messages
+      if (!quiet && (m.sticker || !isMe(m))) { try { if (window.rcSfx) window.rcSfx.ui(m.sticker ? 'sticker' : 'chat'); } catch (e) { /* none */ } }   // a sticker whooshes in and pops (yours too); others' messages: a soft pop
       if (!quiet && !(o.show && o.show(m))) popup(m);   // the game may show it at the sender's seat instead
     }
     /* quick stickers: long-press your own avatar (any element marked data-rcc-quick) for your 5 favourites */

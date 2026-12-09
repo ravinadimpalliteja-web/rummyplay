@@ -190,6 +190,8 @@ body[data-board-theme="emerald"] { --light-sq:#e1eee2; --dark-sq:#327b5a; --boar
 .sq.d .coord { color: var(--light-sq); } .sq:not(.d) .coord { color: var(--dark-sq); }
 .pc { position: relative; width: 92%; height: 92%; pointer-events: none; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, .35)); z-index: 1; }
 .pc.anim { transition: transform .2s ease-out; }
+.ghostpc.touch { transform: translate(-50%, -85%) scale(1.35); }
+html.rc-app #board .sq:active { scale: none; filter: none; transition: none; }
 .ghostpc { position: fixed; pointer-events: none; z-index: 50; width: 64px; height: 64px; transform: translate(-50%, -60%) scale(1.15); filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)); }
 .sq.dragfrom .pc { opacity: .3; }
 
@@ -384,6 +386,49 @@ html body .club-back{flex:none}
 .cpu-say{position:fixed;z-index:60;max-width:220px;padding:6px 11px;border-radius:14px;background:#fffaf0;color:#14251c;font:700 14px/1.25 "Baloo 2",system-ui,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.4);pointer-events:none;animation:cpu-pop .22s ease-out}
 .cpu-say.stk{padding:3px 5px}.cpu-say.stk img{display:block;width:64px;height:64px}
 @keyframes cpu-pop{from{transform:scale(.85);opacity:0}}
+/* N2 · chess.com-style table on portrait phones: the moves in a strip at the top, flat player bars with a big square
+   avatar and the clock on the right, the board edge to edge with no frame, and the buttons as an icon toolbar at the
+   bottom. The whole group sits in the middle of the screen. The doubled #game beats the app skin and Royal Ivory rules. */
+@media (max-width:699px) and (orientation:portrait) {
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game { --chrome: 284px; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game:has(.rc-dock > :not([hidden])) { --chrome: 334px; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .stage { justify-content: flex-start; align-items: stretch; gap: 0; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game #panel { display: contents; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .moves { order: -2; flex: none; width: 100vw; align-self: center; box-sizing: border-box; margin: 0 0 4px; padding: 4px 12px; min-height: 34px;
+    background: rgba(0,0,0,.3) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .moves span { color: #e9efe9 !important; opacity: 1; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .moves span.n, :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .moves .empty { color: #9fb5a9 !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .moves span.cur { background: #FFE29A !important; color: #2A1605 !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game #sideTop { margin-top: auto; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .board-wrap { align-self: center; width: min(100vw, calc(100svh - var(--chrome))); min-width: 0; max-width: 100vw;
+    padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .board { border-radius: 0 !important; box-shadow: none !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .bar { border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; padding: 6px 4px !important; min-height: 50px; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .bar .avatar { width: 40px !important; height: 40px !important; border-radius: 9px !important; overflow: hidden; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .bar .avatar .bar-av { border-radius: 9px; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .bar .who b { font-size: 15px !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .bar.turn .who b { color: #FFE29A !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .clock { min-width: 86px; padding: 5px 10px !important; border-radius: 6px !important; font-size: 20px !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .status { order: 8; margin: 4px 0 0; min-height: 18px; font-size: 13px; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .actions { order: 9; margin-top: auto; width: 100vw; align-self: center; box-sizing: border-box; padding: 6px 6px 0; gap: 0;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid rgba(233,196,106,.22); }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act { border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; padding: 4px 0 !important;
+    font: 700 12px 'Baloo 2', sans-serif !important; color: #E9DDBA !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act svg { width: 22px; height: 22px; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act.warn { color: #FF8A80 !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act.warn svg { color: #FF8A80; }
+  /* Royal Ivory: a light strip and ink text */
+  :root.rc-ivory.rc-skin-chess body #game#game .moves { background: #EFE6D2 !important; }
+  :root.rc-ivory.rc-skin-chess body #game#game .moves span { color: var(--iv-ink, #2A1A10) !important; }
+  :root.rc-ivory.rc-skin-chess body #game#game .moves span.n, :root.rc-ivory.rc-skin-chess body #game#game .moves .empty { color: var(--iv-muted, #7A6A58) !important; }
+  :root.rc-ivory.rc-skin-chess body #game#game .moves span.cur { background: var(--iv-maroon, #7A1F2B) !important; color: #FFF8EA !important; }
+  :root.rc-ivory.rc-skin-chess body #game#game .bar.turn .who b { color: var(--iv-maroon, #7A1F2B) !important; }
+  :root.rc-ivory.rc-skin-chess body #game#game .act { color: var(--iv-maroon, #7A1F2B) !important; }
+  :root.rc-ivory.rc-skin-chess body #game#game .actions { border-top-color: var(--iv-line, #E2D3B5); }
+  /* Marble keeps a thin gold line round the board */
+  :is(:root.rc-ivory.rc-skin-chess,:root) body[data-board-theme="marble"] #game#game .board-wrap { padding: 2px !important; background: linear-gradient(145deg,#f6dc8e,#b8862e 40%,#6b4a12 75%,#e6c36a) !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body[data-board-theme="marble"] #game#game .moves { background: rgba(14,22,80,.6) !important; border-bottom: 1px solid #c9a24a88 !important; }
+}
 </style>
 </head>
 <body>
@@ -645,6 +690,7 @@ html body .club-back{flex:none}
       const b = e.target.closest('[data-set]'); if (!b) return;
       if (locked(b.dataset.set)) { L.ask('chess-' + b.dataset.set, PIECE_SETS[b.dataset.set].name + ' pieces'); return; }
       pick(b.dataset.set);
+      if (!themeDialog.hidden) closeThemeDialog();                    // picked: close the window, like the board themes
     });
     const bought = L && L.takeBought('chess-');                      // just unlocked on the home page: use it
     if (bought && PIECE_SETS[bought.slice(6)]) { paint(); pick(bought.slice(6)); }
@@ -765,7 +811,7 @@ html body .club-back{flex:none}
   }
   setInterval(() => {
     if (game && game.mode === 'online') {                              // online: the server keeps the clocks and decides time-outs
-      if (game.clock && clockOn()) paintClocks();
+      if (game.clock && clockOn()) { paintClocks(); beatMine(); }
       if (game.abandon && !isOver()) { const st = document.querySelector('#panel .status'); if (st) st.textContent = statusText(); }
       return;
     }
@@ -774,8 +820,14 @@ html body .club-back{flex:none}
     if (ms <= 0) { flagFall(c); return; }
     paintClocks();
     const sec = Math.ceil(ms / 1000);                                  // a soft tick each second under 10 s on your own clock
-    if (ms < 10000 && sec !== lastTick && (game.mode !== 'ai' || c === game.human)) { lastTick = sec; sound.play('tick'); }
+    if (ms < 10000 && sec !== lastTick && (game.mode !== 'ai' || c === game.human)) { lastTick = sec; if (!(sound.on && window.rcSfx && window.rcSfx.beat)) sound.play('tick'); else window.rcSfx.beat(sec); }
   }, 100);
+  /* online: a heartbeat on your own clock under 10 s (rc-sfx.js beat — once a second, twice in the last 5) */
+  function beatMine() {
+    if (!game.human || g.turn() !== game.human || isOver() || !sound.on) return;
+    const ms = left(game.human), sec = Math.ceil(ms / 1000);
+    if (ms > 0 && ms < 10000 && sec !== lastTick) { lastTick = sec; try { window.rcSfx && window.rcSfx.beat && window.rcSfx.beat(sec); } catch (e) { /* no sound */ } }
+  }
   document.addEventListener('visibilitychange', () => {                // vs the computer, the clocks stop while the page is hidden
     if (!game || !game.clock || isOver() || game.mode === 'online') return;
     if (document.hidden && !paused) { if (clockOn()) game.clock[g.turn()] = left(g.turn()); paused = true; save(); }
@@ -1194,24 +1246,36 @@ html body .club-back{flex:none}
     return (p === p.toUpperCase() ? 'w' : 'b') === g.turn();
   }
   let drag = null;
+  /* select a piece without rebuilding the board (a rebuild under the finger made touches miss) */
+  function markSel() {
+    const board = $('board');
+    board.querySelectorAll('.sq.sel').forEach((x) => x.classList.remove('sel'));
+    board.querySelectorAll('.sq > .dot, .sq > .ring').forEach((x) => x.remove());
+    if (!selected) return;
+    board.querySelector(`[data-sq="${selected}"]`)?.classList.add('sel');
+    for (const m of g.moves({ square: selected })) {
+      const el = board.querySelector(`[data-sq="${m.to}"]`); if (!el || el.querySelector('.dot,.ring')) continue;
+      const sp = document.createElement('span'); sp.className = m.captured ? 'ring' : 'dot'; el.appendChild(sp);
+    }
+  }
   $('board').addEventListener('pointerdown', (e) => {
     const cell = e.target.closest('.sq'); if (!cell || !canMove()) return;
     const sq = cell.dataset.sq;
     if (selected && sq !== selected && tryTarget(sq)) return;
     if (ownPiece(sq)) {
       const wasSelected = selected === sq;
-      selected = sq; render();
+      if (selected !== sq) { selected = sq; markSel(); }
       drag = { sq, x: e.clientX, y: e.clientY, moved: false, wasSelected, ghost: null };
       $('board').setPointerCapture?.(e.pointerId);
     } else { selected = null; render(); }
   });
   $('board').addEventListener('pointermove', (e) => {
     if (!drag) return;
-    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > (e.pointerType === 'touch' ? 10 : 6)) {
       drag.moved = true;
       const size = $('board').getBoundingClientRect().width / 8;
       drag.ghost = document.createElement('div');
-      drag.ghost.className = 'ghostpc'; drag.ghost.style.width = drag.ghost.style.height = size + 'px';
+      drag.ghost.className = 'ghostpc' + (e.pointerType === 'touch' ? ' touch' : ''); drag.ghost.style.width = drag.ghost.style.height = size + 'px';
       drag.ghost.innerHTML = pieceSVG(g.get(drag.sq), '');
       document.body.appendChild(drag.ghost);
       $('board').querySelector(`[data-sq="${drag.sq}"]`)?.classList.add('dragfrom');

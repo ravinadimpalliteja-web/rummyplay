@@ -334,10 +334,10 @@
     }
   }
 
-  /* Room turn timer (20 s): a draining bar with the seconds left. When it runs out the server discards your lowest
+  /* Room turn timer (30 s): a draining bar with the seconds left. When it runs out the server discards your lowest
      number card of the element, or draws for you (never Brahma, Mahakal or action cards; always draws on your last card). */
   let clockEnd = 0, clockMine = false, clockTick = null, clockBuzzed = false;
-  let clockTotal = 0;
+  let clockTotal = 0, clockBeat = 0;
   function setTurnClock(end, mine) {
     if (end !== clockEnd) { clockBuzzed = false; clockTotal = end ? Math.max(1000, end - Date.now()) : 0; }
     clockEnd = end; clockMine = mine;
@@ -352,10 +352,12 @@
     if (!left) return;
     const secs = Math.ceil(left / 1000);
     el.querySelector('b').textContent = secs;
-    el.style.setProperty('--p', String(Math.min(1, left / (clockTotal || 20000))));
+    el.style.setProperty('--p', String(Math.min(1, left / (clockTotal || 30000))));
     el.setAttribute('aria-label', secs + ' seconds left' + (clockMine ? '' : ' for this player'));
     el.classList.toggle('mine', clockMine);
     el.classList.toggle('low', secs <= 5);
+    // your own turn: a heartbeat from 10 s, twice as fast with a tick in the last 5 (rc-sfx.js beat)
+    if (clockMine && secs !== clockBeat) { clockBeat = secs; if (!Sound.muted) try { window.rcSfx && window.rcSfx.beat && window.rcSfx.beat(secs); } catch (e) { /* no sound */ } }
     if (clockMine && secs <= 5 && !clockBuzzed) { clockBuzzed = true; try { navigator.vibrate && navigator.vibrate(80); } catch (e) { /* not supported */ } }
   }
 

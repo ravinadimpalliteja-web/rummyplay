@@ -1081,7 +1081,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
 
     <aside className="sl-right" aria-label="Your dice and actions" key={inRoom ? "room" : "cpu"} ref={chat.dock}>
       {mine && <ul className="sl-players sl-me">{playerCard(table.you)}</ul>}
-      {myTurn && secsLeft !== null && <span className="timer-chip"><TurnTimer secs={secsLeft} onDark /></span>}
+      {myTurn && secsLeft !== null && <span className="timer-chip"><TurnTimer secs={secsLeft} onDark mine /></span>}
       <div className={`sl-last${!animating && table.last?.via ? " via-" + table.last.via : ""}${animating ? " rolling" : ""}`}>
         <b className="sl-last-title">{table.last ? "Last turn" : "Ready"}</b>
         {(table.last || animating) && <div className="sl-last-roll"><span className={`sl-mini d-${dice}`}><span className="sl-face"><Face v={dieValue} /></span></span><strong>{animating ? "…" : dieValue}</strong></div>}

@@ -874,7 +874,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
         disabled={!mine} onClick={doRoll} aria-label={mine ? "Roll the dice" : `${t.names[seat]}'s dice${lastDie[seat] ? `, showing ${lastDie[seat]}` : ""}`}>
         <span className="ld-face"><Face v={lastDie[seat] ?? 0} /></span>
       </button>
-      {turn && ready && seat === t.turn && <span className="ld-seat-timer"><TurnTimer secs={secsLeft} small /></span>}
+      {turn && ready && seat === t.turn && <span className="ld-seat-timer"><TurnTimer secs={secsLeft} small mine={seat === t.you} /></span>}
     </div>;
   };
   const turnName = t.names[t.turn];

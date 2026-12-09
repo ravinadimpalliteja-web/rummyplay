@@ -44,16 +44,18 @@ export function IconButton(p: { label: string; onClick: () => void; pressed?: bo
   return <button type="button" className="rc-ibtn" onClick={p.onClick} aria-label={p.label} title={p.label} aria-pressed={p.pressed} aria-expanded={p.expanded}>{p.children}</button>;
 }
 
-/** The shared turn timer: a ring that empties as the seconds run out, saffron and pulsing in the last 5, one buzz at 5
-    and a soft tick on each of the last 5 seconds. */
-export function TurnTimer({ secs, small, onDark }: { secs: number | null; small?: boolean; onDark?: boolean }) {
+/** The shared turn timer: a ring that empties as the seconds run out, saffron and pulsing in the last 5, one buzz at 5.
+    Your own turn (`mine`): a heartbeat from 10 seconds, twice as fast with a tick in the last 5 (rc-sfx.js beat).
+    Someone else's: a soft tick on each of the last 5 seconds. */
+export function TurnTimer({ secs, small, onDark, mine }: { secs: number | null; small?: boolean; onDark?: boolean; mine?: boolean }) {
   const total = useRef(0), buzzed = useRef(false);
   if (secs === null) { total.current = 0; buzzed.current = false; }
   else if (secs > total.current) { total.current = secs; buzzed.current = false; }
   useEffect(() => {
     if (secs !== null && secs <= 5 && secs > 0 && !buzzed.current) { buzzed.current = true; try { navigator.vibrate?.(80); } catch { /* not supported */ } }
-    if (secs !== null && secs <= 5 && secs > 0) uiSfx("tick");   // a soft tick each of the last 5 seconds
-  }, [secs]);
+    if (mine) { if (secs !== null) try { (window as unknown as { rcSfx?: { beat?: (n: number) => void } }).rcSfx?.beat?.(secs); } catch { /* no sound */ } }
+    else if (secs !== null && secs <= 5 && secs > 0) uiSfx("tick");   // a soft tick each of the last 5 seconds
+  }, [secs, mine]);
   if (secs === null) return null;
   const p = total.current ? Math.max(0, Math.min(1, secs / total.current)) : 1;
   return <span className={`rc-timer${secs <= 5 ? " low" : ""}${small ? " sm" : ""}${onDark ? " on-dark" : ""}`} style={{ "--p": p } as CSSProperties} role="timer" aria-label={`${secs} seconds left`}><b>{secs}</b></span>;

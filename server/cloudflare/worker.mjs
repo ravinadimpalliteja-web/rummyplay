@@ -8,8 +8,11 @@
  *   the Node server, and a room code works for everyone. It is placed in Asia-Pacific, near the players.
  * - Cloudflare has no server-side WebSocket ping, so the heartbeat sends {"t":"ping"} and the games answer
  *   {"t":"pong"} (web/src/domain/online.ts, web/public/ekah/client.js). Any message counts as alive.
- * - While rooms exist, a 20-second timer runs the heartbeat and removes rooms idle for 30 minutes; it also keeps
- *   the rooms in memory. When the last room is gone the timer stops and the object can sleep (no cost).
+ * - While rooms exist, a Durable Object alarm every 20 seconds runs the heartbeat and removes rooms idle for
+ *   30 minutes. The alarm also keeps the rooms in memory: Cloudflare evicts an object a minute or two after its
+ *   last incoming event, and an alarm counts as one (a setInterval only held it for 15 minutes, after which a room
+ *   with nobody connected was lost and its code stopped working). When the last room is gone no new alarm is set
+ *   and the object can sleep (no cost).
  * - A restart or new deploy ends games in progress, like a restart of the Node server.
  */
 import { DurableObject } from "cloudflare:workers";
@@ -38,7 +41,7 @@ export class Rooms extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sockets = new Map();      // Cloudflare WebSocket -> CfSocket
-    this.timer = null;
+    this.alarmSet = false;
   }
 
   async fetch(request) {
@@ -75,13 +78,17 @@ export class Rooms extends DurableObject {
   }
 
   keepAwake() {
-    if (this.timer) return;
-    this.timer = setInterval(() => {
-      hub.heartbeat();
-      for (const [ws, s] of this.sockets) if (!s.open) this.drop(ws);
-      hub.sweep();
-      if (!hub.busy()) { clearInterval(this.timer); this.timer = null; }
-    }, TICK_MS);
+    if (this.alarmSet) return;
+    this.alarmSet = true;
+    this.ctx.storage.setAlarm(Date.now() + TICK_MS).catch(() => { this.alarmSet = false; });
+  }
+
+  async alarm() {
+    this.alarmSet = false;
+    hub.heartbeat();
+    for (const [ws, s] of this.sockets) if (!s.open) this.drop(ws);
+    hub.sweep();
+    if (hub.busy()) this.keepAwake();
   }
 }
 

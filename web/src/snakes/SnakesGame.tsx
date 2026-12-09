@@ -207,7 +207,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const disp = useRef<Record<number, Disp | null>>({}), dirty = useRef(true);
   const overlay = useRef<SnakeOverlay>({});
   /** The painted snakes on the lighter board (the WebGL board has its own). */
-  const snakeArt = useRef<SnakeArt | null>(null), numRef = useRef<HTMLCanvasElement>(null);
+  const snakeArt = useRef<SnakeArt | null>(null), snakesStale = useRef(true), numRef = useRef<HTMLCanvasElement>(null);
   const animatedN = useRef<number | null>(null), chain = useRef<Promise<void>>(Promise.resolve());
   /** Short-lived effects that outlive a move: gold sparkles from a climb and the ring when a token lands. */
   const effects = useRef<{ sparks: { x: number; y: number; h: number; born: number }[]; burst: { x: number; y: number; born: number } | null }>({ sparks: [], burst: null });
@@ -483,7 +483,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       const bg = base.getContext("2d")!; bg.setTransform(pd, 0, 0, pd, 0, 0);
       paintBase(bg, (x, y, z) => project(geo, x, y, z), look);
       fx.width = fx.height = Math.round(Math.min(lowPower() ? 900 : 1600, geo.B * pd));
-      dirty.current = true;
+      dirty.current = true; snakesStale.current = true;   // resizing wiped the snake layer: draw them again even if they are resting
     };
     paint();
     let live = true;
@@ -543,7 +543,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       // low-power phones: the snakes hold still between swallows (their idle slither costs a full repaint every frame)
       const motion = !reduce.matches && !document.hidden && !lowPower(), swallowing = !!overlay.current.mouth || !!overlay.current.bulge;
       // during a swallow the snake redraws every frame (it is brief, and its head must turn and strike smoothly)
-      const snakesDue = swallowing || ((motion || snakesBusy) && now - lastSnakes >= snakeGap());
+      const snakesDue = swallowing || snakesStale.current || ((motion || snakesBusy) && now - lastSnakes >= snakeGap());
       const tokens = () => { const t = tableRef.current; return t ? t.order.map(s => t.pos[s] ?? 0) : []; };
       if (sc) {
         const t = tableRef.current;
@@ -559,7 +559,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         const fT0 = performance.now();
         snakesBusy = sc.frame(pieces3D(t), { ...overlay.current, ...fx3, tokens: tokens(), motion }, snakesDue);
         if (DEBUG) { const w = window as unknown as { __slFrameMs?: number[] }; (w.__slFrameMs ??= []).push(Math.round((performance.now() - fT0) * 10) / 10); if (w.__slFrameMs.length > 400) w.__slFrameMs.shift(); }
-        if (snakesDue) { lastSnakes = now; if (DEBUG) (window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames = ((window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames ?? 0) + 1; }
+        if (snakesDue) { lastSnakes = now; snakesStale.current = false; if (DEBUG) (window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames = ((window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames ?? 0) + 1; }
         return;
       }
       const v = geoRef.current, pc = piecesRef.current, fx = fxRef.current;
@@ -569,7 +569,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         const art = snakeArt.current ?? (snakeArt.current = new SnakeArt(lowPower() ? 2 : 2.6));
         const f = fx.getContext("2d")!; f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, fx.width, fx.height);
         const fs = fx.width / W; f.setTransform(fs, 0, 0, fs, 0, 0);
-        snakesBusy = art.paint(f, now, overlay.current, tokens(), motion); lastSnakes = now;
+        snakesBusy = art.paint(f, now, overlay.current, tokens(), motion); lastSnakes = now; snakesStale.current = false;
         paintMs = paintMs * .8 + (performance.now() - now) * .2;
         if (DEBUG) (window as unknown as { __slSnakePaintMs?: number }).__slSnakePaintMs = paintMs;
         if (DEBUG) (window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames = ((window as unknown as { __slSnakeFrames?: number }).__slSnakeFrames ?? 0) + 1;

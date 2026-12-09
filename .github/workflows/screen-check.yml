@@ -1,0 +1,77 @@
+name: Screenshot check
+
+# Takes a picture of every game's lobby and table (2 themes, 4 screen sizes) on main and on the pull request,
+# then compares them. Fails only on clear breakage (sideways scrolling, a screen that stopped loading, new page
+# errors, a board that shrank); pictures that just look different are listed in the job summary and the
+# screens-report artifact for a person to look at.
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - ".github/workflows/screen-check.yml"
+
+concurrency:
+  group: screen-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build this pull request
+        run: |
+          npm install
+          npx vite build
+          mv dist "$RUNNER_TEMP/pr-dist"
+
+      - name: Build main (${{ github.base_ref }})
+        id: base
+        continue-on-error: true
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "origin/${{ github.base_ref }}"
+          cd "$RUNNER_TEMP/base/web"
+          npm install
+          npx vite build
+          mv dist "$RUNNER_TEMP/base-dist"
+
+      - name: Install the browser
+        run: |
+          npm install --no-save playwright@1.52.0
+          npx playwright install --with-deps chromium
+
+      - name: Take the pictures
+        run: |
+          node tools/serve.cjs "$RUNNER_TEMP/pr-dist" 5180 &
+          if [ -d "$RUNNER_TEMP/base-dist" ]; then node tools/serve.cjs "$RUNNER_TEMP/base-dist" 5181 & fi
+          sleep 2
+          node tools/screens.cjs http://localhost:5180 "$RUNNER_TEMP/screens-pr"
+          if [ -d "$RUNNER_TEMP/base-dist" ]; then node tools/screens.cjs http://localhost:5181 "$RUNNER_TEMP/screens-base"; else mkdir -p "$RUNNER_TEMP/screens-base"; fi
+
+      - name: Compare with main
+        run: |
+          set +e
+          node tools/screens-compare.cjs "$RUNNER_TEMP/screens-base" "$RUNNER_TEMP/screens-pr" "$RUNNER_TEMP/screens-report"
+          code=$?
+          cat "$RUNNER_TEMP/screens-report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.base.outcome }}" != "success" ]; then echo "Main could not be built, so every picture is listed as new." >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $code
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-report
+          path: ${{ runner.temp }}/screens-report
+          retention-days: 14

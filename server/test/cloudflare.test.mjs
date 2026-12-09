@@ -14,8 +14,15 @@ globalThis.Response = class { constructor(body, init = {}) { this.status = init.
 const mod = await import('../cloudflare/worker.mjs');
 const hub = (await import('../hub.js')).default;
 const accepted = [];
-const alarms = [];
-const dobj = new mod.Rooms({ acceptWebSocket: (ws) => accepted.push(ws), storage: { setAlarm: async (t) => { alarms.push(t); } } }, {});
+const alarms = [], store = new Map();
+const storage = {
+  setAlarm: async (t) => { alarms.push(t); },
+  list: async ({ prefix }) => new Map([...store].filter(([k]) => k.startsWith(prefix))),
+  put: async (o) => { for (const [k, v] of Object.entries(o)) store.set(k, v); },
+  delete: async (keys) => { for (const k of keys) store.delete(k); },
+};
+const fakeCtx = () => ({ acceptWebSocket: (ws) => accepted.push(ws), storage, blockConcurrencyWhile: (fn) => fn() });
+let dobj = new mod.Rooms(fakeCtx(), {});
 const env = { ROOMS: { idFromName: (n) => n, get: (_id, opt) => { assert.equal(opt.locationHint, 'apac'); return dobj; } } };
 const req = (upgrade, path = '/') => ({ url: 'https://rooms.test' + path, headers: { get: (h) => (h === 'Upgrade' ? upgrade : null) } });
 const open = async () => { const r = await mod.default.fetch(req('websocket'), env); assert.equal(r.status, 101); return { client: r.webSocket, server: accepted.at(-1) }; };
@@ -52,6 +59,22 @@ dobj.webSocketMessage(a.server, 'x'.repeat(9000));
 assert.equal(a.server.closed, true, 'oversized messages close the connection');
 
 assert.ok(hub.busy() && dobj.alarmSet && alarms.length === 1, 'the room is kept (for rejoining) and an alarm keeps it in memory');
+
+// the room is saved a moment after it changes, and comes back after a restart / deploy
+await new Promise((r) => setTimeout(r, 400));
+assert.ok(store.has('room:' + code), 'the room is saved in storage');
+for (const r of hub.rooms.values()) r.destroy();
+hub.rooms.clear();
+for (const ws of [...dobj.sockets.keys()]) dobj.webSocketClose(ws);
+hub.takeChanged();
+dobj = new mod.Rooms(fakeCtx(), {});                // a new object starts after the deploy
+await tick();
+assert.ok(hub.rooms.has(code), 'the room is back after the restart');
+const back = await open();
+say(back, { t: 'hello', game: 'ludo', code, token: 'tokenAAAAAAAA' }); await tick();
+assert.equal(last(back, 'state').code, code, 'the player reconnects to the same room');
+assert.equal(last(back, 'state').seats.filter(Boolean).length, 2, 'with the same players');
+alarms.length = 1;
 await dobj.alarm();
 assert.equal(alarms.length, 2, 'while rooms exist each alarm sets the next one');
 for (const r of hub.rooms.values()) r.destroy();
@@ -59,4 +82,4 @@ hub.rooms.clear();
 for (const ws of [...dobj.sockets.keys()]) dobj.webSocketClose(ws);
 await dobj.alarm();
 assert.equal(alarms.length, 2, 'no rooms: no new alarm, the object can sleep');
-console.log('cloudflare room server: ok (create, join, wrong passcode, ping/pong heartbeat, stray and oversized messages, alarm keep-alive)');
+console.log('cloudflare room server: ok (create, join, wrong passcode, ping/pong heartbeat, stray and oversized messages, alarm keep-alive, rooms saved and restored)');

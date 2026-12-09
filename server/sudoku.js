@@ -243,6 +243,16 @@ class SudokuRoom {
 
   /** Called by server.js after a seated player's connection is attached again. */
   schedule() { this.broadcast(); }
+  /** After a restart (persist.js): the countdown, the computer players and the finish window carry on. */
+  resume() {
+    const g = this.game, now = Date.now();
+    if (!g) return;
+    if (g.phase === 'countdown') this.timer = setTimeout(() => { this.timer = null; this.beginRace(); }, Math.max(0, g.startAt - now));
+    else if (g.phase === 'playing') {
+      this.seats.forEach((s, i) => { if (s && s.bot) this.scheduleBot(i); });
+      if (g.endAt) this.timer = setTimeout(() => { this.timer = null; this.finish(); }, Math.max(0, g.endAt - now));
+    }
+  }
 
   onDetach() { this.broadcast(); }
 

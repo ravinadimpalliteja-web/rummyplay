@@ -18,6 +18,7 @@ const { SudokuRoom } = require('./sudoku');
 const { ChessRoom } = require('./chess');
 const { playerFor, AuthError } = require('./auth');
 const { recordGame, quitters } = require('./results');
+const persist = require('./persist');
 
 const SPEED = Number(typeof process !== 'undefined' && process.env && process.env.SPEED) || 1;
 const AWAY_DELAY_MS = 3000;       // a player who left / is offline / missed 2 turns in a row is auto-played after this
@@ -239,6 +240,50 @@ function roomSay(room, seat, m) {
   for (const x of room.seats) if (x && x.ws && x.ws.open) x.ws.send(out);
 }
 const send = (ws, o) => ws.open && ws.send(JSON.stringify(o));
+
+/* ---------- saving rooms (persist.js): every room update marks the room as changed; the host saves changed rooms
+   (Cloudflare: Durable Object storage) and loads them back after a restart, so room codes and games survive deploys. */
+function makeRoom(kind, code, passcode, speed = SPEED, opts = {}) {
+  return kind === 'snakes' ? new SnakesRoom(code, passcode, speed)
+    : kind === 'ludo' ? new LudoRoom(code, passcode, speed, opts)
+    : kind === 'ekah' ? new EkahRoom(code, passcode, speed)
+    : kind === 'sudoku' ? new SudokuRoom(code, passcode, speed)
+    : kind === 'chess' ? new ChessRoom(code, passcode, speed) : new Room(code, passcode);
+}
+const dirty = new Set();
+const saver = { onChange: null };          // the host sets this to hear about changes (to save soon)
+function changed(code) { dirty.add(code); if (saver.onChange) try { saver.onChange(); } catch { /* host's problem */ } }
+/** Every time a room tells its players something, it has changed. */
+function track(room) {
+  const send = room.broadcast;
+  room.broadcast = function () { const r = send.apply(this, arguments); changed(this.code); return r; };
+  return room;
+}
+/** The rooms changed since the last call: [{ code, text }] to save, text null for a room that is gone. */
+function takeChanged() {
+  const out = [];
+  for (const code of dirty) {
+    const room = rooms.get(code);
+    if (!room) { out.push({ code, text: null }); continue; }
+    try { out.push({ code, text: persist.save(room) }); } catch (e) { console.error('save room', code, e); }
+  }
+  dirty.clear();
+  return out;
+}
+/** Rooms saved before a restart; each player is offline until their game says hello again. */
+function restore(texts) {
+  let n = 0;
+  for (const text of texts) {
+    try {
+      const room = persist.load(text, makeRoom);
+      if (!room.code || rooms.has(room.code) || room.dead) continue;
+      rooms.set(room.code, track(room));
+      if (typeof room.resume === 'function') room.resume();
+      n++;
+    } catch (e) { console.error('restore room', e); }
+  }
+  return n;
+}
 const gameKind = (m) => (m && (m.game === 'snakes' || m.game === 'ludo' || m.game === 'ekah' || m.game === 'sudoku' || m.game === 'chess') ? m.game : 'spades');
 const GAME_NAME = { spades: 'Spades', snakes: 'Snakes & Ladders', ludo: 'Ludo', ekah: 'EKAH', sudoku: 'Sudoku', chess: 'Chess' };
 const cleanName = (n) => String(n || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
@@ -290,13 +335,8 @@ function handle(ws, m) {
       if (rooms.size >= 500) throw new Error('The server is busy - try again soon');
       let code;
       do { code = Array.from({ length: 4 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join(''); } while (rooms.has(code));
-      const kind = gameKind(m);
-      const room = kind === 'snakes' ? new SnakesRoom(code, String(m.passcode), SPEED)
-        : kind === 'ludo' ? new LudoRoom(code, String(m.passcode), SPEED, { quick: m.quick === true })
-        : kind === 'ekah' ? new EkahRoom(code, String(m.passcode), SPEED)
-        : kind === 'sudoku' ? new SudokuRoom(code, String(m.passcode), SPEED)
-        : kind === 'chess' ? new ChessRoom(code, String(m.passcode), SPEED) : new Room(code, String(m.passcode));
-      rooms.set(code, room);
+      const room = makeRoom(gameKind(m), code, String(m.passcode), SPEED, { quick: m.quick === true });
+      rooms.set(code, track(room));
       const who = m._player;
       room.seats[0] = { token: m.token, uid: who ? who.id : null, name: who ? who.username : cleanName(m.name), connected: false, ws: null, missed: 0 };
       room.hostToken = m.token;
@@ -328,10 +368,10 @@ function handle(ws, m) {
   if (!c) throw new Error('Join a room first');
   const { room, seat } = c;
   room.lastActive = Date.now();
-  if (m.t === 'say') return roomSay(room, seat, m);
+  if (m.t === 'say') { roomSay(room, seat, m); return changed(room.code); }
   if (room.kind !== 'spades') {
     const left = room.handle(seat, m);
-    if (left) { ws.ctx = null; if (room.dead) rooms.delete(room.code); send(ws, { t: 'left' }); }
+    if (left) { ws.ctx = null; if (room.dead) { rooms.delete(room.code); changed(room.code); } send(ws, { t: 'left' }); }
     return;
   }
   switch (m.t) {
@@ -347,7 +387,7 @@ function handle(ws, m) {
       ws.ctx = null;
       if (!room.game) {                       // lobby: free the seat
         room.seats[seat] = null; s.ws = null;
-        if (room.humans().length === 0) { room.destroy(); rooms.delete(room.code); } else room.broadcast();
+        if (room.humans().length === 0) { room.destroy(); rooms.delete(room.code); changed(room.code); } else room.broadcast();
       } else {                                // in a game: the timeout rules play for them; they may rejoin with the same device
         s.ws = null; s.connected = false; s.quit = true;   // leaving a game counts as a loss unless they come back
         if (room.connectedHumans().length === 0) room.clearTimer();
@@ -400,10 +440,10 @@ function heartbeat() {
 
 /** Every minute: rooms nobody has been in for 30 minutes are removed. */
 function sweep(now = Date.now()) {
-  for (const [code, room] of rooms) if (room.connectedHumans().length === 0 && now - room.lastActive > ROOM_IDLE_MS) { room.destroy(); rooms.delete(code); }
+  for (const [code, room] of rooms) if (room.connectedHumans().length === 0 && now - room.lastActive > ROOM_IDLE_MS) { room.destroy(); rooms.delete(code); changed(code); }
 }
 
 /** True while anything needs the server to stay awake (open sockets or rooms that still exist). */
 const busy = () => sockets.size > 0 || rooms.size > 0;
 
-module.exports = { rooms, sockets, connected, message, closed, heartbeat, sweep, busy, CONFIG, SPEED, Room, cleanChat, STICKERS };
+module.exports = { rooms, sockets, connected, message, closed, heartbeat, sweep, busy, CONFIG, SPEED, Room, cleanChat, STICKERS, saver, takeChanged, restore };

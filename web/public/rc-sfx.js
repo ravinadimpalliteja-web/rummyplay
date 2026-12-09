@@ -13,7 +13,8 @@
   var NAMES = ['dice', 'step1', 'step2', 'step3', 'six', 'turn', 'home', 'snake',
     'slide', 'deal1', 'deal2', 'deal3', 'deal4', 'deal5', 'card-play', 'card-draw', 'shuffle',
     'chess-move', 'chess-capture', 'chess-check', 'chess-castle', 'chess-mate', 'chess-start',
-    'letter', 'word', 'coins', 'gift', 'tap', 'chat', 'tick', 'nope'];
+    'letter', 'word', 'coins', 'gift', 'tap', 'chat', 'tick', 'nope', 'sticker', 'heart'];
+  var VER = 'n2';   // bump when a sound file changes, so browsers fetch the new one
   var ctx = null, bufs = {}, asked = false;
   function ac() {
     if (!ctx) {
@@ -28,7 +29,7 @@
     var c = ac(); if (!c || asked) return;
     asked = true;
     NAMES.forEach(function (n) {
-      fetch('/sounds/sfx/' + n + '.mp3').then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject(); })
+      fetch('/sounds/sfx/' + n + '.mp3?v=' + VER).then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject(); })
         .then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
         .then(function (buf) { bufs[n] = buf; })
         .catch(function () { /* the game's own sound plays instead */ });
@@ -58,5 +59,12 @@
     ui: function (name, o) { return uiOn() && play(name, o); },
     has: function (name) { return !!bufs[name]; },
     wake: wake,
+    /* Your own turn running out in a room: call once each time the seconds left change. A heartbeat each second from
+       10 seconds; in the last 5 it beats twice a second with a soft tick. Follows Settings › Sound. */
+    beat: function (secs) {
+      if (!uiOn() || !(secs >= 1 && secs <= 10)) return;
+      if (secs > 5) { play('heart', { vol: .6, vary: false }); return; }
+      play('heart', { vol: 1, vary: false }); play('heart', { vol: .85, delay: .5, vary: false }); play('tick', { vol: .35 });
+    },
   };
 })();

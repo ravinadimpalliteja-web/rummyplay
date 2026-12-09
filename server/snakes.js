@@ -127,7 +127,7 @@ function animMs(last) {
 }
 
 /* ---------- live room ---------- */
-const ROLL_SECS = 20;              // time to roll before the server rolls for you
+const ROLL_SECS = 30;              // time to roll before the server rolls for you
 const AWAY_DELAY_MS = 1500;        // a player who left / is offline / missed 2 turns is rolled for after this
 const AWAY_AFTER_MISSES = 2;
 

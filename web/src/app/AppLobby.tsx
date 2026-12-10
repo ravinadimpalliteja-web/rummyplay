@@ -61,15 +61,24 @@ export default function AppLobby(p: StartProps) {
   useEffect(() => { if (look) requestAnimationFrame(() => document.getElementById(`look-${look}`)?.scrollIntoView({ block: "start" })); }, [look]);
   const bg = useBg();
   const coins = useWallet().coins;
-  // a slim bar in the game's colour slides down once the banner has scrolled away
+  // a slim bar in the game's colour slides down once half the banner has scrolled away (Back and the game's name stay at hand)
   const heroRef = useRef<HTMLElement>(null);
   const [bar, setBar] = useState(false);
   useEffect(() => {
     const h = heroRef.current;
     if (!h || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(es => setBar(!es[es.length - 1].isIntersecting), { rootMargin: "-60px 0px 0px 0px" });
+    const io = new IntersectionObserver(es => setBar(es[es.length - 1].intersectionRatio < 0.5), { rootMargin: "-60px 0px 0px 0px", threshold: [0, 0.5, 1] });
     io.observe(h);
     return () => io.disconnect();
+  }, []);
+
+  // fill the screen on tall phones: taller tiles and banner, more space between rows (public/app-mode.js rcFill)
+  const pageRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const page = pageRef.current, fill = (window as unknown as { rcFill?: (o: object) => () => void }).rcFill;
+    const col = page?.querySelector(".al-body");
+    if (!page || !col || !fill) return;
+    return fill({ col, hero: heroRef.current, dock: () => page.querySelector(".al-play"), grow: ".al-tiles>*,.al-look" });
   }, []);
 
   // the three ways to play, as tiles in one row
@@ -85,7 +94,7 @@ export default function AppLobby(p: StartProps) {
     : { label: f.busy ? "Connecting…" : "CREATE A ROOM", go: f.onCreate, busy: f.busy };
 
   const gc = GAME_COLOUR[p.game] ?? ["#7A1426", "#4A0510"];
-  return <section className="al-page" style={{ ...bgVars(bg), "--gc": gc[0], "--gc-d": gc[1] } as CSSProperties}>
+  return <section className="al-page" ref={pageRef} style={{ ...bgVars(bg), "--gc": gc[0], "--gc-d": gc[1] } as CSSProperties}>
     <GameArtDefs />
     <div className="al-scroll">
       <header className="al-hero" ref={heroRef}>

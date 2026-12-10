@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
   backgroundColor: "#06140F",
   android: { allowMixedContent: false },
   plugins: {
-    SplashScreen: { launchShowDuration: 1200, backgroundColor: "#0B3B2D", showSpinner: false },
+    SplashScreen: { launchAutoHide: false, launchShowDuration: 4000, backgroundColor: "#0B3B2D", showSpinner: false },   // hidden by src/main.tsx once Home has drawn
     /* The main app page asks for viewport-fit=cover, so on current Android WebViews it draws edge to edge behind
        the bars and keeps clear of them with env(safe-area-inset-*). Older WebViews fall back to native padding.
        style DARK = light icons, readable on the dark bars. During a game the status bar is hidden for a

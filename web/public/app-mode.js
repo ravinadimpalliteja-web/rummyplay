@@ -168,6 +168,8 @@ window.rcPractice = function (game, result, info) {
   var C = window.Capacitor || {};   // on iPhone / iPad there are no app plugins: everything below checks before using one
   var root = document.documentElement;
   root.classList.add('rc-app');
+  /* safety net for the launch splash (main.tsx hides it once Home has drawn): never longer than 4 s */
+  if (!window.rcInLayer) setTimeout(function () { try { var S = C.Plugins && C.Plugins.SplashScreen; if (S && S.hide) { var p = S.hide(); if (p && p.catch) p.catch(function () {}); } } catch (e) { /* none */ } }, 4000);
   var inLayer = !!window.rcInLayer;
   if (inLayer) root.classList.add('rc-in-layer');
   /* listeners on the app's plugins, removed when a page in the layer goes away (its frame closes or moves on) */
@@ -316,36 +318,44 @@ window.rcPractice = function (game, result, info) {
     if (root.classList.contains('rc-layer-open')) return;   // the page in the game layer looks after the bars
     var want = inGame();
     if (!SB || (!force && want === full)) return;
-    full = want;
+    full = want; root.classList.toggle('rc-full', want);
     /* games are fully immersive: both the status bar and the navigation bar hide (a swipe from an edge shows them) */
     ['StatusBar', 'NavigationBar'].forEach(function (bar) {
       try { var p = want ? SB.hide({ bar: bar }) : SB.show({ bar: bar }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
     });
     if (!want) barStyle();
   };
-  /* The status bar's icons follow the screen under them: light icons on the dark screens, dark icons on ivory ones. */
+  /* The status bar always has light icons: every screen has a dark (or, in Royal Ivory, maroon) strip under it.
+     (It used to probe the colour under the bar, which picked dark icons when an ivory card reached the top.) */
   var lastStyle = '';
   var barStyle = function () {
-    if (!SB || !SB.setStyle || root.classList.contains('rc-layer-open')) return;
-    var el = document.elementFromPoint(Math.round(window.innerWidth / 2), 4), rgb = null;
-    while (el && !rgb) {
-      var c = getComputedStyle(el).backgroundColor, m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > .5)) rgb = m;
-      el = el.parentElement;
-    }
-    var lum = rgb ? (0.299 * rgb[1] + 0.587 * rgb[2] + 0.114 * rgb[3]) / 255 : 0;
-    var style = lum > 0.6 ? 'LIGHT' : 'DARK';
-    if (style === lastStyle) return;
-    lastStyle = style;
-    try { var p = SB.setStyle({ style: style }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
+    if (!SB || !SB.setStyle || lastStyle === 'DARK') return;
+    lastStyle = 'DARK';
+    try { var p = SB.setStyle({ style: 'DARK' }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
+  };
+  /* its colour: the theme's darkest shade (maroon in Royal Ivory, whose screens are cream right up to the top) */
+  var STRIP = { 'bg-emerald': '#072A20', 'bg-ruby': '#2C0207', 'bg-cream': '#4A0510', 'bg-indigo': '#0B1030', 'bg-purple': '#1C0A2E', 'bg-peacock': '#04222A' };
+  var stripCss = document.createElement('style');
+  stripCss.textContent = '.rc-sbar{position:fixed;left:0;right:0;top:0;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));z-index:2147483000;pointer-events:none;background:#072A20}' +
+    'html.rc-full .rc-sbar{display:none}';
+  (document.head || root).appendChild(stripCss);
+  var paintStrip = function () {
+    var st = document.querySelector('.rc-sbar'); if (!st) return;
+    var t = ''; try { t = localStorage.getItem('rc-app-bg') || ''; } catch (e) { /* storage off */ }
+    var c = STRIP[t] || STRIP['bg-emerald'];   // no choice saved yet: Emerald is the default look
+    if (st.getAttribute('data-c') !== c) { st.setAttribute('data-c', c); st.style.background = c; }
   };
   var queueSync = function () {
     if (queued) return;
     queued = true;
-    window.requestAnimationFrame(function () { queued = false; syncBars(false); if (!full) barStyle(); });
+    window.requestAnimationFrame(function () { queued = false; syncBars(false); if (!full) barStyle(); paintStrip(); });
   };
   document.addEventListener('DOMContentLoaded', function () {
     syncBars(true);
+    if (!inLayer) {                                    // the dark strip behind the status bar, so its light icons always show
+      var strip = document.createElement('div'); strip.className = 'rc-sbar'; strip.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(strip); paintStrip();
+    }
     new MutationObserver(queueSync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   });
   if (A) listen(A, 'resume', function () { syncBars(true); });   // Android can bring the bar back after the app was away

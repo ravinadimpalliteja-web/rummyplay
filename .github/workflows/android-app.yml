@@ -66,10 +66,13 @@ jobs:
           if [ "$HAS_FIREBASE" = "true" ]; then npm install --no-save @capacitor-firebase/crashlytics@^8; fi
           npx cap add android
           # Dark night-green behind the status and navigation bars (the app keeps every screen between them),
-          # instead of the default white window.
-          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources><color name="rc_bars">#06140F</color></resources>' > android/app/src/main/res/values/rc_colors.xml
+          # instead of the default white window. Ambaro green for Android 12+'s own launch screen, which some phones
+          # (OnePlus) otherwise tint from the wallpaper.
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources><color name="rc_bars">#06140F</color><color name="rc_splash">#0B3B2D</color></resources>' > android/app/src/main/res/values/rc_colors.xml
           sed -i 's#<item name="windowNoTitle">true</item>#<item name="windowNoTitle">true</item>\n        <item name="android:windowBackground">@color/rc_bars</item>#' android/app/src/main/res/values/styles.xml
           grep -n "windowBackground" android/app/src/main/res/values/styles.xml || echo "note: windowBackground not added (template changed)"
+          sed -i 's#\(<style name="AppTheme.NoActionBarLaunch"[^>]*>\)#\1\n        <item name="windowSplashScreenBackground">@color/rc_splash</item>#' android/app/src/main/res/values/styles.xml
+          grep -n "SplashScreenBackground" android/app/src/main/res/values/styles.xml || echo "note: splash colour not added (template changed)"
           # Reminders (src/lib/reminders.ts): a white lotus for the status bar, and no exact-alarm permission
           # (Play only allows it for alarm and calendar apps; reminders may come a few minutes late instead).
           mkdir -p android/app/src/main/res/drawable

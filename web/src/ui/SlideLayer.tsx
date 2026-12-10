@@ -1,5 +1,4 @@
-/* Ludo and Snakes & Ladders in the app: the game opens in a full-screen layer that slides in over Home (Snakes fades
-   in, so its board canvas measures its final place), and slides away again on Back. Home stays open underneath,
+/* Ludo and Snakes & Ladders in the app: the game opens in a full-screen layer that slides in over Home, and slides away again on Back. Home stays open underneath,
    exactly as it was, the same as the game layer EKAH, Chess, Sudoku and Word Puzzle open in (public/app-mode.js).
    The layer is its own .app-shell with a <main>, so the games' full-screen styles (.app-shell:has(.ld-screen) …)
    apply to it and never to Home. When it closes it tells Home (rc:layer-closed) to count the games just played. */

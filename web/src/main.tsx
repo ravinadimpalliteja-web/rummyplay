@@ -4,6 +4,8 @@ import App from "./App";
 import "./styles.css";
 import { startLiveUpdates } from "./lib/liveUpdate";
 import { listenForSiteLinks } from "./lib/native";
+import { Capacitor } from "@capacitor/core";
+import { SplashScreen } from "@capacitor/splash-screen";
 
 startLiveUpdates();
 listenForSiteLinks();
@@ -30,3 +32,6 @@ ReactDOM.createRoot(rootEl).render(
 );
 // the saved home picture (index.html) has been replaced by the live app
 requestAnimationFrame(() => rootEl.removeAttribute("data-snap"));
+/* Android: the launch splash (capacitor.config.ts, launchAutoHide off) stays up until Home has drawn, so the app
+   never shows an empty screen between the splash and Home. app-mode.js also hides it after 4 s, whatever happens. */
+if (Capacitor.isNativePlatform()) requestAnimationFrame(() => requestAnimationFrame(() => { void SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {}); }));

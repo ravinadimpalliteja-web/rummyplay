@@ -19,7 +19,7 @@
   var ua = navigator.userAgent || '', forced = false;
   try { forced = window.localStorage.getItem('rc-app-view') === 'ios'; } catch (e) { /* storage off */ }
   var ios = forced || /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
-  var C = window.Capacitor, native = !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform());
+  var C = window.Capacitor, native = !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform()) || !!window.androidBridge;   // the Android app's bridge, as @capacitor/core detects it
   var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   window.rcIOS = ios && !native;
   window.rcAppView = native || window.rcIOS;

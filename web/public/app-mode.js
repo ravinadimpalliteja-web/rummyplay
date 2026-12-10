@@ -19,7 +19,7 @@
   var ua = navigator.userAgent || '', forced = false;
   try { forced = window.localStorage.getItem('rc-app-view') === 'ios'; } catch (e) { /* storage off */ }
   var ios = forced || /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
-  var C = window.Capacitor, native = !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform());
+  var C = window.Capacitor, native = !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform()) || !!window.androidBridge;   // the Android app's bridge, as @capacitor/core detects it
   var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   window.rcIOS = ios && !native;
   window.rcAppView = native || window.rcIOS;
@@ -168,6 +168,8 @@ window.rcPractice = function (game, result, info) {
   var C = window.Capacitor || {};   // on iPhone / iPad there are no app plugins: everything below checks before using one
   var root = document.documentElement;
   root.classList.add('rc-app');
+  /* safety net for the launch splash (main.tsx hides it once Home has drawn): never longer than 4 s */
+  if (!window.rcInLayer) setTimeout(function () { try { var S = C.Plugins && C.Plugins.SplashScreen; if (S && S.hide) { var p = S.hide(); if (p && p.catch) p.catch(function () {}); } } catch (e) { /* none */ } }, 4000);
   var inLayer = !!window.rcInLayer;
   if (inLayer) root.classList.add('rc-in-layer');
   /* listeners on the app's plugins, removed when a page in the layer goes away (its frame closes or moves on) */
@@ -316,36 +318,44 @@ window.rcPractice = function (game, result, info) {
     if (root.classList.contains('rc-layer-open')) return;   // the page in the game layer looks after the bars
     var want = inGame();
     if (!SB || (!force && want === full)) return;
-    full = want;
+    full = want; root.classList.toggle('rc-full', want);
     /* games are fully immersive: both the status bar and the navigation bar hide (a swipe from an edge shows them) */
     ['StatusBar', 'NavigationBar'].forEach(function (bar) {
       try { var p = want ? SB.hide({ bar: bar }) : SB.show({ bar: bar }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
     });
     if (!want) barStyle();
   };
-  /* The status bar's icons follow the screen under them: light icons on the dark screens, dark icons on ivory ones. */
+  /* The status bar always has light icons: every screen has a dark (or, in Royal Ivory, maroon) strip under it.
+     (It used to probe the colour under the bar, which picked dark icons when an ivory card reached the top.) */
   var lastStyle = '';
   var barStyle = function () {
-    if (!SB || !SB.setStyle || root.classList.contains('rc-layer-open')) return;
-    var el = document.elementFromPoint(Math.round(window.innerWidth / 2), 4), rgb = null;
-    while (el && !rgb) {
-      var c = getComputedStyle(el).backgroundColor, m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-      if (m && (m[4] === undefined || +m[4] > .5)) rgb = m;
-      el = el.parentElement;
-    }
-    var lum = rgb ? (0.299 * rgb[1] + 0.587 * rgb[2] + 0.114 * rgb[3]) / 255 : 0;
-    var style = lum > 0.6 ? 'LIGHT' : 'DARK';
-    if (style === lastStyle) return;
-    lastStyle = style;
-    try { var p = SB.setStyle({ style: style }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
+    if (!SB || !SB.setStyle || lastStyle === 'DARK') return;
+    lastStyle = 'DARK';
+    try { var p = SB.setStyle({ style: 'DARK' }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
+  };
+  /* its colour: the theme's darkest shade (maroon in Royal Ivory, whose screens are cream right up to the top) */
+  var STRIP = { 'bg-emerald': '#072A20', 'bg-ruby': '#2C0207', 'bg-cream': '#4A0510', 'bg-indigo': '#0B1030', 'bg-purple': '#1C0A2E', 'bg-peacock': '#04222A' };
+  var stripCss = document.createElement('style');
+  stripCss.textContent = '.rc-sbar{position:fixed;left:0;right:0;top:0;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));z-index:2147483000;pointer-events:none;background:#072A20}' +
+    'html.rc-full .rc-sbar{display:none}';
+  (document.head || root).appendChild(stripCss);
+  var paintStrip = function () {
+    var st = document.querySelector('.rc-sbar'); if (!st) return;
+    var t = ''; try { t = localStorage.getItem('rc-app-bg') || ''; } catch (e) { /* storage off */ }
+    var c = STRIP[t] || STRIP['bg-emerald'];   // no choice saved yet: Emerald is the default look
+    if (st.getAttribute('data-c') !== c) { st.setAttribute('data-c', c); st.style.background = c; }
   };
   var queueSync = function () {
     if (queued) return;
     queued = true;
-    window.requestAnimationFrame(function () { queued = false; syncBars(false); if (!full) barStyle(); });
+    window.requestAnimationFrame(function () { queued = false; syncBars(false); if (!full) barStyle(); paintStrip(); });
   };
   document.addEventListener('DOMContentLoaded', function () {
     syncBars(true);
+    if (!inLayer) {                                    // the dark strip behind the status bar, so its light icons always show
+      var strip = document.createElement('div'); strip.className = 'rc-sbar'; strip.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(strip); paintStrip();
+    }
     new MutationObserver(queueSync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   });
   if (A) listen(A, 'resume', function () { syncBars(true); });   // Android can bring the bar back after the app was away
@@ -536,4 +546,101 @@ window.rcPractice = function (game, result, info) {
     if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true' || b.closest('[data-nosfx], #game, #level, .ld-screen, .sl-screen')) return;   // game tables use only their own sounds
     try { if (window.rcSfx) window.rcSfx.ui('tap', { vol: 0.55 }); } catch (x) { /* none */ }
   }, { passive: true, capture: true });
+})();
+/* Lobbies fill the screen (app view, every game): on a tall phone the lobby's content used to stop part-way down and
+   leave an empty band above the docked Play button. rcFill measures the free space between the last row and the Play
+   button and shares it out, in this order and each with a limit: taller mode and Look tiles, a taller banner, then a
+   little more space between the rows. A short phone has no free space, so it keeps its compact layout exactly.
+   It re-measures when the screen size changes or the lobby's content changes (another mode shows other rows).
+   o = { col: the column whose children are the rows, dock: the Play button, hero: the banner (optional),
+         grow: tiles that may grow taller (optional), skip: rows that never get extra space (optional) } */
+(function () {
+  if (!window.rcAppView) return;
+  var LIM = { tile: 26, hero: 72, gap: 22 }, KEEP = 14;
+  var big = function () { return Math.max(1, Math.min(1.6, innerHeight / 820)); };   // tablets may grow a little more   // KEEP: breathing space left above the Play button
+  var imp = function (el, prop, v) { if (v == null) el.style.removeProperty(prop); else el.style.setProperty(prop, v, 'important'); };
+  var shown = function (el) { return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+  window.rcFill = function (o) {
+    if (!o || !o.col) return function () {};
+    var col = o.col, raf = 0, dead = false, touched = [];
+    var dock = function () { var d = typeof o.dock === 'function' ? o.dock() : o.dock; return shown(d) ? d : null; };
+    var rows = function () {
+      return Array.prototype.filter.call(col.children, function (c) {
+        if (!shown(c) || c === o.hero) return false;
+        var p = getComputedStyle(c).position;
+        if (p === 'absolute' || p === 'fixed') return false;
+        return !(/\bas-dock(pad|bg|btn)\b/.test(c.className) || (o.skip && c.matches(o.skip)));
+      });
+    };
+    /* where a row's content ends; a row that holds the docked Play button counts only what is around the button */
+    var endOf = function (el, d) {
+      if (!d || !el.contains(d)) {
+        var p = getComputedStyle(el).position;
+        return p === 'fixed' || !shown(el) ? 0 : el.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(el).marginBottom) || 0);
+      }
+      if (el === d) return 0;
+      var m = 0; Array.prototype.forEach.call(el.children, function (k) { m = Math.max(m, endOf(k, d)); }); return m;
+    };
+    var reset = function () { touched.splice(0).forEach(function (t) { imp(t[0], t[1], null); }); };
+    var set = function (el, prop, v) { imp(el, prop, v); touched.push([el, prop]); };
+    var scroller = function () {
+      var sc = col; while (sc && sc !== document.body && sc !== document.documentElement && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+      return sc && sc !== document.body && sc !== document.documentElement ? sc : document.scrollingElement;
+    };
+    var over = function (sc) { return Math.max(0, sc.scrollHeight - sc.clientHeight); };
+    var apply = function (cut) {
+      var d = dock(), rs = rows(); if (!d || !rs.length) return;
+      // the spacer under the rows only has to lift the last row clear of the docked button, not a full 84px + inset
+      var sc = scroller(), pad = sc.querySelector && sc.querySelector('.as-dockpad');
+      if (pad && shown(pad)) {
+        // height that, scrolled to the end, leaves the last row KEEP px above the button
+        var ch = sc === document.scrollingElement ? innerHeight : sc.clientHeight;
+        var need = Math.ceil(ch - sc.scrollHeight + sc.scrollTop + pad.getBoundingClientRect().bottom - d.getBoundingClientRect().top + KEEP);
+        if (need >= 0 && need < pad.offsetHeight) set(pad, 'height', need + 'px');
+      }
+      var bottom = 0; rs.forEach(function (r) { bottom = Math.max(bottom, endOf(r, d)); });
+      var free = d.getBoundingClientRect().top - KEEP - bottom - cut;
+      if (free < 10) return;
+      // 1 · taller tiles: one share per row of tiles
+      var tiles = o.grow ? Array.prototype.filter.call(col.querySelectorAll(o.grow), shown) : [];
+      var lines = {}; tiles.forEach(function (t) { lines[Math.round(t.getBoundingClientRect().top)] = 1; });
+      var nl = Object.keys(lines).length;
+      if (nl) {
+        var a = Math.min(LIM.tile * big(), Math.floor(free * 0.4 / nl));
+        if (a > 2) {
+          var hs = tiles.map(function (t) { return t.getBoundingClientRect().height; });   // all first: a taller tile stretches its row-mates
+          tiles.forEach(function (t, i) { set(t, 'min-height', (hs[i] + a) + 'px'); }); free -= a * nl;
+        }
+      }
+      // 2 · a taller banner
+      if (o.hero && shown(o.hero) && free > 10) {
+        var h = Math.min(LIM.hero * big(), Math.floor(free * 0.45));
+        set(o.hero, 'height', (o.hero.getBoundingClientRect().height + h) + 'px'); free -= h;
+      }
+      // 3 · the rest as a little more space between the rows
+      if (free > 6 && rs.length > 1) {
+        var g = Math.min(LIM.gap * big(), Math.floor(free / rs.length));
+        rs.slice(1).forEach(function (r) { set(r, 'margin-top', (parseFloat(getComputedStyle(r).marginTop) + g) + 'px'); });
+      }
+    };
+    var run = function () {
+      raf = 0; if (dead) return;
+      reset();
+      var sc = scroller(), was = over(sc);
+      apply(0);
+      // never make a lobby scroll that did not scroll before (pages that keep room under the rows for the docked bar)
+      var extra = over(sc) - was;
+      if (extra > 0) { reset(); apply(extra + 2); }
+    };
+    var later = function () { if (!raf && !dead) raf = requestAnimationFrame(run); };
+    var mo = new MutationObserver(function (ms) {
+      // only real content changes (a mode switch shows other rows), not our own style changes
+      for (var i = 0; i < ms.length; i++) if (ms[i].type === 'childList' || ms[i].attributeName !== 'style') { later(); return; }
+    });
+    mo.observe(col, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-checked', 'aria-selected', 'aria-pressed'] });
+    window.addEventListener('resize', later);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+    later(); setTimeout(later, 400);
+    return function () { dead = true; mo.disconnect(); window.removeEventListener('resize', later); if (raf) cancelAnimationFrame(raf); reset(); };
+  };
 })();

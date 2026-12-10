@@ -61,6 +61,7 @@
         var wbg = el('div', 'as-dockbg'); document.body.appendChild(wbg); wh.appendChild(el('div', 'as-dockpad'));
         var wsync = function () { var on = map.classList.contains('home') && !map.hidden; wplay.hidden = !on; wbg.hidden = !on; };
         new MutationObserver(wsync).observe(map, { attributes: true, attributeFilter: ['class', 'hidden'] }); wsync();
+        fill(wh, wh.querySelector('.wh-hero'), ['whPlay'], '.wh-journey,.wh-two>*');
       }
       return;
     }
@@ -230,6 +231,13 @@
     ids.forEach(function (i) { var b = document.getElementById(i); if (b) b.classList.add('as-dockbtn'); });
     screen.appendChild(el('div', 'as-dockpad'));
     screen.appendChild(el('div', 'as-dockbg'));
+    fill(screen.querySelector('.as-sdk, .home-wrap') || screen, screen.querySelector('.as-hero'), ids);
+  };
+  /* On a tall phone the rows grow to fill the screen down to the Play button (app-mode.js rcFill) */
+  var fill = function (col, hero, ids, grow) {
+    if (!window.rcFill || !col) return;
+    window.rcFill({ col: col, hero: hero, grow: grow || '.as-mode',
+      dock: function () { for (var i = 0; i < ids.length; i++) { var b = document.getElementById(ids[i]); if (b && b.getClientRects().length && !b.hidden) return b; } return null; } });
   };
   var kicker = function (t, note) { return el('p', 'as-kicker', esc(t) + (note ? ' <span>· ' + esc(note) + '</span>' : '')); };
 

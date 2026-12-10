@@ -1,4 +1,4 @@
-/* The layer Ludo and Snakes open in (SlideLayer.tsx): full screen over Home; it slides in from the right (Snakes fades)
+/* The layer Ludo and Snakes open in (SlideLayer.tsx): full screen over Home; it slides in from the right
    and slides away on Back. Below the app's dialogs (z-index 60), above Home and its bottom bar. */
 .rc-gl{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;overflow:hidden;
   transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:-14px 0 34px rgba(0,0,0,.5)}
@@ -9,3 +9,12 @@
 /* the layer slides, so the screens inside don't slide in again */
 html.rc-app .rc-gl :is(.ld-screen,.sl-screen,.al-page){animation:none}
 @media (prefers-reduced-motion:reduce){.rc-gl,.rc-gl.fade{transition:none}}
+
+/* the opening screen while a game's code loads (App.tsx GameSplash): the game's colour, art and name, as in the game layer */
+.rc-gsplash{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.rc-gsplash.ludo{background:radial-gradient(120% 80% at 50% 35%,#1E8A4C,#0B4A26)}
+.rc-gsplash.snakes{background:radial-gradient(120% 80% at 50% 35%,#1F5FA8,#0E3466)}
+.rc-gsplash img{width:min(52vw,220px);height:auto;border-radius:28px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45));animation:rcGs 1.1s ease-in-out infinite alternate}
+.rc-gsplash b{font:700 clamp(28px,9vw,40px)/1 Cinzel,Georgia,serif;color:#FFE29A;letter-spacing:.04em;text-shadow:0 3px 0 rgba(0,0,0,.35);text-align:center;padding:0 16px}
+@keyframes rcGs{to{transform:translateY(-6px) scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.rc-gsplash img{animation:none}}

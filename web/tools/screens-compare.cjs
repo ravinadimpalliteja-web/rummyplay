@@ -8,6 +8,7 @@
      - new sideways scrolling (page wider than the phone)
      - new page errors
      - a board that got more than 8% smaller
+     - a lobby on a tall phone (800px+) that leaves more than 90px blank above its Play button
    Pictures that merely look different are listed for a person to look at, never failed on. */
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -15,6 +16,7 @@ const path = require("path");
 
 const [A, B, OUT] = [process.argv[2] || "screens-base", process.argv[3] || "screens-pr", process.argv[4] || "screens-report"];
 const SHRINK = 0.08;
+const EMPTY = 90;   // px of blank space above a lobby's docked Play button on a tall phone before it counts as too empty
 const read = (d) => { try { return JSON.parse(fs.readFileSync(path.join(d, "metrics.json"), "utf8")); } catch { return {}; } };
 
 /* Pixel diff in the browser: returns the share of changed pixels and a picture with the changes in red. */
@@ -57,6 +59,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
       if (pb.scrollW > pb.vw + 1 && !(pa && pa.scrollW > pa.vw + 1)) problems.push(`${name} ${part}: scrolls sideways (${pb.scrollW}px on a ${pb.vw}px screen)`);
       if (pb.offRight > (pa ? pa.offRight : 0)) problems.push(`${name} ${part}: ${pb.offRight} item(s) stick out past the right edge`);
       if (pa && pa.board && pb.board != null && pb.board < pa.board * (1 - SHRINK)) problems.push(`${name} ${part}: board shrank ${pa.board}px → ${pb.board}px`);
+      // a lobby on a tall phone that leaves a big empty band above its Play button (new, or worse than before)
+      if (part === "lobby" && pb.empty != null && pb.vh >= 800 && pb.vw < 600 && pb.empty > EMPTY && !(pa && pa.empty != null && pa.empty >= pb.empty))
+        problems.push(`${name} lobby: too empty, ${pb.empty}px of blank space above the Play button`);
     }
     const newErr = (b.errors || []).filter((e) => !(a && (a.errors || []).includes(e)));
     if (newErr.length) problems.push(`${name}: new page error: ${newErr[0]}`);

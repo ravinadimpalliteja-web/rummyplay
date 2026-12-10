@@ -1,5 +1,6 @@
-/* Screenshot check, part 1: captures every game's lobby and table, in each theme, on four screen sizes, the way the
-   Android app shows them. Writes OUT/<name>.png and OUT/metrics.json (board size, sideways overflow, page errors).
+/* Screenshot check, part 1: captures every game's lobby and table, in each theme, on nine screen sizes, the way the
+   Android app shows them. Writes OUT/<name>.png and OUT/metrics.json (board size, sideways overflow, the empty band above a docked
+   Play button, page errors).
 
      node tools/screens.cjs http://localhost:5180 out-dir
 
@@ -14,7 +15,9 @@ const BASE = process.argv[2] || "http://localhost:5180";
 const OUT = process.argv[3] || "screens";
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;   // e.g. ONLY=ludo to capture one game
 
-const SIZES = [["s360x640", 360, 640], ["p390x664", 390, 664], ["t390x844", 390, 844], ["tab768x1024", 768, 1024]];
+/* phone shapes: small, short, common tall Androids (OnePlus / Pixel / Samsung), the largest phones, two tablets */
+const SIZES = [["s360x640", 360, 640], ["p390x664", 390, 664], ["a360x800", 360, 800], ["t390x844", 390, 844], ["a384x854", 384, 854],
+  ["o412x915", 412, 915], ["x430x932", 430, 932], ["tab768x1024", 768, 1024], ["tab1024x1366", 1024, 1366]];
 const THEMES = { emerald: { "rc-app-bg": "bg-emerald" }, ivory: { "rc-app-bg": "bg-cream" } };
 const CHESS_EXTRA = { marble: { "rc-app-bg": "bg-emerald", "rc-chess-board-theme": JSON.stringify("marble") } };
 
@@ -80,7 +83,26 @@ async function measure(p, g) {
       }
       if (!clipped) off++;
     }
-    return { scrollW: d.scrollWidth, vw: innerWidth, board: r ? Math.round(r.width) : null, offRight: off };
+    // lobbies: the empty band between the last thing on screen and the docked Play button ("too empty" on tall phones)
+    let empty = null;
+    const play = [...document.querySelectorAll(".al-play, .as-dockbtn")].find((x) => x.getClientRects().length && getComputedStyle(x).visibility !== "hidden");
+    if (play) {
+      const top = play.getBoundingClientRect().top; let low = 0;
+      for (const e of document.querySelectorAll("body *")) {
+        if (play.contains(e) || e.contains(play)) continue;
+        const leaf = /^(BUTTON|IMG|SVG|CANVAS|INPUT|SELECT)$/i.test(e.tagName) || (e.childElementCount === 0 && (e.textContent || "").trim());
+        if (!leaf) continue;
+        const cs = getComputedStyle(e);
+        if (cs.visibility === "hidden" || +cs.opacity === 0 || cs.position === "fixed") continue;
+        const q = e.getBoundingClientRect();
+        if (!q.width || !q.height || q.height > innerHeight * 0.5 || q.top < 0 || q.bottom > top + 1) continue;
+        const hit = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, q.left + q.width / 2)), q.top + q.height / 2);
+        if (!hit || !(e.contains(hit) || hit.contains(e))) continue;   // covered by something else
+        low = Math.max(low, q.bottom);
+      }
+      empty = Math.round(top - low);
+    }
+    return { scrollW: d.scrollWidth, vw: innerWidth, vh: innerHeight, board: r ? Math.round(r.width) : null, offRight: off, empty };
   }, g.board);
 }
 

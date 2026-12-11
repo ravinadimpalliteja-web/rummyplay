@@ -18,3 +18,8 @@ html.rc-app .rc-gl :is(.ld-screen,.sl-screen,.al-page){animation:none}
 .rc-gsplash b{font:700 clamp(28px,9vw,40px)/1 Cinzel,Georgia,serif;color:#FFE29A;letter-spacing:.04em;text-shadow:0 3px 0 rgba(0,0,0,.35);text-align:center;padding:0 16px}
 @keyframes rcGs{to{transform:translateY(-6px) scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.rc-gsplash img{animation:none}}
+
+/* The layer is always exactly the screen (inset:0). The Ludo and Snakes screens ask for height:100svh, which the iPhone
+   Home Screen app measures a status-bar height short: the game stopped ~60pt above the bottom, Home's PLAY button
+   showed through and the Ludo board shrank. Here the layer's own height wins. */
+html .app-shell.rc-gl{height:auto;min-height:0}

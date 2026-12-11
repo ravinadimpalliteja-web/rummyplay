@@ -195,8 +195,8 @@ window.rcPractice = function (game, result, info) {
     'html.rc-app .app-shell>footer{display:none!important}',
     'html.rc-app .topbar nav{display:none!important}',
     /* Edge to edge (viewport-fit=cover): the app draws behind the status and navigation bars. Screens without their
-       own safe-area padding (lobbies, rooms, Ludo) keep their content clear of the bars and the camera cut-out. */
-    'html.rc-app .app-shell:not(:has(.rx, .sl-screen)){padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));box-sizing:border-box}'
+       own safe-area padding (lobbies, rooms) keep their content clear of the bars and the camera cut-out. */
+    'html.rc-app .app-shell:not(:has(.rx, .sl-screen, .ld-screen)){padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));box-sizing:border-box}'
   ].join('\n');
   /* no pinch or double-tap zoom, no long-press menu (except in text boxes), nothing to drag: an app, not a page */
   var vp = document.querySelector('meta[name="viewport"]');

@@ -51,7 +51,7 @@ export interface ShopItem { id: string; name: string; price: number; level: numb
     prices in step with the database's save_wallet() shop list (supabase/migrations). */
 export const SHOP: ShopItem[] = [
   { id: "bg-purple", name: "Royal Purple", price: 1500, level: 10 },
-  { id: "bg-peacock", name: "Peacock Teal", price: 1500, level: 15 },
+  { id: "bg-peacock", name: "Peacock Majesty", price: 1500, level: 15 },
   { id: "ludo-horse", name: "Royal horses", price: 500, level: 999 },
   { id: "ludo-tiger", name: "Toy tigers", price: 1000, level: 999 },
   { id: "ludo-peacock", name: "Peacocks", price: 1500, level: 999 },

@@ -208,6 +208,12 @@ html.rc-app #board .sq:active { scale: none; filter: none; transition: none; }
 .act:disabled { opacity: .4; cursor: default; }
 .act.warn { border-color: var(--check); color: #ffd8d4; background: #3a1512; }
 .status { margin: 0; text-align: center; font-size: 12.5px; color: #e9dcb6; min-height: 1.3em; }
+/* games by turns: after your move, "Move sent" with the way back to My games */
+#panel .sent { order: 8; display: grid; gap: 4px; margin: 4px 8px 0; padding: 8px 12px; border-radius: 16px; text-align: center; background: #fffaf0; color: #3a1f0a; border: 1.5px solid #e9c46a; box-shadow: 0 4px 14px rgba(60,40,10,.15); }
+#panel .sent b { font-size: 15px; line-height: 1.2; color: #0f6b4f; }
+#panel .sent small { font-size: 12.5px; line-height: 1.25; color: #5A3A12; }
+#panel .sent div { display: flex; gap: 8px; justify-content: center; }
+#panel .sent button { flex: 1; max-width: 200px; min-height: 40px; padding: 0 10px; }
 
 .overlay { position: absolute; inset: 5px; z-index: 20; border-radius: 6px; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 16px; text-align: center; background: rgba(3, 21, 16, .84); }
 /* the result card at the bottom (endCard in the script): dark green and gold everywhere, board stays visible above */
@@ -1029,6 +1035,10 @@ html body .club-back{flex:none}
       }
       if (game.drawOffer && game.drawOffer === game.human) return `Draw offered. Waiting for ${game.names[game.human === 'w' ? 'b' : 'w']}.`;
       if (game.drawOffer) return `${game.names[game.drawOffer]} offers a draw. Tap Accept draw, or play on.`;
+      if (game.turns) {
+        const left = timeLeftText(game.turns.due) || hoursText(game.turns.hours);
+        return (g.inCheck() ? 'Check! ' : '') + (g.turn() === game.human ? `Your move · ${left} left.` : `⏳ ${who}'s turn · ${left} to move.`);
+      }
       return (g.inCheck() ? 'Check! ' : '') + (g.turn() === game.human ? 'Your move.' : `${who} to move.`);
     }
     if (hintBusy) return 'Looking for a good move…';
@@ -1061,8 +1071,11 @@ html body .club-back{flex:none}
           <button class="act" id="aFlip" type="button">${ICONS.flip}Flip</button>
           <button class="act ${resignArmed ? 'warn' : ''}" id="aResign" type="button" ${r ? 'disabled' : ''}>${ICONS.flag}${resignArmed ? 'Sure?' : 'Resign'}</button>
           <button class="act" id="aPgn" type="button" ${hist.length ? '' : 'disabled'}>${ICONS.pgn}PGN</button>
-          <button class="act" id="aNew" type="button">${ICONS.undo}Leave</button>
-        </div><p class="status" aria-live="polite">${esc(statusText())}</p>`;
+          <button class="act" id="aNew" type="button">${ICONS.undo}${game.turns ? 'My games' : 'Leave'}</button>
+        </div>` + (game.turns && !r && hist.length && g.turn() !== game.human
+          ? `<div class="sent" role="status"><b>Move sent to ${esc(game.names[g.turn()])} ✓</b><small>⏳ ${esc(game.names[g.turn()])}'s turn · ${esc(timeLeftText(game.turns.due) || hoursText(game.turns.hours))} to move. We'll tell you when it's your turn.</small><div><button class="gold" id="sMine" type="button">My games</button><button class="ghost" id="sHome" type="button">Back to Home</button></div></div>`
+          : `<p class="status" aria-live="polite">${esc(statusText())}</p>`);
+      if ($('sMine')) { $('sMine').onclick = () => exitTurn('friends'); $('sHome').onclick = () => exitTurn(''); }
       $('aDraw').onclick = () => room && room.send({ t: 'draw' });
       $('aFlip').onclick = () => { orient = orient === 'w' ? 'b' : 'w'; render(); };
       $('aResign').onclick = resign; $('aPgn').onclick = showPgn; $('aNew').onclick = () => leaveOnline(true);
@@ -1147,8 +1160,13 @@ html body .club-back{flex:none}
       + `<div class="row">${again}<button class="ghost" id="oNew" type="button">${online ? 'Leave room' : 'Change settings'}</button><button class="ghost" id="oPgn" type="button">Save PGN</button></div>`;
     if (!el) { el = document.createElement('section'); el.id = 'endCard'; el.className = 'end-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Game result'); document.body.appendChild(el); }
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+    if (online && game.turns) {                       // a game by turns: a rematch starts from My games
+      $('oAgain').textContent = 'My games'; $('oAgain').disabled = false; $('oNew').textContent = 'Back to Home';
+      $('oAgain').onclick = () => exitTurn('friends'); $('oNew').onclick = () => exitTurn('');
+    } else {
     $('oAgain').onclick = online ? () => room && room.send({ t: 'again' }) : rematch;
     $('oNew').onclick = online ? () => leaveOnline(false) : showSetup;
+    }
     $('oPgn').onclick = showPgn;
     $('oHide').onclick = () => { overlayHidden = true; render(); };
   }
@@ -1330,8 +1348,32 @@ html body .club-back{flex:none}
   }
 
   /* ---------- play with friends: rooms on the Royal Club room server (rc-room.js) ---------- */
-  const ROOM_KEY = 'rc-room-chess';
+  const ROOM_KEY = 'rc-room-chess', TURN_KEY = 'rc-room-chess-turn';
   let room = null, roomView = null;
+  /* A game by turns (/chess/?turn=CODE from the app's My games or a phone alert): each player moves whenever they
+     are free; the room server keeps the game and tells the other player. */
+  let turnCode = '';
+  const hoursText = (h) => (h === 24 ? '1 day' : h === 72 ? '3 days' : h + ' hours');
+  function timeLeftText(due) {
+    if (!due) return '';
+    const ms = Math.max(0, due - (Date.now() + ((game && game.skew) || 0))), h = Math.floor(ms / 3600e3);
+    return h >= 48 ? Math.floor(h / 24) + ' days' : h >= 1 ? h + 'h' : Math.max(1, Math.ceil(ms / 60e3)) + 'm';
+  }
+  /** Back to the app (Home, or My games under Friends), or to the site's home outside the app. */
+  function exitTurn(tab) {
+    if (room) room.close(); room = null; roomView = null; game = null; endCard(null);
+    try { localStorage.removeItem(TURN_KEY); } catch { /* storage off */ }
+    const P = window.parent;
+    if (window.rcInLayer && P && P !== window && P.rcLayer) { if (tab) P.dispatchEvent(new CustomEvent('rc:open-tab', { detail: tab })); P.rcLayer.close(); return; }
+    location.href = '/';
+  }
+  async function openTurn(code) {
+    turnCode = code;
+    const me = RC && await RC.roomAuth();
+    if (!me) { showSetup(); document.querySelector('.mode[data-mode="multiplayer"]')?.click(); mpError('Sign in with your Ambaro username to play by turns.', true); return; }
+    try { localStorage.removeItem(TURN_KEY); } catch { /* storage off */ }
+    openRoom({ t: 'turnOpen', game: 'chess', code, token: RC.deviceToken(), auth: me.token }, TURN_KEY);
+  }
   const RC = window.RCRoom;
   function seatName(i) { const s = roomView && roomView.seats[i]; return s ? s.name : 'Your friend'; }
   function mpError(msg, signIn) {
@@ -1341,11 +1383,11 @@ html body .club-back{flex:none}
     const u = RC && RC.roomUser();
     $('mpWho').textContent = u ? 'Playing as ' + u : 'Sign in needed';
   }
-  function openRoom(first) {
+  function openRoom(first, key) {
     if (!RC || !RC.serverUrl()) { mpError('Online rooms are not switched on for this version yet.'); return; }
     if (room) room.close();
     room = RC.connect({
-      game: 'chess', roomKey: ROOM_KEY, first,
+      game: 'chess', roomKey: key || ROOM_KEY, first, noLast: key === TURN_KEY,
       onState: onRoomState,
       onMessage: (m) => { if (chat) chat.receive(m); },
       onError: (msg, fatal, auth) => {
@@ -1373,6 +1415,7 @@ html body .club-back{flex:none}
     openRoom({ t: 'join', game: 'chess', code, passcode: pass, token: RC.deviceToken(), name: me.username, auth: me.token });
   }
   function leaveOnline(ask) {
+    if (game && game.turns) { exitTurn('friends'); return; }
     const go = () => { if (room) room.leave(); room = null; roomView = null; game = null; $('mpCode').value = ''; $('mpPass').value = ''; eye.refresh(); if (chat) chat.setVisible(false); showSetup(); };
     const running = game && game.mode === 'online' && !isOver();
     if (ask && running && typeof window.rcConfirm === 'function') {
@@ -1386,7 +1429,7 @@ html body .club-back{flex:none}
     // messages appear as a bubble beside the sender's name bar (above or below the board)
     anchor: (seat) => { if (!roomView || !roomView.colors) return null; const c = roomView.colors.w === seat ? 'w' : 'b'; return document.querySelector('.bar[data-color="' + c + '"]'); } }) : null;
   if (chat) chat.setVisible(false);
-  const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.lead-group'), () => (roomView && room ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
+  const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.lead-group'), () => (roomView && room && !roomView.turns ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
   function onRoomState(v) {
     roomView = v;
     $('mpCode').value = ''; $('mpPass').value = '';   // never keep an old room's code and passcode in the join boxes
@@ -1451,7 +1494,7 @@ html body .club-back{flex:none}
       if (last) { sound.play(last.san.includes('#') ? 'mate' : last.san.includes('+') ? 'check' : last.captured ? 'capture' : /^O-O/.test(last.san) ? 'castle' : 'move'); buzz(g.inCheck() ? [30, 40, 30] : 15); }
     }
     game.names = names; game.isHost = v.host; game.skew = v.now - Date.now();
-    game.drawOffer = v.drawOffer; game.abandon = v.abandon;
+    game.drawOffer = v.drawOffer; game.abandon = v.abandon; game.turns = v.turns || null;
     game.clock = v.clock ? { w: v.clock.w, b: v.clock.b } : null; turnStart = Date.now(); paused = false;
     if (v.result && !game.result) game.ended = false;
     game.result = v.result;
@@ -1459,8 +1502,10 @@ html body .club-back{flex:none}
   }
   if (RC) {
     paintWho(); window.addEventListener('storage', paintWho);
-    if (RC.saved(ROOM_KEY) && RC.serverUrl()) openRoom(null);                 // a refresh or dropped connection: back to the same seat
     const qs = new URLSearchParams(location.search), q = qs.get('room'), qp = (qs.get('pass') || '').replace(/\D/g, '').slice(0, 4);
+    const qt = (qs.get('turn') || '').toUpperCase();
+    if (/^[A-Z]{5}$/.test(qt)) { history.replaceState(null, '', location.pathname); openTurn(qt); }
+    else if (RC.saved(ROOM_KEY) && RC.serverUrl()) openRoom(null);                 // a refresh or dropped connection: back to the same seat
     if (q) { $('mpCode').value = q.toUpperCase().slice(0, 4); if (qp) $('mpPass').value = qp; document.querySelector('.mode[data-mode="multiplayer"]').click(); }
   }
   // Android back (app-mode.js): from the room, leave it; during an online game, ask first.

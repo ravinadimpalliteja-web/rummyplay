@@ -3,17 +3,19 @@
    coins or a level (src/economy/rules.ts SHOP). The choice is kept on this phone in localStorage rc-app-bg.
    dark/mid/light/bar are the deep colours used by the game lobbies and menus (and the app for the dark looks).
    Festive Cream is the one light look: the app tabs turn cream (shellVars + .rx-light in app-shell.css) under a maroon
-   band with the logo, while the game lobbies and menus, which are drawn for a deep background, use that maroon. */
+   band with the logo, while the game lobbies and menus, which are drawn for a deep background, use that maroon.
+   Peacock Majesty adds painted art on top of its colours (public/rc-peacock.css, loaded by app-mode.js); its picture
+   (art) shows in the Rewards picker. */
 import { useSyncExternalStore } from "react";
 
-export interface Bg { id: string; name: string; dark: string; mid: string; light: string; bar: string; cream?: boolean }
+export interface Bg { id: string; name: string; dark: string; mid: string; light: string; bar: string; cream?: boolean; art?: string }
 export const BGS: Bg[] = [
   { id: "bg-emerald", name: "Royal Emerald", dark: "#072A20", mid: "#0B3B2D", light: "#1B6B50", bar: "#0E3F31" },
   { id: "bg-ruby", name: "Royal Maroon", dark: "#2C0207", mid: "#4A0510", light: "#7A1426", bar: "#3A040C" },
   { id: "bg-cream", name: "Royal Ivory", dark: "#3E030B", mid: "#5A0612", light: "#8A1E30", bar: "#4A0510", cream: true },
   { id: "bg-indigo", name: "Midnight Indigo", dark: "#0B1030", mid: "#18205A", light: "#2C3A8C", bar: "#121A48" },
   { id: "bg-purple", name: "Royal Purple", dark: "#1C0A2E", mid: "#33124F", light: "#5A2A86", bar: "#2A0F42" },
-  { id: "bg-peacock", name: "Peacock Teal", dark: "#04222A", mid: "#0A3F4C", light: "#157A8C", bar: "#08323D" },
+  { id: "bg-peacock", name: "Peacock Majesty", dark: "#04241D", mid: "#0A3C30", light: "#14634E", bar: "#03201A", art: "/themes/peacock/preview.webp" },
 ];
 const KEY = "rc-app-bg";
 let current = (() => { try { const v = window.localStorage.getItem(KEY); return BGS.some(b => b.id === v) ? v! : BGS[0].id; } catch { return BGS[0].id; } })();

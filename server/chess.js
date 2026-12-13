@@ -17,6 +17,7 @@
  */
 const { Chess } = require('./chess-engine');
 const { recordGame } = require('./results');
+const { notify } = require('./notify');
 
 const MAX_SEATS = 2;
 const ABANDON_SECS = 90;
@@ -79,6 +80,7 @@ class ChessRoom {
       colors: g.colors, color: this.colorOf(seat), sans: g.chess.history().map((m) => m.san), tcGame: g.tc,
       clock: g.clock ? { w: this.left('w'), b: this.left('b'), running: g.phase === 'playing' && g.chess.history().length > 0 ? g.chess.turn() : null } : null,
       result: g.result, drawOffer: g.drawOffer, abandon: g.abandon,
+      turns: this.turns ? { hours: this.turns.hours, due: g.due || null } : undefined,
     };
   }
 
@@ -106,6 +108,7 @@ class ChessRoom {
       turnStart: Date.now(), result: null, drawOffer: null, abandon: null,
       uids: { w: (this.seats[colors.w] || {}).uid || null, b: (this.seats[colors.b] || {}).uid || null },   // for stats
     };
+    if (this.turns) { this.game.clock = null; this.game.tc = null; this.game.due = Date.now() + this.turns.hours * 3600e3; this.game.reminded = false; }
     this.schedule();
   }
 
@@ -120,6 +123,43 @@ class ChessRoom {
     // stats: win / loss / draw for both players (a player who abandoned already lost by the result)
     const out = (c) => (result === '1/2-1/2' ? 'draw' : (result === '1-0') === (c === 'w') ? 'win' : 'loss');
     recordGame('chess', [{ uid: g.uids && g.uids.w, outcome: out('w') }, { uid: g.uids && g.uids.b, outcome: out('b') }]);
+    if (this.turns) {                     // by turns: tell both players how it ended
+      this.turns.at = Date.now();
+      for (const c of ['w', 'b']) {
+        const s = this.seats[g.colors[c]], o = this.seats[g.colors[c === 'w' ? 'b' : 'w']];
+        if (!s || !o) continue;
+        const res = out(c), why = reason === 'no move in time' ? (res === 'loss' ? ' (time ran out)' : ` (${o.name} ran out of time)`) : '';
+        notify(s.uid, { title: res === 'win' ? 'You won! 👑' : res === 'draw' ? 'Draw' : 'Game over',
+          body: (res === 'win' ? `You beat ${o.name} in Chess` : res === 'draw' ? `Chess with ${o.name} ended in a draw` : `${o.name} won the Chess game`) + why,
+          code: this.code, game: 'chess' });
+      }
+    }
+  }
+
+  /* ---------- by turns: each player has hours, not minutes, to move; nobody needs to be online ---------- */
+  /** When this room next needs the server: the move deadline or the halfway reminder. */
+  wakeAt() {
+    const g = this.game;
+    if (!this.turns || !g || g.phase !== 'playing' || !g.due) return null;
+    return g.reminded ? g.due : g.due - this.turns.hours * 1800e3;
+  }
+  /** Deadlines that have passed: the halfway reminder, then the loss for not moving in time. */
+  checkDue(now = Date.now()) {
+    const g = this.game;
+    if (!this.turns || !g || g.phase !== 'playing' || !g.due) return;
+    if (now >= g.due) {
+      const c = g.chess.turn();
+      this.end(c === 'w' ? '0-1' : '1-0', 'no move in time');
+      return this.broadcast();
+    }
+    if (!g.reminded && now >= g.due - this.turns.hours * 1800e3) {
+      g.reminded = true;
+      const s = this.seats[g.colors[g.chess.turn()]], o = this.seats[g.colors[g.chess.turn() === 'w' ? 'b' : 'w']];
+      const left = Math.max(1, Math.round((g.due - now) / 3600e3));
+      if (s && o) notify(s.uid, { title: `${left} hour${left === 1 ? '' : 's'} left ⏳`, body: `Make your Chess move vs ${o.name} before time runs out.`, code: this.code, game: 'chess' });
+      this.broadcast();
+    }
+    this.schedule();
   }
 
   onlyKing(color) {
@@ -131,6 +171,15 @@ class ChessRoom {
   schedule() {
     this.clearTimer();
     const g = this.game;
+    if (this.turns) {
+      if (g && g.phase === 'playing') {
+        const st = g.chess.status();
+        if (st.over) { this.end(st.result, st.reason); return this.broadcast(); }
+        const at = this.wakeAt();
+        if (at) this.timer = setTimeout(() => { this.timer = null; this.checkDue(); }, Math.min(Math.max(0, at - Date.now()) + 20, 2 ** 31 - 1));
+      }
+      return this.broadcast();
+    }
     if (g && g.phase === 'playing') {
       const st = g.chess.status();
       if (st.over) { this.end(st.result, st.reason); return this.broadcast(); }
@@ -176,6 +225,7 @@ class ChessRoom {
   handle(seat, m) {
     const g = this.game;
     const host = this.hostSeat() === seat;
+    if (this.turns && ['side', 'time', 'start', 'again', 'addBot', 'removeBot'].includes(m.t)) throw new Error('Start a new game by turns from My games');
     switch (m.t) {
       case 'side':
         if (!host) throw new Error('Only the host can choose the colours');
@@ -189,6 +239,7 @@ class ChessRoom {
         this.tc = m.value; return this.broadcast();
       case 'addBot': case 'removeBot':
         throw new Error('Chess rooms are for two friends');
+
       case 'start':
         if (!host) throw new Error('Only the host can start the game');
         return this.start();
@@ -212,6 +263,11 @@ class ChessRoom {
         }
         g.turnStart = Date.now(); g.drawOffer = null;
         this.seats[seat].missed = 0;
+        if (this.turns) {
+          g.due = Date.now() + this.turns.hours * 3600e3; g.reminded = false; g.nudged = false; this.turns.at = Date.now();
+          const next = this.seats[g.colors[g.chess.turn()]];
+          if (next && !g.chess.status().over) notify(next.uid, { title: `${this.seats[seat].name} moved in Chess ♟`, body: `Your turn! ${mv.san}. You have ${this.turns.hours >= 24 ? this.turns.hours / 24 + ' day' + (this.turns.hours > 24 ? 's' : '') : this.turns.hours + ' hours'} to reply.`, code: this.code, game: 'chess' });
+        }
         return this.schedule();
       }
       case 'resign': {
@@ -229,6 +285,7 @@ class ChessRoom {
       }
       case 'leave': {
         const s = this.seats[seat];
+        if (this.turns) { s.ws = null; s.connected = false; this.broadcast(); return true; }   // by turns: the game waits for them
         if (!g || g.phase !== 'playing') {                    // waiting room or finished game: free the seat
           this.seats[seat] = null;
           if (this.humans().length === 0) this.destroy();

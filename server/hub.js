@@ -16,7 +16,8 @@ const { LudoRoom } = require('./ludo');
 const { EkahRoom } = require('./ekah');
 const { SudokuRoom } = require('./sudoku');
 const { ChessRoom } = require('./chess');
-const { playerFor, AuthError } = require('./auth');
+const { playerFor, playerForToken, friendsOf, AuthError } = require('./auth');
+const { notify } = require('./notify');
 const { recordGame, quitters } = require('./results');
 const persist = require('./persist');
 
@@ -279,6 +280,7 @@ function restore(texts) {
       if (!room.code || rooms.has(room.code) || room.dead) continue;
       rooms.set(room.code, track(room));
       if (typeof room.resume === 'function') room.resume();
+      if (room.turns && room.game) room.schedule();      // by turns: deadlines keep running with nobody online
       n++;
     } catch (e) { console.error('restore room', e); }
   }
@@ -332,7 +334,7 @@ function handle(ws, m) {
       if (ws.ctx) throw new Error('You are already in a room');
       if (!tokenOk(m.token)) throw new Error('Bad session');
       if (!/^\d{4}$/.test(String(m.passcode))) throw new Error('The passcode must be 4 digits');
-      if (rooms.size >= 500) throw new Error('The server is busy - try again soon');
+      if (liveRooms() >= 500) throw new Error('The server is busy - try again soon');
       let code;
       do { code = Array.from({ length: 4 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join(''); } while (rooms.has(code));
       const room = makeRoom(gameKind(m), code, String(m.passcode), SPEED, { quick: m.quick === true });
@@ -341,6 +343,17 @@ function handle(ws, m) {
       room.seats[0] = { token: m.token, uid: who ? who.id : null, name: who ? who.username : cleanName(m.name), connected: false, ws: null, missed: 0 };
       room.hostToken = m.token;
       return attach(ws, room, 0, m.av);
+    }
+    case 'turnOpen': {                         // open a game played by turns: the signed-in player's own seat
+      if (!tokenOk(m.token)) throw new Error('Bad session');
+      const room = rooms.get(String(m.code || '').toUpperCase().trim());
+      const who = m._player;
+      const seat = room && room.turns && who ? room.seats.findIndex((s) => s && s.uid === who.id) : -1;
+      if (seat < 0) return send(ws, { t: 'err', msg: 'That game was not found. It may have finished a while ago.', gone: true });
+      if (ws.ctx && ws.ctx.room !== room) detach(ws);
+      room.seats[seat].token = m.token;           // this device can now reconnect with hello, like any room
+      room.seats[seat].name = who.username || room.seats[seat].name;
+      return attach(ws, room, seat, m.av);
     }
     case 'join': {
       if (ws.ctx) throw new Error('You are already in a room');
@@ -414,10 +427,10 @@ function message(ws, raw) {
   if (!m || typeof m.t !== 'string') return;
   if (m.t === 'pong') return;                       // answer to our {t:"ping"} (see heartbeat)
   delete m._player;
-  if (m.t === 'create' || m.t === 'join') {         // these need the player's sign-in checked first
+  if (m.t === 'create' || m.t === 'join' || m.t === 'turnOpen') {   // these need the player's sign-in checked first
     if (ws.checking) return;
     ws.checking = true;
-    playerFor(m)
+    (m.t === 'turnOpen' ? playerForToken(m.auth) : playerFor(m))
       .then((who) => { m._player = who; handle(ws, m); })
       .catch((e) => send(ws, { t: 'err', msg: e instanceof AuthError ? e.message : (e && e.message) || 'Error', ...(e instanceof AuthError ? { auth: true } : {}) }))
       .finally(() => { ws.checking = false; });
@@ -440,10 +453,145 @@ function heartbeat() {
 
 /** Every minute: rooms nobody has been in for 30 minutes are removed. */
 function sweep(now = Date.now()) {
-  for (const [code, room] of rooms) if (room.connectedHumans().length === 0 && now - room.lastActive > ROOM_IDLE_MS) { room.destroy(); rooms.delete(code); changed(code); }
+  for (const [code, room] of rooms) {
+    if (room.connectedHumans().length) continue;
+    const old = room.turns
+      ? now - (room.turns.at || room.lastActive) > (room.game && room.game.phase !== 'gameEnd' ? TURN_KEEP_MS : TURN_DONE_KEEP_MS)
+      : now - room.lastActive > ROOM_IDLE_MS;
+    if (old) { room.destroy(); rooms.delete(code); changed(code); }
+  }
 }
 
-/** True while anything needs the server to stay awake (open sockets or rooms that still exist). */
-const busy = () => sockets.size > 0 || rooms.size > 0;
+/** True while anything needs the server to stay awake (open sockets or live rooms). Games by turns only need it at
+    their next deadline: see nextWake(). */
+const liveRooms = () => { let n = 0; for (const r of rooms.values()) if (!r.turns) n++; return n; };
+const busy = () => sockets.size > 0 || liveRooms() > 0;
+/** The earliest time a game by turns needs the server (a deadline, a reminder, or the computer playing), or null. */
+function nextWake() {
+  let at = null;
+  for (const r of rooms.values()) {
+    if (!r.turns || typeof r.wakeAt !== 'function') continue;
+    const w = r.wakeAt();
+    if (w && (at === null || w < at)) at = w;
+  }
+  return at;
+}
+/** Runs the deadlines that have passed (called when the server wakes up for one). */
+function runDue(now = Date.now()) {
+  for (const r of rooms.values()) if (r.turns && typeof r.checkDue === 'function') { try { r.checkDue(now); } catch (e) { console.error('turns due', r.code, e); } }
+}
 
-module.exports = { rooms, sockets, connected, message, closed, heartbeat, sweep, busy, CONFIG, SPEED, Room, cleanChat, STICKERS, saver, takeChanged, restore };
+/* ---------- games by turns (HTTP): start one, list mine, nudge ----------
+   The player is identified by their Supabase access token. A game by turns is an ordinary Chess or Ludo room with
+   room.turns = { hours, at, by }: every player's seat is reserved for their account, nobody needs to be online, and
+   each player has `hours` to move (rooms: chess.js / ludo.js). Players open it with {t:'turnOpen', code, auth}. */
+const TURN_HOURS = [12, 24, 72];
+const TURN_MAX_ACTIVE = 10;
+const TURN_KEEP_MS = 30 * 24 * 3600e3;        // a game nobody has touched for 30 days is removed
+const TURN_DONE_KEEP_MS = 3 * 24 * 3600e3;    // finished games stay in My games for 3 days
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const mineOf = (uid) => [...rooms.values()].filter((r) => r.turns && r.seats.some((s) => s && s.uid === uid));
+const activeOf = (uid) => mineOf(uid).filter((r) => r.game && r.game.phase !== 'gameEnd');
+const turnSeatOf = (r) => {
+  const g = r.game;
+  if (!g || g.phase === 'gameEnd') return -1;
+  if (r.kind === 'chess') return g.colors[g.chess.turn()];
+  return g.order[g.turnIdx];
+};
+function lastText(r) {
+  const g = r.game;
+  if (!g) return '';
+  if (r.kind === 'chess') {
+    const h = g.chess.history();
+    if (!h.length) return 'New game';
+    const by = r.seats[g.colors[h.length % 2 === 1 ? 'w' : 'b']];
+    return `${by ? by.name : 'Someone'} played ${h[h.length - 1].san}`;
+  }
+  const l = g.last, by = l && r.seats[l.seat];
+  if (!l || !by) return 'New game';
+  return l.kind === 'roll' ? `${by.name} rolled a ${l.value}` : l.kind === 'skip' ? `${by.name}'s turn was skipped` : l.cuts && l.cuts.length ? `${by.name} cut a token` : l.home ? `${by.name} brought a token home` : `${by.name} moved`;
+}
+function summary(r, uid) {
+  const g = r.game, me = r.seats.findIndex((s) => s && s.uid === uid), turn = turnSeatOf(r);
+  let result = null;
+  if (g && g.phase === 'gameEnd') {
+    if (r.kind === 'chess') {
+      const res = g.result && g.result.result, c = r.colorOf(me);
+      result = res === '1/2-1/2' ? 'draw' : (res === '1-0') === (c === 'w') ? 'won' : 'lost';
+    } else { const k = g.ranks.indexOf(me); result = k === 0 ? 'won' : 'place' + (k + 1); }
+  }
+  return {
+    code: r.code, game: r.kind, hours: r.turns.hours, by: r.turns.by,
+    players: r.seats.map((s, i) => (s ? { seat: i, id: s.uid || null, name: s.name, av: s.av || null, me: i === me, bot: !!s.bot } : null)).filter(Boolean),
+    yourTurn: turn === me, turnName: turn >= 0 && r.seats[turn] ? r.seats[turn].name : null, turnBot: turn >= 0 && !!(r.seats[turn] && r.seats[turn].bot),
+    due: r.kind === 'chess' ? (g && g.due) || null : r.turnDue || null,
+    phase: g && g.phase === 'gameEnd' ? 'gameEnd' : 'playing', result, last: lastText(r), at: r.turns.at || r.lastActive,
+    nudged: r.kind === 'chess' ? !!(g && g.nudged) : !!r.nudged,
+  };
+}
+class TurnsError extends Error {}
+/** One by-turns request. Returns [status, body]. */
+async function turnsApi(method, path, body, token) {
+  let who;
+  try { who = await playerForToken(token); } catch (e) { return [401, { error: e instanceof AuthError ? e.message : 'Sign in again, please.' }]; }
+  try {
+    if (method === 'GET' && path === '/turns/mine') {
+      const list = mineOf(who.id).map((r) => summary(r, who.id));
+      list.sort((a, b) => (b.yourTurn - a.yourTurn) || ((a.phase === 'gameEnd') - (b.phase === 'gameEnd')) || (b.at - a.at));
+      return [200, { games: list }];
+    }
+    if (method === 'POST' && path === '/turns/new') {
+      const b = body || {};
+      const game = b.game === 'chess' || b.game === 'ludo' ? b.game : null;
+      if (!game) throw new TurnsError('Pick Chess or Ludo');
+      const hours = TURN_HOURS.includes(Number(b.hours)) ? Number(b.hours) : 24;
+      const friends = Array.isArray(b.friends) ? b.friends.filter((f) => f && UUID_RE.test(String(f.id))) : [];
+      const ids = [...new Set(friends.map((f) => String(f.id).toLowerCase()))].filter((id) => id !== who.id);
+      if (game === 'chess' ? ids.length !== 1 : ids.length < 1 || ids.length > 3) throw new TurnsError(game === 'chess' ? 'Pick one friend for Chess' : 'Pick 1 to 3 friends for Ludo');
+      if (activeOf(who.id).length >= TURN_MAX_ACTIVE) throw new TurnsError(`You already have ${TURN_MAX_ACTIVE} games going. Finish one first.`);
+      if (rooms.size >= 20000) throw new TurnsError('The server is busy - try again soon');
+      const mine = await friendsOf(token, who.id);
+      const notFriend = ids.find((id) => !mine.has(id));
+      if (notFriend) throw new TurnsError('You can only play by turns with your friends');
+      let code;
+      do { code = Array.from({ length: 5 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join(''); } while (rooms.has(code));
+      const room = makeRoom(game, code, String(crypto.randomInt(10000)).padStart(4, '0'), SPEED, { quick: b.quick === true });
+      room.turns = { hours, at: Date.now(), by: who.username };
+      const seatTok = () => 'turn' + crypto.randomBytes(12).toString('hex');
+      const av = (v) => (typeof v === 'string' && AV_RE.test(v) ? v : null);
+      room.seats[0] = { token: seatTok(), uid: who.id, name: who.username, av: av(b.av), connected: false, ws: null, missed: 0 };
+      ids.forEach((id, i) => {
+        const f = friends.find((x) => String(x.id).toLowerCase() === id);
+        room.seats[i + 1] = { token: seatTok(), uid: id, name: cleanName(f.name), av: av(f.av), connected: false, ws: null, missed: 0 };
+      });
+      room.hostToken = room.seats[0].token;
+      rooms.set(code, track(room));
+      if (game === 'chess') room.newGame({ w: 0, b: 1 }); else room.newGame();
+      const what = game === 'chess' ? 'Chess' : 'Ludo';
+      for (let i = 1; i < room.seats.length; i++) {
+        const s = room.seats[i];
+        if (s) notify(s.uid, { title: `${who.username} challenged you to ${what} ${game === 'chess' ? '♟' : '🎲'}`, body: game === 'chess' ? `${who.username} plays White. Play by turns, whenever you're free.` : 'Play by turns, whenever you\'re free.', code, game });
+      }
+      changed(code);
+      return [200, { code, game: summary(room, who.id) }];
+    }
+    if (method === 'POST' && path === '/turns/nudge') {
+      const r = rooms.get(String((body && body.code) || '').toUpperCase());
+      const me = r && r.turns ? r.seats.findIndex((s) => s && s.uid === who.id) : -1;
+      if (me < 0) throw new TurnsError('That game was not found');
+      const turn = turnSeatOf(r), t = r.seats[turn];
+      if (turn < 0 || turn === me || !t || t.bot) throw new TurnsError('Nobody to nudge right now');
+      const g = r.game, flag = r.kind === 'chess' ? g : r;
+      if (flag.nudged) throw new TurnsError('Already nudged. You can nudge again after their move.');
+      flag.nudged = true;
+      notify(t.uid, { title: `${who.username} nudged you 👋`, body: `Your ${r.kind === 'chess' ? 'Chess' : 'Ludo'} move is waiting.`, code: r.code, game: r.kind });
+      changed(r.code);
+      return [200, { ok: true }];
+    }
+    return [404, { error: 'Not found' }];
+  } catch (e) {
+    return [e instanceof TurnsError ? 400 : 500, { error: e instanceof TurnsError ? e.message : 'Something went wrong. Please try again.' }];
+  }
+}
+
+module.exports = { rooms, sockets, connected, message, closed, heartbeat, sweep, busy, nextWake, runDue, turnsApi, whoIs: playerForToken, CONFIG, SPEED, Room, cleanChat, STICKERS, saver, takeChanged, restore };

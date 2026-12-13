@@ -20,8 +20,9 @@ const alarms = [], store = new Map();
 const storage = {
   setAlarm: async (t) => { alarms.push(t); },
   list: async ({ prefix }) => new Map([...store].filter(([k]) => k.startsWith(prefix))),
-  put: async (o) => { for (const [k, v] of Object.entries(o)) store.set(k, v); },
+  put: async (o, v) => { if (typeof o === "string") { store.set(o, v); return; } for (const [k, x] of Object.entries(o)) store.set(k, x); },
   delete: async (keys) => { for (const k of keys) store.delete(k); },
+  get: async (k) => store.get(k),
 };
 const fakeCtx = () => ({ acceptWebSocket: (ws) => accepted.push(ws), getWebSockets: () => accepted.filter((w) => !w.closed), storage, blockConcurrencyWhile: (fn) => fn() });
 let dobj = new mod.Rooms(fakeCtx(), {});
@@ -112,4 +113,30 @@ for (const ws of [...dobj.sockets.keys()]) dobj.webSocketClose(ws);
 const before = alarms.length;
 await dobj.alarm();
 assert.equal(alarms.length, before, 'no rooms: no new alarm, the object can sleep');
-console.log('cloudflare room server: ok (create, join, wrong passcode, ping/pong heartbeat, stray and oversized messages, alarm keep-alive, rooms saved and restored, players keep their seats after the object sleeps)');
+// games by turns over HTTP: started with the player's sign-in; with no live rooms the object sleeps until the next
+// deadline (an alarm hours away, not every 20 s); the phone list for alerts is kept per player
+const auth = (await import('../auth.js')).default;
+const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222';
+auth.setVerifier(async (t) => ({ id: t === 'tk-a' ? A : B, username: t === 'tk-a' ? 'Priya' : 'Ravi' }));
+auth.setFriendsLookup(async (_t, uid) => new Set([uid === A ? B : A]));
+const http = (method, path, body, token) => ({ url: 'https://rooms.test' + path, method, text: async () => (body ? JSON.stringify(body) : ''),
+  headers: { get: (h) => (h === 'Authorization' ? 'Bearer ' + token : null) } });
+let r = await mod.default.fetch(http('OPTIONS', '/turns/new'), env); assert.equal(r.status, 204);
+r = await mod.default.fetch(http('POST', '/turns/new', { game: 'chess', hours: 24, friends: [{ id: B, name: 'Ravi' }] }, 'tk-a'), env);
+assert.equal(r.status, 200, r.body);
+const tcode = JSON.parse(r.body).code;
+assert.ok(hub.rooms.get(tcode).turns, 'a game by turns was made');
+assert.ok(store.has('room:' + tcode), 'and saved straight away');
+assert.equal(hub.busy(), false);
+assert.ok(dobj.alarmAt > Date.now() + 11 * 3600e3, 'the next alarm is the halfway reminder, hours away');
+r = await mod.default.fetch(http('GET', '/turns/mine', null, 'tk-b'), env);
+assert.equal(JSON.parse(r.body).games[0].code, tcode);
+r = await mod.default.fetch(http('POST', '/turns/device', { token: 'phone-1' }, 'tk-b'), env);
+assert.equal(r.status, 200);
+assert.deepEqual(await storage.get('dev:' + B), ['phone-1']);
+r = await mod.default.fetch(http('POST', '/turns/device', { token: 'phone-1', remove: true }, 'tk-b'), env);
+assert.deepEqual(await storage.get('dev:' + B), []);
+hub.rooms.get(tcode).game.due = Date.now() - 1;
+await dobj.alarm();
+assert.equal(hub.rooms.get(tcode).game.phase, 'gameEnd', 'the alarm runs the deadline');
+console.log('cloudflare room server: ok (create, join, wrong passcode, ping/pong heartbeat, stray and oversized messages, alarm keep-alive, rooms saved and restored, players keep their seats after the object sleeps, games by turns over HTTP with deadline alarms)');

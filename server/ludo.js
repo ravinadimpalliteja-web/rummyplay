@@ -16,6 +16,8 @@
 const crypto = require('crypto');
 const { recordWin, recordGame, byPlace, quitters } = require('./results');
 const { BOT_DELAY_MS, addBot, removeBot } = require('./room-bots');
+const { notify } = require('./notify');
+const SKIPS_TO_BOT = 3;            // by turns: after this many missed turns in a row a computer player takes the seat
 
 const COLORS = ['red', 'green', 'yellow', 'blue'];
 const START = { red: 0, green: 13, yellow: 26, blue: 39 };
@@ -255,7 +257,7 @@ class LudoRoom {
     }
     return i;
   }
-  isAway(seat) { const s = this.seats[seat]; return !s || (!s.bot && (!s.connected || s.missed >= AWAY_AFTER_MISSES)); }
+  isAway(seat) { const s = this.seats[seat]; return !s || (!s.bot && !this.turns && (!s.connected || s.missed >= AWAY_AFTER_MISSES)); }
   isBot(seat) { const s = this.seats[seat]; return !!(s && s.bot); }
 
   view(seat) {
@@ -270,7 +272,8 @@ class LudoRoom {
     return {
       ...base,
       order: g.order, colors: g.colors, tokens: g.tokens, turn: turnOf(g), stage: g.phase, dice: g.dice, sixes: g.sixes,
-      moves: g.moves, ranks: g.ranks, last: g.last, deadline: this.deadline, moving: Date.now() < this.pauseUntil,
+      moves: g.moves, ranks: g.ranks, last: g.last, deadline: this.turns ? null : this.deadline, moving: Date.now() < this.pauseUntil,
+      turns: this.turns ? { hours: this.turns.hours, due: this.turnDue || null } : undefined,
       winCounts: this.resultSaved ? !!this.winCounts : undefined,   // the 1st place counts toward token unlocks
     };
   }
@@ -293,7 +296,8 @@ class LudoRoom {
   newGame() {
     const order = this.seats.map((s, i) => (s ? i : -1)).filter((i) => i >= 0);
     this.game = newGame(order, this.quick ? 2 : 4);
-    this.game.turnIdx = crypto.randomInt(order.length);
+    this.game.turnIdx = this.turns ? 0 : crypto.randomInt(order.length);   // by turns: whoever started the game rolls first
+    this.turnSeat = null; this.turnDue = null;
     for (const s of this.humans()) s.missed = 0;
     // who was a real, signed-in player when the game started (a seat a bot later takes over still counts as real)
     this.realAtStart = this.seats.map((s) => (s && !s.bot && s.uid ? s.uid : null));
@@ -310,6 +314,7 @@ class LudoRoom {
     this.clearTimer();
     const g = this.game;
     if (!g || g.phase === 'gameEnd') return this.broadcast();
+    if (this.turns) return this.scheduleTurns();
     if (this.connectedHumans().length === 0) return;                 // nobody here: the game pauses
     const at = (delay, fn) => { this.timer = setTimeout(() => { this.timer = null; fn(); }, Math.max(0, delay)); };
     const wait = this.pauseUntil - Date.now();
@@ -327,6 +332,66 @@ class LudoRoom {
     this.broadcast();
   }
 
+  /* ---------- by turns: hours (not seconds) to roll and move; nobody needs to be online ---------- */
+  scheduleTurns() {
+    const g = this.game;
+    const at = (delay, fn) => { this.timer = setTimeout(() => { this.timer = null; fn(); }, Math.min(Math.max(0, delay), 2 ** 31 - 1)); };
+    const wait = this.pauseUntil - Date.now();
+    if (wait > 0) { at(wait, () => this.schedule()); return this.broadcast(); }
+    const seat = turnOf(g);
+    if (this.turnSeat !== seat) {                    // a new player's turn: their clock starts and they hear about it
+      this.turnSeat = seat; this.turnDue = Date.now() + this.turns.hours * 3600e3; this.reminded = false; this.nudged = false;
+      this.turns.at = Date.now();
+      const s = this.seats[seat];
+      if (s && !s.bot && g.last) {
+        const last = g.last && this.seats[g.last.seat];
+        const what = !g.last ? 'The game has started' : last ? (g.last.kind === 'roll' ? `${last.name} rolled a ${g.last.value}` : g.last.kind === 'skip' ? `${last.name}'s turn was skipped` : g.last.cuts && g.last.cuts.length ? `${last.name} cut a token` : `${last.name} moved`) : 'Your turn';
+        notify(s.uid, { title: 'Your turn in Ludo 🎲', body: `${what}. Roll when you're free.`, code: this.code, game: 'ludo' });
+      }
+    }
+    if (g.phase === 'move') {
+      const forced = forcedMove(g, seat);
+      if (forced !== null) { at(this.ms(250), () => this.autoMove(seat, false, forced)); return this.broadcast(); }
+    }
+    if (this.isBot(seat)) at(this.ms(BOT_DELAY_MS), () => (g.phase === 'move' ? this.autoMove(seat, false) : this.autoRoll(seat, false)));
+    else at(this.wakeAt() - Date.now() + 20, () => this.checkDue());
+    this.broadcast();
+  }
+  /** When this room next needs the server: soon while the computer or an animation is playing, else the deadline. */
+  wakeAt() {
+    const g = this.game;
+    if (!this.turns || !g || g.phase === 'gameEnd') return null;
+    const seat = turnOf(g);
+    if (Date.now() < this.pauseUntil || this.isBot(seat) || this.turnSeat !== seat || (g.phase === 'move' && forcedMove(g, seat) !== null)) return Date.now() + 1500;
+    return this.reminded ? this.turnDue : this.turnDue - this.turns.hours * 1800e3;
+  }
+  checkDue(now = Date.now()) {
+    const g = this.game;
+    if (!this.turns || !g || g.phase === 'gameEnd') return;
+    const seat = turnOf(g), s = this.seats[seat];
+    if (now < this.pauseUntil || this.isBot(seat) || this.turnSeat !== seat) return this.schedule();
+    if (this.turnDue && now >= this.turnDue) return this.skipTurn(seat);
+    if (this.turnDue && !this.reminded && now >= this.turnDue - this.turns.hours * 1800e3) {
+      this.reminded = true;
+      const left = Math.max(1, Math.round((this.turnDue - now) / 3600e3));
+      if (s) notify(s.uid, { title: `${left} hour${left === 1 ? '' : 's'} left ⏳`, body: 'Your Ludo turn is waiting. Roll before your turn is skipped.', code: this.code, game: 'ludo' });
+    }
+    this.schedule();
+  }
+  /** Time ran out: the turn passes on. After SKIPS_TO_BOT missed turns in a row the computer plays that seat. */
+  skipTurn(seat) {
+    const g = this.game, s = this.seats[seat];
+    s.skips = (s.skips || 0) + 1;
+    g.last = { n: ++g.n, kind: 'skip', seat };
+    if (s.skips >= SKIPS_TO_BOT) {
+      s.bot = true; s.tookOver = true;
+      notify(s.uid, { title: 'A computer player took your seat', body: 'You missed 3 Ludo turns in a row, so the computer is playing for you.', code: this.code, game: 'ludo' });
+    }
+    advance(g);
+    this.turnSeat = null;
+    this.schedule();
+  }
+
   after() { this.pauseUntil = Date.now() + this.ms(animMs(this.game.last)); this.schedule(); }
   doRoll(seat) { roll(this.game, seat, crypto.randomInt(1, 7)); this.after(); }
   doMove(seat, i) { move(this.game, seat, i); this.saveResult(); this.after(); }
@@ -338,6 +403,15 @@ class LudoRoom {
     if (g && g.phase === 'gameEnd' && !this.statsSaved) {        // game over: everyone's stats (places 1st-4th)
       this.statsSaved = true;
       recordGame('ludo', byPlace(g.ranks, this.realAtStart || [], quitters(this.seats, this.realAtStart || [])));
+      if (this.turns) {
+        this.turns.at = Date.now();
+        const PLACE = ['1st', '2nd', '3rd', '4th'], winner = this.seats[g.ranks[0]];
+        g.ranks.forEach((seat, k) => {
+          const s = this.seats[seat];
+          if (s && s.uid) notify(s.uid, { title: k === 0 ? 'You won Ludo! 👑' : 'Ludo game over',
+            body: k === 0 ? 'You finished 1st. Tap for a rematch.' : `${winner ? winner.name : 'A player'} won. You finished ${PLACE[k]}.`, code: this.code, game: 'ludo' });
+        });
+      }
     }
     if (!g || !g.ranks.length || this.resultSaved) return;
     this.resultSaved = true;
@@ -367,6 +441,7 @@ class LudoRoom {
   /** Messages from a seated player. Returns true when the player left the room. */
   handle(seat, m) {
     const g = this.game;
+    if (this.turns && ['addBot', 'removeBot', 'start', 'again'].includes(m.t)) throw new Error('Start a new game by turns from My games');
     switch (m.t) {
       case 'addBot': return addBot(this, seat);
       case 'removeBot': return removeBot(this, seat);
@@ -383,7 +458,7 @@ class LudoRoom {
         if (g.phase === 'gameEnd') throw new Error('The game is over');
         if (turnOf(g) !== seat) throw new Error('It is not your turn');
         if (Date.now() < this.pauseUntil) throw new Error('Wait for the last move to finish');
-        this.seats[seat].missed = 0;
+        this.seats[seat].missed = 0; this.seats[seat].skips = 0;
         return m.t === 'roll' ? this.doRoll(seat) : this.doMove(seat, Number(m.token));
       }
       case 'react': {
@@ -396,6 +471,7 @@ class LudoRoom {
       }
       case 'leave': {
         const s = this.seats[seat];
+        if (this.turns) { s.ws = null; s.connected = false; this.broadcast(); return true; }   // by turns: the game waits for them
         if (!g) {                                   // lobby: free the seat
           this.seats[seat] = null;
           if (this.humans().length === 0) this.destroy(); else this.broadcast();
@@ -411,6 +487,7 @@ class LudoRoom {
   }
 
   onDetach(seat) {
+    if (this.turns) return this.broadcast();
     if (!this.game) return this.broadcast();
     if (this.connectedHumans().length === 0) return this.clearTimer();
     this.onTurnHolderChange(seat);

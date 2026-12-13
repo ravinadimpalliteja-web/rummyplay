@@ -884,3 +884,13 @@ html.rc-app .ld-screen .ld-status.ready{color:#FFE08A}
 :root.rc-ivory .ld-screen .ld-status.ready{color:var(--iv-maroon,#7A1F2B)}
 /* the Ludo table keeps clear of the status bar, the camera cut-out and the system buttons when they show */
 html.rc-app .ld-screen{padding-top:calc(4px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));padding-bottom:calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+
+/* games by turns: the "Move sent" card, whose turn it is, and the opening screen */
+.ld-sent{color:#3A1F0A;gap:6px;padding:12px 14px;border-radius:16px;background:var(--iv-card,#fffaf0);border:1px solid var(--iv-line,rgba(122,90,28,.25));box-shadow:0 4px 14px rgba(60,40,10,.12);box-sizing:border-box;max-width:440px}
+.ld-sent b{font-size:16px;color:var(--emerald,#0f6b4f)}
+.ld-sent small{font-size:13px;color:#5A3A12}
+.ld-sent div{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.ld-sent button{flex:1;min-height:44px;max-width:200px}
+.ld-turnline{display:block;margin-top:3px;font-size:13px;font-weight:700;opacity:.8}
+.ld-turnopen{min-height:100dvh;display:flex;flex-direction:column}
+.ld-turnopen-box{flex:1;display:grid;place-content:center;gap:14px;padding:24px 16px;text-align:center;font-size:16px}

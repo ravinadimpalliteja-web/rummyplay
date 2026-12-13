@@ -29,9 +29,10 @@ import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
 import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
+import { timeLeft } from "../lib/turns";
 
 
-const ROOM_KEY = "rc-ludo-room";
+const ROOM_KEY = "rc-ludo-room", TURN_KEY = "rc-ludo-turnroom";
 const COLOR_NAME: Record<Color, string> = { red: "Ruby", green: "Jade", yellow: "Saffron", blue: "Sapphire" };
 const PHRASES = ["🎲 Need a six!", "😈 Got you!", "😂 Back to home!", "🍀 Feeling lucky!", "🏃 Run for your life!", "👀 Watch your back!", "😡 Revenge is coming!", "🏆 Victory is mine!", "😎 Catch me if you can!", "👏 Well played."];
 const VICTIM = [6], HUNTER = [1, 2];   // what a computer player says when it is cut, or when it cuts
@@ -64,6 +65,7 @@ type LView = {
   phase: "lobby" | "playing" | "gameEnd"; seats: SeatInfo[];
   order?: number[]; colors?: Record<number, Color>; tokens?: Record<number, Tok[]>; turn?: number; stage?: "roll" | "move" | "gameEnd";
   dice?: number; sixes?: number; moves?: number[]; ranks?: number[]; last?: LudoEvent | null; deadline?: number | null; moving?: boolean;
+  turns?: { hours: number; due: number | null };   // a game by turns (hours per move)
   quick?: boolean;       // Quick Ludo room (2 tokens each), chosen by the host
   winCounts?: boolean;   // set once someone finishes 1st: whether that 1st place counts toward token unlocks
 };
@@ -91,6 +93,7 @@ const fromLocal = (g: Game, names: string[], mode: "practice" | "pass"): Table =
 
 function describe(l: LudoEvent, t: Table): string {
   const who = t.names[l.seat], you = who === "You";
+  if (isSkip(l)) return `${you ? "Your" : who + "'s"} turn was skipped (no move in time).`;
   if (l.kind === "roll") {
     if (l.outcome === "three-sixes") return `Three sixes in a row! ${you ? "Your" : who + "'s"} turn ends.`;
     if (l.outcome === "none") {
@@ -108,6 +111,9 @@ function describe(l: LudoEvent, t: Table): string {
   if (l.from.s === "base") return `${who} brought a token out.${again}`;
   return again ? `${who} moved ${l.value}.${again}` : "";
 }
+
+/* In a game by turns the server can skip a turn nobody played in time: {kind:"skip", seat}. */
+const isSkip = (l: LudoEvent | null) => (l as unknown as { kind: string } | null)?.kind === "skip";
 
 /* ---------- small sounds (Web Audio, starts after the first tap) ---------- */
 let ac: AudioContext | null = null;
@@ -346,7 +352,9 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
   </div>;
 }
 
-export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () => void; joinCode?: string; joinPass?: string }) {
+export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGames }: { onHome: () => void; joinCode?: string; joinPass?: string; turnCode?: string; onMyGames?: () => void }) {
+  /* A game by turns (turnCode) keeps its own saved room on this device, so it never replaces a live room. */
+  const RK = turnCode ? TURN_KEY : ROOM_KEY;
   type Sub = "lobby" | "room" | "table";
   const [sub, setSub] = useState<Sub>(joinCode ? "room" : "lobby");
   const [bots, setBotsState] = useState(() => { const n = Number(window.localStorage.getItem("rc-ludo-bots")); return n >= 1 && n <= 3 ? n : 3; });
@@ -479,7 +487,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
       if (m.t === "state") {
         const v = m as unknown as LView;
         if (v.game !== "ludo") return;
-        skew.current = v.now - Date.now(); saveRoom(v.code, ROOM_KEY); saveLastRoom("ludo", v.code, v.passcode); rejoining.current = null; setRoomMsg(""); setView(v); setRoomCode(""); setRoomPass("");
+        skew.current = v.now - Date.now(); saveRoom(v.code, RK); if (!turnCode) saveLastRoom("ludo", v.code, v.passcode); rejoining.current = null; setRoomMsg(""); setView(v); setRoomCode(""); setRoomPass("");
         const was = lastPhase.current; lastPhase.current = v.phase;
         if (v.phase !== "lobby" && (was === null || was === "lobby")) { setLocal(null); animatedN.current = null; setSub("table"); }
         else if (v.phase === "lobby" && was !== "lobby") setSub("room");
@@ -492,6 +500,11 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
           setRoomMsg(`Room ${r} has ended (everyone left, or the server restarted). Create a new room to play again.`);
         } else setRoomMsg(String(m.msg ?? "Something went wrong."));
         onRoomAuthError(m);
+      }
+      else if (turnCode && (m.t === "none" || m.t === "left")) {
+        // the seat on this device was lost: open the game again with the account (once)
+        saveRoom(null, RK); clientRef.current?.close(); clientRef.current = null;
+        if (m.t === "none" && !turnRetried.current) { turnRetried.current = true; openTurn(); }
       }
       else if (m.t === "none" || m.t === "left") {
         saveRoom(null, ROOM_KEY); lastPhase.current = null; setView(null); clientRef.current?.close(); clientRef.current = null;
@@ -509,9 +522,21 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
           }
         }
       }
-    }, setNet, { roomKey: ROOM_KEY, game: "ludo" });
+    }, setNet, { roomKey: RK, game: "ludo" });
   };
+  const turnRetried = useRef(false);
+  const openTurn = () => {
+    if (!turnCode) return;
+    setRoomMsg("");
+    void roomAccount().then(me => {
+      if (!me) { setRoomMsg(ROOM_SIGNIN_MSG); return; }
+      saveRoom(null, TURN_KEY);
+      openRoom({ t: "turnOpen", game: "ludo", code: turnCode, token: deviceToken(), auth: me.token });
+    });
+  };
+  const leaveTurn = () => { clientRef.current?.close(); clientRef.current = null; saveRoom(null, TURN_KEY); (onMyGames ?? onHome)(); };
   useEffect(() => {
+    if (turnCode) { openTurn(); return () => clientRef.current?.close(); }
     const code = savedRoom(ROOM_KEY);
     if (code && serverUrl()) openRoom({ t: "hello", game: "ludo", code, token: deviceToken() });
     return () => clientRef.current?.close();
@@ -605,6 +630,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   });
   const play = async (l: LudoEvent) => {
     const t = tableRef.current!;
+    if (isSkip(l)) return;
     if (l.kind === "roll") {
       setRollingSeat(l.seat);
       await throwDie(l.seat, l.value);
@@ -661,7 +687,7 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     const l = table.last;
     if (animatedN.current === null || !l || l.n < animatedN.current || l.n > animatedN.current + 1) {   // fresh table, resumed game, new game
       animatedN.current = l?.n ?? 0; settle();
-      if (l?.kind === "roll") setLastDie({ [l.seat]: l.value });
+      if (l?.kind === "roll" && !isSkip(l)) setLastDie({ [l.seat]: l.value });
       setMsg(l ? describe(l, table) : `${table.names[table.turn]}${table.names[table.turn] === "You" ? " go" : " goes"} first. Roll a 6 to bring a token out.`);
       return;
     }
@@ -703,6 +729,8 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
   });
   const secsLeft = online && view?.deadline != null && holdsTurn ? Math.max(0, Math.ceil((view.deadline - (Date.now() + skew.current)) / 1000)) : null;
   const showEnd = !!t && t.stage === "gameEnd" && !animating && !endHeld;
+  const byTurns = !!turnCode && !!view?.turns;
+  const hoursText = view?.turns ? (view.turns.hours === 24 ? "1 day" : view.turns.hours === 72 ? "3 days" : `${view.turns.hours} hours`) : "";
 
   /* Each finished game is reported once. When you finished 1st in a room against a real player, the room server
      adds the win to your account: read the new count and announce any token sets it unlocks on the finish screen. */
@@ -779,6 +807,12 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     </div>
     <p className="rs-note">Same rules either way. For a room, the host's choice counts.</p>
   </div>;
+  if (turnCode && !view) return <section className="ld-screen ld-turnopen">
+    <GameBar game="Ludo" chip={<span className="rc-chip plain">BY TURNS</span>} onBack={leaveTurn} backLabel="Back to My games" className="ld-bar" />
+    <div className="ld-turnopen-box">
+      {roomMsg ? <><p>{roomMsg}</p><button className="gold-button" onClick={leaveTurn}>Back to My games</button></> : <p>Opening your game…</p>}
+    </div>
+  </section>;
   if (sub === "lobby" || (sub === "room" && !view)) return <PlayStart className="ld-mode" game="Ludo" tagline="Race your tokens home. Cut, block and roll sixes."
     art={<LudoArt />} meta="2–4 players" passStart={() => startLocal("pass")}
     variant={{ label: "Game", value: quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "4 tokens" }, { id: "quick", name: "Quick", sub: "2 tokens" }], onChange: v => setQuick(v === "quick") }}
@@ -878,19 +912,21 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
     </div>;
   };
   const turnName = t.names[t.turn];
+  /* Games by turns: after your turn ends and it passes to a person, a "Move sent" card */
+  const sentTo = byTurns && !holdsTurn && !animating && t.stage !== "gameEnd" && t.last && t.last.seat === t.you && !isSkip(t.last) && !t.bots[t.turn] ? turnName : null;
   const yourMove = canRoll || (holdsTurn && t.stage === "move" && !animating);
   const hint = t.stage === "gameEnd" ? "Game over"
     : canRoll ? (t.mode === "pass" ? `${turnName}: tap the dice` : t.sixes > 0 ? "Tap the dice to roll again" : "Tap the dice to roll")
     : holdsTurn && t.stage === "move" && !animating ? "Tap a glowing token" : animating ? "Moving…" : `${turnName}'s turn`;
   return <section className="ld-screen">
     <PieceDefs />
-    <GameBar game="Ludo" chip={online && view ? <RoomChip code={view.code} pass={view.passcode} game="Ludo" /> : <span className="rc-chip plain">{t.mode === "pass" ? "PASS & PLAY" : "VS COMPUTER"}</span>}
-      onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
+    <GameBar game="Ludo" chip={byTurns ? <span className="rc-chip plain">BY TURNS</span> : online && view ? <RoomChip code={view.code} pass={view.passcode} game="Ludo" /> : <span className="rc-chip plain">{t.mode === "pass" ? "PASS & PLAY" : "VS COMPUTER"}</span>}
+      onBack={byTurns ? leaveTurn : () => setSub(online ? "room" : "lobby")} backLabel={byTurns ? "Back to My games" : online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
       <IconButton label={sound ? "Sound on" : "Sound off"} pressed={sound} onClick={() => { const v = !sound; setSound(v); try { window.localStorage.setItem("rc-ludo-sound", v ? "on" : "off"); } catch { /* ignore */ } }}><SoundIcon on={sound} /></IconButton>
       <MoreMenu items={[
         { label: "Board, tokens & speed", icon: <PaletteIcon />, onClick: () => setSheet("style") },
         { label: "How to play", icon: <RulesIcon />, onClick: () => setSheet("rules") },
-        online ? { label: "Leave room", onClick: leaveRoom, danger: true } : { label: "Back to the lobby", onClick: () => setSub("lobby") },
+        byTurns ? { label: "Back to My games", onClick: leaveTurn } : online ? { label: "Leave room", onClick: leaveRoom, danger: true } : { label: "Back to the lobby", onClick: () => setSub("lobby") },
       ]} />
     </GameBar>
     <div className="ld-main">
@@ -953,16 +989,23 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
             {unlockedNow.length > 0 ? <p className="ld-unlocked"><AmbaroIcon name="unlock" size={16} /> New tokens unlocked: <b>{unlockedNow.join(", ")}</b>. Try them from Style.</p>
               : winCounted && <p className="ld-unlocked"><AmbaroIcon name="trophy" size={16} /> This win counts toward new tokens · {realWins.wins} room win{realWins.wins === 1 ? "" : "s"} so far.</p>}
             <div className="ld-win-actions">
-              {online ? (view?.host ? <button className="gold-button" onClick={() => send({ t: "again" })}>Rematch</button> : <p className="ld-small">Waiting for the host to start a new game.</p>)
+              {byTurns ? <><button className="gold-button" onClick={leaveTurn}>My games</button><button className="ghost-button" onClick={() => { leaveTurn(); if (onMyGames) onHome(); }}>Back to Home</button></>
+              : <>{online ? (view?.host ? <button className="gold-button" onClick={() => send({ t: "again" })}>Rematch</button> : <p className="ld-small">Waiting for the host to start a new game.</p>)
                 : <button className="gold-button" onClick={() => startLocal(t.mode === "pass" ? "pass" : "practice")}>Rematch</button>}
-              <button className="ghost-button" onClick={() => (online ? leaveRoom() : setSub("lobby"))}>{online ? "Leave room" : "Back to lobby"}</button>
+              <button className="ghost-button" onClick={() => (online ? leaveRoom() : setSub("lobby"))}>{online ? "Leave room" : "Back to lobby"}</button></>}
             </div>
           </div>, document.body)}
         </div>
       </div>
       <div className="ld-seats bottom">{seatCard(3)}{seatCard(2)}</div>
       {/* one status line: what you should do on your turn, otherwise what just happened */}
-      <p className={`ld-status${yourMove ? " ready" : ""}`} aria-live="polite">{yourMove || !msg ? hint : msg}</p>
+      {byTurns && sentTo ? <div className="ld-status ld-sent" role="status">
+          <b>Move sent to {label(sentTo)} <span aria-hidden="true">✓</span></b>
+          <small>⏳ {label(sentTo)}'s turn · {timeLeft(view?.turns?.due ?? null) || hoursText} to move. We'll tell you when it's your turn.</small>
+          <div><button className="gold-button" onClick={leaveTurn}>My games</button><button className="ghost-button" onClick={() => { leaveTurn(); if (onMyGames) onHome(); }}>Back to Home</button></div>
+        </div>
+        : <p className={`ld-status${yourMove ? " ready" : ""}`} aria-live="polite">{yourMove || !msg ? hint : msg}
+          {byTurns && !holdsTurn && t.stage !== "gameEnd" && !animating && <small className="ld-turnline">⏳ {label(turnName)}'s turn · {timeLeft(view?.turns?.due ?? null) || hoursText} to move</small>}</p>}
       <span className="ld-grow" />
       {t.mode === "pass"
         ? <div className="rc-dock ld-bottom">
@@ -980,7 +1023,8 @@ export default function LudoGame({ onHome, joinCode, joinPass }: { onHome: () =>
         <li>Land on an opponent to <b>cut</b> them back to their yard. Start squares and <b>starred</b> squares are safe.</li>
         <li>A 6, a cut, or bringing a token home gives <b>another roll</b>. Three 6s in a row end your turn.</li>
         <li>Play goes on after the first finish, for 2nd and 3rd place.</li>
-        {online && <li>You have 15 seconds to roll and 15 to pick a token, then the game plays for you.</li>}
+        {byTurns ? <li>Playing by turns: you have {hoursText} for each turn. A missed turn is skipped; after 3 missed turns a computer player takes the seat.</li>
+          : online && <li>You have 15 seconds to roll and 15 to pick a token, then the game plays for you.</li>}
       </ul>
       <button className="gold-button" onClick={() => setSheet("none")}>Close</button>
     </div>}

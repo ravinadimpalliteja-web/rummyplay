@@ -59,4 +59,28 @@ async function playerFor(m) {
   return user;
 }
 
-module.exports = { playerFor, setVerifier, AuthError, required };
+/** The signed-in player for a by-turns request (Authorization: Bearer <Supabase access token>). Always checked. */
+async function playerForToken(token) {
+  token = String(token || '').trim();
+  if (!token || token.length > 4096) throw new AuthError('Sign in with your Ambaro username to play with friends.');
+  const hit = cache.get(token);
+  if (hit && hit.until > Date.now()) return hit.user;
+  const user = await verifier(token);
+  cache.set(token, { user, until: Date.now() + CACHE_MS });
+  return user;
+}
+
+/** The ids of the player's accepted friends (row-level security lets a player read only their own friendships). */
+async function supabaseFriends(token, uid) {
+  const rows = await getJson(`${SUPABASE_URL}/rest/v1/friendships?select=user_id,friend_id&status=eq.accepted`, token);
+  const out = new Set();
+  for (const r of Array.isArray(rows) ? rows : []) out.add(r.user_id === uid ? r.friend_id : r.user_id);
+  out.delete(uid);
+  return out;
+}
+let friendsLookup = supabaseFriends;
+/** Tests can swap in a fake friends list. */
+function setFriendsLookup(fn) { friendsLookup = fn || supabaseFriends; }
+const friendsOf = (token, uid) => friendsLookup(token, uid);
+
+module.exports = { playerFor, playerForToken, friendsOf, setFriendsLookup, setVerifier, AuthError, required };

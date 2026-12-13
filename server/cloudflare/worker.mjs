@@ -19,12 +19,41 @@
  */
 import { DurableObject } from "cloudflare:workers";
 import hub from "../hub.js";
+import notifyMod from "../notify.js";
 
 const MAX_MESSAGE = 8192;          // same limit as the Node server (wslite.js)
 const TICK_MS = 20000;
 const SAVE_DELAY_MS = 250;         // changes within this time are saved together
 const KEY = "room:";
 const CORS = { "Access-Control-Allow-Origin": "*" };
+const API_CORS = { ...CORS, "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "86400" };
+const DEV = "dev:";                 // dev:<uid> -> the player's phones (Firebase tokens) for alerts
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...API_CORS, "Content-Type": "application/json" } });
+
+/* ---------- phone alerts with Firebase Cloud Messaging ----------
+   Needs the secret FIREBASE_SERVICE_ACCOUNT (the service-account JSON file from the Firebase console, saved as a
+   Cloudflare secret). Without it alerts are skipped and players see "Your turn" when they open the app. */
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64urlText = (t) => b64url(new TextEncoder().encode(t));
+let fcmAccess = null;               // { token, until }
+async function fcmAccessToken(sa) {
+  if (fcmAccess && fcmAccess.until > Date.now()) return fcmAccess.token;
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64urlText(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64urlText(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: sa.token_uri || "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const pem = String(sa.private_key).replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(head + "." + claims));
+  const res = await fetch(sa.token_uri || "https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=" + head + "." + claims + "." + b64url(sig),
+  });
+  const out = await res.json();
+  if (!out.access_token) throw new Error("Firebase sign-in failed");
+  fcmAccess = { token: out.access_token, until: Date.now() + 50 * 60 * 1000 };
+  return fcmAccess.token;
+}
 
 /** Wraps a Cloudflare WebSocket in the small socket shape hub.js expects. */
 class CfSocket {
@@ -58,7 +87,10 @@ export class Rooms extends DurableObject {
     this.sockets = new Map();      // Cloudflare WebSocket -> CfSocket
     this.alarmSet = false;
     this.saveTimer = null;
+    this.alarmAt = null;
+    this.pending = new Set();      // alerts being sent
     hub.saver.onChange = () => this.saveSoon();
+    notifyMod.sinks.send = (uid, msg) => this.alert(uid, msg);
     // rooms saved before a restart or deploy come back before the first player reconnects
     ctx.blockConcurrencyWhile(async () => {
       try {
@@ -66,8 +98,63 @@ export class Rooms extends DurableObject {
         if (saved.size) hub.restore([...saved.values()]);
       } catch (e) { console.error("restore rooms", e); }
       this.wake();
-      if (hub.busy()) this.keepAwake();
+      this.keepAwake();
     });
+  }
+
+  /** Sends one alert to every phone the player signed in on (games by turns). */
+  alert(uid, msg) {
+    let sa = null;
+    try { sa = this.env && this.env.FIREBASE_SERVICE_ACCOUNT ? JSON.parse(this.env.FIREBASE_SERVICE_ACCOUNT) : null; } catch { sa = null; }
+    if (!sa || !sa.project_id) return;
+    const p = (async () => {
+      const phones = (await this.ctx.storage.get(DEV + uid)) || [];
+      if (!phones.length) return;
+      const access = await fcmAccessToken(sa);
+      const gone = [];
+      for (const token of phones) {
+        const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+          method: "POST", headers: { Authorization: "Bearer " + access, "Content-Type": "application/json" },
+          body: JSON.stringify({ message: {
+            token, notification: { title: msg.title, body: msg.body },
+            data: { code: String(msg.code || ""), game: String(msg.game || ""), url: msg.code ? `/?turn=${msg.code}&game=${msg.game}` : "/" },
+            android: { priority: "high", notification: { channel_id: "turns", tag: msg.code ? "turn-" + msg.code : undefined } },
+          } }),
+        });
+        if (res.status === 404 || res.status === 400) gone.push(token);      // the app was removed or the token changed
+      }
+      if (gone.length) await this.ctx.storage.put(DEV + uid, phones.filter((t) => !gone.includes(t)));
+    })().catch((e) => console.error("alert", e)).finally(() => this.pending.delete(p));
+    this.pending.add(p);
+    try { if (this.ctx.waitUntil) this.ctx.waitUntil(p); } catch { /* not available */ }
+  }
+  async flushAlerts() { while (this.pending.size) await Promise.allSettled([...this.pending]); }
+
+  /** HTTP for games by turns: /turns/mine, /turns/new, /turns/nudge, and /turns/device (this phone, for alerts). */
+  async api(request) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: API_CORS });
+    const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    let body = null;
+    if (request.method === "POST") {
+      const text = await request.text();
+      if (text.length > 16384) return json(413, { error: "Too large" });
+      try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+    }
+    if (url.pathname === "/turns/device" && request.method === "POST") {
+      let who;
+      try { who = await hub.whoIs(token); } catch { return json(401, { error: "Sign in again, please." }); }
+      const t = body && typeof body.token === "string" ? body.token.trim() : "";
+      if (!t || t.length > 4096) return json(400, { error: "Bad device" });
+      const list = ((await this.ctx.storage.get(DEV + who.id)) || []).filter((x) => x !== t);
+      if (!body.remove) list.unshift(t);
+      await this.ctx.storage.put(DEV + who.id, list.slice(0, 5));
+      return json(200, { ok: true });
+    }
+    const [status, out] = await hub.turnsApi(request.method, url.pathname, body, token);
+    await this.save();
+    await this.flushAlerts();
+    return json(status, out);
   }
 
   /** After sleeping (or a restart), players whose connection stayed open are put back in their seats at once.
@@ -102,9 +189,11 @@ export class Rooms extends DurableObject {
       for (let i = 0; i < keys.length; i += 128) await this.ctx.storage.put(Object.fromEntries(keys.slice(i, i + 128).map((k) => [k, put[k]])));
       for (let i = 0; i < del.length; i += 128) await this.ctx.storage.delete(del.slice(i, i + 128));
     } catch (e) { console.error("save rooms", e); }
+    this.keepAwake();
   }
 
   async fetch(request) {
+    if (new URL(request.url).pathname.startsWith("/turns/")) return this.api(request);
     if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
@@ -138,19 +227,26 @@ export class Rooms extends DurableObject {
     hub.closed(s);
   }
 
+  /** Sets the next alarm: every 20 s while live rooms or connections exist, otherwise at the next deadline of a game
+   *  played by turns (the object sleeps, at no cost, until then), otherwise none. */
   keepAwake() {
-    if (this.alarmSet) return;
-    this.alarmSet = true;
-    this.ctx.storage.setAlarm(Date.now() + TICK_MS).catch(() => { this.alarmSet = false; });
+    const wake = hub.nextWake();
+    const at = hub.busy() ? Date.now() + TICK_MS : wake ? Math.max(Date.now() + 1000, wake) : null;
+    if (at === null) return;
+    if (this.alarmSet && this.alarmAt !== null && this.alarmAt <= at) return;
+    this.alarmSet = true; this.alarmAt = at;
+    this.ctx.storage.setAlarm(at).catch(() => { this.alarmSet = false; this.alarmAt = null; });
   }
 
   async alarm() {
-    this.alarmSet = false;
+    this.alarmSet = false; this.alarmAt = null;
+    hub.runDue();
     hub.heartbeat();
     for (const [ws, s] of this.sockets) if (!s.open) this.drop(ws);
     hub.sweep();
     await this.save();
-    if (hub.busy()) this.keepAwake();
+    await this.flushAlerts();
+    this.keepAwake();
   }
 }
 
@@ -158,6 +254,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/healthz") return new Response("ok", { headers: CORS });
+    if (url.pathname.startsWith("/turns/")) {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: API_CORS });
+      return env.ROOMS.get(env.ROOMS.idFromName("all-rooms"), { locationHint: "apac" }).fetch(request);
+    }
     if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") {
       return new Response("Royal Club room server is running.\n", { headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8" } });
     }

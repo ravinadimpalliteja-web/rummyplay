@@ -63,7 +63,8 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ "$HAS_FIREBASE" = "true" ]; then npm install --no-save @capacitor-firebase/crashlytics@^8; fi
+          # With Firebase: crash reports, and phone alerts for games by turns (src/lib/push.ts does nothing without the push plugin).
+          if [ "$HAS_FIREBASE" = "true" ]; then npm install --no-save @capacitor-firebase/crashlytics@^8 @capacitor/push-notifications@^8; fi
           npx cap add android
           # Dark night-green behind the status and navigation bars (the app keeps every screen between them),
           # instead of the default white window. Ambaro green for Android 12+'s own launch screen, which some phones
@@ -140,6 +141,19 @@ jobs:
             # automatically when google-services.json exists).
             sed -i "/com.google.gms:google-services/a\\        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.2'" android/build.gradle
             echo "apply plugin: 'com.google.firebase.crashlytics'" >> android/app/build.gradle
+            # Phone alerts use the white lotus in the status bar, in Ambaro green, on the "Your turn" channel.
+            python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          meta = ('\n        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_ambaro" />'
+                  '\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/rc_splash" />'
+                  '\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="turns" />\n    ')
+          if 'default_notification_icon' not in s:
+              i = s.index('</application>')
+              s = s[:i] + meta + s[i:]
+          open(p, 'w').write(s)
+          PY
+            grep -n "default_notification_icon" android/app/src/main/AndroidManifest.xml
             grep -n "crashlytics\|google-services" android/build.gradle android/app/build.gradle
           fi
           # App icon and splash screen from web/assets/

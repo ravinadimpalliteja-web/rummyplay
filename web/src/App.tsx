@@ -38,6 +38,8 @@ useEffect(()=>{if(!NATIVE)return;const w=window as unknown as {requestIdleCallba
 useEffect(()=>{const j=takeJoinLink();if(j){setJoinCode(j.code);setJoinPass(j.pass||undefined);setScreen(j.game)}},[]);
 const go=(u:string)=>{const w=window as unknown as {rcNavigate?:(u:string)=>void};if(w.rcNavigate)w.rcNavigate(pageHref(u));else window.location.href=pageHref(u)};
 const openTurn=(g:{code:string;game:"chess"|"ludo"})=>{if(g.game==="chess"){go(`/chess/?turn=${g.code}`);return}setJoinCode(undefined);setTurnCode(g.code);setScreen("ludo")};
+/* A tapped phone alert (lib/push.ts) opens that game by turns */
+useEffect(()=>{const f=(e:Event)=>{const d=(e as CustomEvent<{code:string;game:"chess"|"ludo"}>).detail;if(d)openTurn(d)};window.addEventListener("rc:open-turn",f);return()=>window.removeEventListener("rc:open-turn",f)},[]);   // eslint-disable-line react-hooks/exhaustive-deps
 /* Chess by turns in the game layer: its My games button closes the layer and asks for the Friends tab */
 useEffect(()=>{const f=(e:Event)=>{const t=(e as CustomEvent<string>).detail;if(t==="friends"){setTurnCode(undefined);setScreen("friends")}};window.addEventListener("rc:open-tab",f);return()=>window.removeEventListener("rc:open-tab",f)},[]);
 useEffect(()=>{const q=new URLSearchParams(window.location.search),c=(q.get("turn")||"").toUpperCase(),g=q.get("game");if(!/^[A-Z]{5}$/.test(c)||(g!=="ludo"&&g!=="chess"))return;try{const u=new URL(window.location.href);u.searchParams.delete("turn");u.searchParams.delete("game");window.history.replaceState(null,"",u.pathname+u.search+u.hash)}catch{/* keep the address */}openTurn({code:c,game:g})},[]);   // eslint-disable-line react-hooks/exhaustive-deps

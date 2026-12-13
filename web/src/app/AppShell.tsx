@@ -24,7 +24,8 @@ import { uiSfx } from "../lib/sfx";
 import { REMINDER_HOURS, askPermission, cancelAll, hourLabel, markAsked, permission, readPrefs, remindersAvailable, reschedule, setupReminders, wasAsked, writePrefs, type ReminderPrefs } from "../lib/reminders";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 import { FriendsChoice, MyGames, NewTurnSheet, YourTurnCard } from "./TurnsUI";
-import type { TurnGame, TurnGameKind } from "../lib/turns";
+import { useTurns, type TurnGame, type TurnGameKind } from "../lib/turns";
+import { setupPush } from "../lib/push";
 
 /* The app layout (Android app, and iPhones / iPads in a browser), "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
    a player bar (level, XP, coins, settings), the Game Stage home (swipe the big game card or tap a medallion),
@@ -159,6 +160,9 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShel
   const ready = useWalletReady();
   const gender = useMyGender();
   const { session: acctSession, guest: acctGuest, username: acctName } = useAccount();
+  /* phone alerts for games by turns (off until Firebase is set up): asked once the player has a game by turns */
+  const hasTurnGames = useTurns().games.length > 0;
+  useEffect(() => { if (acctSession && !acctGuest && hasTurnGames) void setupPush(acctSession.user.id); }, [acctSession?.user.id, acctGuest, hasTurnGames]);
   /* gender is kept on the account too: a new phone picks it up from there, and a choice made here goes up to it */
   useEffect(() => {
     if (!acctSession || acctGuest) return;

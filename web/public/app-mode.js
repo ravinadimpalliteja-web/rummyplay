@@ -55,23 +55,32 @@
   try { big = window.localStorage.getItem('rc-text') === 'large'; } catch (e) { /* storage off */ }
   if (big) document.documentElement.classList.add('rc-big-text');
 })();
-/* Royal Ivory, the special theme (Settings › Look, id "bg-cream"): every page gets html.rc-ivory and /rc-ivory.css,
+/* Royal Ivory, a special theme (Settings › Look, id "bg-cream"): every page gets html.rc-ivory and /rc-ivory.css,
    which turn the app, lobbies, rooms and every game's frame ivory with a maroon top band. The app's theme.ts sends
    "rc:theme" when the player changes it; game pages in the layer follow at once through "storage" too. */
 (function () {
+  /* Peacock Majesty (id "bg-peacock") works the same way: html.rc-peacock and /rc-peacock.css, which add the painted
+     palace background, feathers and gold arch to the app, the peacock cover on Profile, a soft peacock watermark on
+     every game lobby and gold PLAY buttons. Both stylesheets load only for the player who picked that theme. */
+  var sheet = function (id, href, on) {
+    if (on && !document.getElementById(id)) {
+      var l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = href;
+      (document.head || document.documentElement).appendChild(l);
+    }
+  };
   var apply = function () {
-    var on = false;
-    try { on = window.localStorage.getItem('rc-app-bg') === 'bg-cream'; } catch (e) { /* storage off */ }
+    var t = '';
+    try { t = window.localStorage.getItem('rc-app-bg') || ''; } catch (e) { /* storage off */ }
+    var on = t === 'bg-cream', pea = t === 'bg-peacock';
     var root = document.documentElement;
     root.classList.toggle('rc-ivory', on);
-    if (on && !document.getElementById('rc-ivory-css')) {
-      var l = document.createElement('link'); l.id = 'rc-ivory-css'; l.rel = 'stylesheet'; l.href = '/rc-ivory.css';
-      (document.head || root).appendChild(l);
-    }
+    root.classList.toggle('rc-peacock', pea);
+    sheet('rc-ivory-css', '/rc-ivory.css', on);
+    sheet('rc-peacock-css', '/rc-peacock.css', pea);
     /* iPhone / iPad: the browser bars and the status bar strip take the theme's top colour (maroon in Royal Ivory) */
     if (window.rcIOS) {
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', on ? '#5A0C1A' : '#0B3B2D');
+      if (m) m.setAttribute('content', on ? '#5A0C1A' : pea ? '#04241D' : '#0B3B2D');
     }
   };
   apply();
@@ -334,7 +343,7 @@ window.rcPractice = function (game, result, info) {
     try { var p = SB.setStyle({ style: 'DARK' }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* older app */ }
   };
   /* its colour: the theme's darkest shade (maroon in Royal Ivory, whose screens are cream right up to the top) */
-  var STRIP = { 'bg-emerald': '#072A20', 'bg-ruby': '#2C0207', 'bg-cream': '#4A0510', 'bg-indigo': '#0B1030', 'bg-purple': '#1C0A2E', 'bg-peacock': '#04222A' };
+  var STRIP = { 'bg-emerald': '#072A20', 'bg-ruby': '#2C0207', 'bg-cream': '#4A0510', 'bg-indigo': '#0B1030', 'bg-purple': '#1C0A2E', 'bg-peacock': '#04241D' };
   var stripCss = document.createElement('style');
   stripCss.textContent = '.rc-sbar{position:fixed;left:0;right:0;top:0;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));z-index:2147483000;pointer-events:none;background:#072A20}' +
     'html.rc-full .rc-sbar{display:none}';

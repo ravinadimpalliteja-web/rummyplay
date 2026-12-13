@@ -608,15 +608,25 @@ function RewardsTab() {
 function LookPicker() {
   const w = useWallet(), bg = useBg();
   const [ask, setAsk] = useState<R.ShopItem | null>(null);
+  const [won, setWon] = useState<typeof BGS[number] | null>(null);   // a picture theme just unlocked: its moment
   const shown = w.owned.includes(bg) ? bg : BGS[0].id;
+  const star = BGS.find(b => b.art && b.id !== shown);   // the picture theme, shown big until it's the one in use
+  const starS = star && R.unlockStatus(w, star.id);
   return <section className="rx-card-box" aria-label="Background colour">
     <strong className="rx-box-title">Background colour</strong>
+    {star && starS && <div className="rx-feature" style={{ backgroundImage: `linear-gradient(90deg,rgba(3,26,21,.95) 0%,rgba(3,26,21,.6) 45%,transparent 75%),url(${star.art})` }}>
+      <strong>{star.name}</strong>
+      <span>A royal palace theme with painted peacock feathers</span>
+      <button type="button" className="rx-feature-btn" onClick={() => starS.owned ? setBg(star.id) : starS.item && setAsk(starS.item)}>
+        {starS.owned ? "USE IT" : starS.free ? "UNLOCK · FREE NOW" : <>UNLOCK · <Coin size={15} />{fmtCoins(starS.item?.price ?? 0)}</>}
+      </button>
+    </div>}
     <div className="rx-swatches">
       {BGS.map(b => {
         const s = R.unlockStatus(w, b.id);
         return <button key={b.id} type="button" className={`rx-swatch${shown === b.id ? " on" : ""}`} aria-pressed={shown === b.id}
           onClick={() => s.owned ? setBg(b.id) : s.item && setAsk(s.item)}>
-          <span className="rx-swatch-dot" style={{ background: b.cream ? `linear-gradient(180deg, ${b.mid} 0 34%, #FFFBF3 34%, #F2DDBB)` : `radial-gradient(circle at 50% 30%, ${b.light}, ${b.mid} 60%, ${b.dark})` }}>
+          <span className={`rx-swatch-dot${b.art ? " art" : ""}`} style={{ background: b.art ? `url(${b.art}) 45% 25%/cover` : b.cream ? `linear-gradient(180deg, ${b.mid} 0 34%, #FFFBF3 34%, #F2DDBB)` : `radial-gradient(circle at 50% 30%, ${b.light}, ${b.mid} 60%, ${b.dark})` }}>
             {shown === b.id ? <Icon name="check" size={20} /> : !s.owned ? <Icon name="lock" size={18} /> : null}
           </span>
           <span className="rx-swatch-name">{b.name}</span>
@@ -630,8 +640,23 @@ function LookPicker() {
         text={s.free ? `You've reached level ${ask.level}, so it's free.` : s.afford ? `It costs ${fmtCoins(ask.price)} coins. You have ${fmtCoins(w.coins)}. Or play on: it's free at level ${ask.level}.` : `It costs ${fmtCoins(ask.price)} coins and you have ${fmtCoins(w.coins)}. Keep playing to earn more, or reach level ${ask.level} to get it free.`}
         yes={s.afford ? (s.free ? "UNLOCK" : `UNLOCK · ${fmtCoins(ask.price)}`) : "OK"} no="Not now"
         onNo={() => setAsk(null)}
-        onYes={() => { if (s.afford && unlockLook(ask.id)) { setBg(ask.id); toast(`${ask.name} unlocked`); } setAsk(null); }} />;
+        onYes={() => {
+          if (s.afford && unlockLook(ask.id)) {
+            const art = BGS.find(b => b.id === ask.id && b.art);
+            if (art) setWon(art); else { setBg(ask.id); toast(`${ask.name} unlocked`); }
+          }
+          setAsk(null);
+        }} />;
     })()}
+    {won && <div className="rx-unlock" role="dialog" aria-modal="true" aria-label={`${won.name} unlocked`}>
+      <span className="rx-unlock-rays" aria-hidden="true" />
+      <span className="rx-unlock-art" style={{ backgroundImage: `url(${won.art})` }} aria-hidden="true" />
+      <small>NEW THEME UNLOCKED</small>
+      <strong>{won.name}</strong>
+      <span>Dress your whole app in royal peacock colours</span>
+      <button type="button" className="rx-unlock-go" onClick={() => { setBg(won.id); setWon(null); }}>USE IT NOW</button>
+      <button type="button" className="rx-unlock-later" onClick={() => setWon(null)}>Maybe later</button>
+    </div>}
   </section>;
 }
 

@@ -12,7 +12,7 @@
   var BGS = {
     // same colours as src/app/theme.ts (Festive Cream: the game menus use its maroon band)
     'bg-emerald': ['#072A20', '#0B3B2D', '#1B6B50'], 'bg-ruby': ['#2C0207', '#4A0510', '#7A1426'], 'bg-cream': ['#3E030B', '#5A0612', '#8A1E30'],
-    'bg-indigo': ['#0B1030', '#18205A', '#2C3A8C'], 'bg-purple': ['#1C0A2E', '#33124F', '#5A2A86'], 'bg-peacock': ['#04222A', '#0A3F4C', '#157A8C']
+    'bg-indigo': ['#0B1030', '#18205A', '#2C3A8C'], 'bg-purple': ['#1C0A2E', '#33124F', '#5A2A86'], 'bg-peacock': ['#04241D', '#0A3C30', '#14634E']
   };
   var bg = BGS['bg-emerald'];
   try { bg = BGS[window.localStorage.getItem('rc-app-bg')] || bg; } catch (e) { /* storage off */ }

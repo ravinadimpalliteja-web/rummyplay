@@ -1,0 +1,79 @@
+/* Peacock Majesty, a special theme (Settings › Look / Rewards, id "bg-peacock"). app-mode.js adds html.rc-peacock and
+   loads this file only for the player who picked it, so no other theme pays for the pictures.
+   The art (public/themes/peacock/): a painted palace background, a peacock feather (and its mirror), a gold Mughal
+   arch and a peacock picture. Colours come from the feather: emerald, gold, turquoise and peacock blue.
+   - App tabs: the palace background with a pair of feathers in the bottom corners; on Home also the gold arch above
+     the game cards (tall phones only, the cards move down a little to show it).
+   - Buttons: gold PLAY, turquoise "vs Computer", peacock-blue "With friends"; gold START in every game lobby.
+   - Profile: the peacock as a cover picture behind the top of the page.
+   - Game lobbies: the peacock as a soft watermark behind the options (lobby only, never over a board). */
+
+html.rc-peacock{--pk-gold:#E6C35C;--pk-gold-hi:#F6DE8D;--pk-gold-lo:#A8822E;--pk-gold-edge:#6E5218;
+  --pk-blue:#1A4FA8;--pk-turq:#1C98A0;--pk-cream:#F7EBD0;--pk-sage:#B9CBBE}
+
+/* ---------- app tabs ---------- */
+html.rc-peacock .rx{--rx-gold:var(--pk-gold);--rx-line:rgba(217,180,74,.55);
+  background:url(/themes/peacock/feather.webp) -66px calc(100% - 46px)/150px auto no-repeat,
+    url(/themes/peacock/feather-r.webp) calc(100% + 66px) calc(100% - 46px)/150px auto no-repeat,
+    url(/themes/peacock/bg.webp) 50% 100%/cover no-repeat,#031A15 !important}
+/* Home on a tall phone: the gold arch stands above the game cards, which sit a little lower to show it */
+@media (min-height:830px){
+  html.rc-peacock .rx:has(.rx-home){
+    background:url(/themes/peacock/feather.webp) -66px calc(100% - 46px)/150px auto no-repeat,
+      url(/themes/peacock/feather-r.webp) calc(100% + 66px) calc(100% - 46px)/150px auto no-repeat,
+      url(/themes/peacock/arch.webp) 50% 62px/372px auto no-repeat,
+      url(/themes/peacock/bg.webp) 50% 100%/cover no-repeat,#031A15 !important}
+  html.rc-peacock .rx-home .rx-stage{margin-top:58px}
+}
+/* small phones: no arch and smaller feathers, so nothing crowds the rows */
+@media (max-height:829px){
+  html.rc-peacock .rx{background:url(/themes/peacock/feather.webp) -60px calc(100% - 40px)/118px auto no-repeat,
+    url(/themes/peacock/feather-r.webp) calc(100% + 60px) calc(100% - 40px)/118px auto no-repeat,
+    url(/themes/peacock/bg.webp) 50% 100%/cover no-repeat,#031A15 !important}
+}
+html.rc-peacock .rx-top{background:transparent !important}
+html.rc-peacock .rx-gc.centre{filter:drop-shadow(0 0 18px rgba(230,195,92,.35))}
+html.rc-peacock .rx-slim,html.rc-peacock .rx-card-box{background:linear-gradient(180deg,rgba(10,60,48,.94),rgba(4,36,29,.94)) !important;
+  border:1px solid rgba(217,180,74,.55) !important;box-shadow:0 4px 14px rgba(0,0,0,.4) !important}
+html.rc-peacock .rx-nav{background:linear-gradient(180deg,#073026,#021A14) !important;border-top:1.5px solid rgba(217,180,74,.7) !important}
+html.rc-peacock .rx-navbtn.on{color:var(--pk-gold-hi) !important}
+html.rc-peacock .rx-coins{border-color:rgba(246,222,141,.6) !important}
+html.rc-peacock .rx-avatar .ax-tag{background:linear-gradient(180deg,var(--pk-gold-hi),#C9A646) !important;color:#2A1605 !important}
+
+/* buttons: every colour from the feather */
+html.rc-peacock .rx-btn.rx-green{--edge:#0A4E52;background:linear-gradient(180deg,#30B0B2,var(--pk-turq) 50%,#116F78);color:#fff;
+  box-shadow:0 5px 0 var(--edge),inset 0 0 0 1.5px rgba(246,222,141,.55),inset 0 3px 0 rgba(255,255,255,.3);text-shadow:0 1px 1px rgba(0,40,45,.5)}
+html.rc-peacock .rx-btn.rx-blue{--edge:#0A2462;background:linear-gradient(180deg,#3A74D6,var(--pk-blue) 55%,#123E8C);color:#fff;
+  box-shadow:0 5px 0 var(--edge),inset 0 0 0 2px rgba(246,222,141,.8),inset 0 3px 0 rgba(255,255,255,.25)}
+html.rc-peacock .rx-btn.rx-saffron{--edge:var(--pk-gold-edge);background:linear-gradient(180deg,#FFF4C2,var(--pk-gold) 55%,var(--pk-gold-lo));color:#2A1605}
+html.rc-peacock .rx-navplay{background:radial-gradient(circle at 35% 28%,#FFF4C2,var(--pk-gold-hi) 25%,var(--pk-gold) 55%,var(--pk-gold-lo));color:#2A1605;
+  box-shadow:0 6px 0 var(--pk-gold-edge),0 0 0 5px #021A14,0 0 0 7px rgba(31,169,176,.8),0 0 22px 8px rgba(246,222,141,.35)}
+
+/* Profile: the peacock as a cover picture, the player's card just below its body */
+html.rc-peacock .rx-profile{position:relative}
+html.rc-peacock .rx-profile::before{content:"";position:absolute;left:-14px;right:-14px;top:-4px;height:300px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(3,26,21,0) 0%,rgba(3,26,21,.1) 60%,#04241D 100%),url(/themes/peacock/preview.webp) 50% 0%/cover no-repeat;
+  -webkit-mask:linear-gradient(180deg,#000 78%,transparent);mask:linear-gradient(180deg,#000 78%,transparent)}
+html.rc-peacock .rx-profile>*{position:relative;z-index:1}
+html.rc-peacock .rx-profile .rx-title{text-shadow:0 2px 8px rgba(0,0,0,.7)}
+html.rc-peacock .rx-profile .rx-me-card{margin-top:170px;background:rgba(4,36,29,.9);border:1px solid rgba(217,180,74,.6)}
+
+/* ---------- game lobbies: a soft peacock behind the options, gold START ---------- */
+html.rc-peacock .al-page::after,
+html.rc-peacock.rc-skin-ekah #home:not([hidden])::after,
+html.rc-peacock:is(.rc-skin-chess,.rc-skin-sudoku) #setup:not([hidden])::after,
+html.rc-peacock.rc-skin-words #map.home:not([hidden])::after{
+  content:"";position:fixed;left:-20%;right:-20%;top:22%;bottom:-6%;pointer-events:none;z-index:30;
+  background:url(/themes/peacock/preview.webp) 62% 40%/cover no-repeat;opacity:.16;mix-blend-mode:screen;
+  -webkit-mask:radial-gradient(ellipse 60% 55% at 55% 50%,#000 35%,transparent 75%);mask:radial-gradient(ellipse 60% 55% at 55% 50%,#000 35%,transparent 75%)}
+html.rc-peacock .rc-watermark{display:none !important}   /* the peacock takes the elephant watermark's place */
+html.rc-peacock .al-page{--al-saffron:var(--pk-gold);--al-saffron-dark:var(--pk-gold-edge)}
+html.rc-peacock .al-play{background:linear-gradient(180deg,#FFF4C2 0%,var(--pk-gold) 55%,var(--pk-gold-lo) 140%)}
+html.rc-peacock.as-docked .as-dockbtn{--as-saffron-dark:var(--pk-gold-edge);background:linear-gradient(180deg,#FFF4C2,var(--pk-gold) 55%,var(--pk-gold-lo)) !important;color:#2A1605 !important}
+/* Ludo and Snakes lobbies are a layer of their own with a clear background, where "screen" has nothing to light up:
+   there the peacock is simply faded */
+html.rc-peacock .al-page::after{mix-blend-mode:normal;opacity:.2}
+/* EKAH, Chess and Sudoku: their START buttons are styled by id in app-skin.css, so the gold needs the same reach */
+html.rc-peacock.rc-skin #home .btn.primary,html.rc-peacock.rc-skin #setup .btn.primary,html.rc-peacock.rc-skin-chess #startBtn,html.rc-peacock.rc-skin-sudoku #setup .daily .go{
+  --as-saffron-dark:var(--pk-gold-edge);background:linear-gradient(180deg,#FFF4C2 0%,var(--pk-gold) 55%,var(--pk-gold-lo) 140%) !important;color:#2A1605 !important;
+  box-shadow:0 6px 0 var(--pk-gold-edge),inset 0 3px 0 rgba(255,255,255,.35) !important}

@@ -666,3 +666,9 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-light .tx-row,.rx-light .tx-yourturn{background:#FFFFFF;box-shadow:0 3px 10px rgba(74,10,20,.08)}
 .rx-light .tx-row.hot,.rx-light .tx-yourturn{background:#FFF4E2}
 .rx-light .tx-red{color:#B3261E}
+/* Royal Ivory: the by-turns sheet without grey boxes, and labels in the darker gold that reads on ivory */
+.rx-light .tx-seg{background:#F3E6CC}
+.rx-light .ax-sheet p.tx-label,.rx-light .ax-sheet p.tx-q{color:#8A5A12!important}
+.rx-light .tx-opt{background:#FFFFFF;border-color:rgba(176,122,30,.35)}
+.rx-light .tx-opt.on{background:#FFF4E2;border-color:#F28C28}
+.rx-light .tx-x{background:rgba(74,10,20,.06)}

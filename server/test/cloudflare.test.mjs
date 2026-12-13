@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 process.env.ROOM_AUTH = 'off';
 
 class FakeWS {
-  constructor() { this.closed = false; this.peer = null; this.inbox = []; }
+  constructor() { this.closed = false; this.peer = null; this.inbox = []; this.note = null; }
+  serializeAttachment(v) { this.note = v === null ? null : JSON.parse(JSON.stringify(v)); }
+  deserializeAttachment() { return this.note; }
   send(t) { if (this.closed) throw new Error('closed'); this.peer.inbox.push(JSON.parse(t)); }
   close() { this.closed = true; }
 }
@@ -21,7 +23,7 @@ const storage = {
   put: async (o) => { for (const [k, v] of Object.entries(o)) store.set(k, v); },
   delete: async (keys) => { for (const k of keys) store.delete(k); },
 };
-const fakeCtx = () => ({ acceptWebSocket: (ws) => accepted.push(ws), storage, blockConcurrencyWhile: (fn) => fn() });
+const fakeCtx = () => ({ acceptWebSocket: (ws) => accepted.push(ws), getWebSockets: () => accepted.filter((w) => !w.closed), storage, blockConcurrencyWhile: (fn) => fn() });
 let dobj = new mod.Rooms(fakeCtx(), {});
 const env = { ROOMS: { idFromName: (n) => n, get: (_id, opt) => { assert.equal(opt.locationHint, 'apac'); return dobj; } } };
 const req = (upgrade, path = '/') => ({ url: 'https://rooms.test' + path, headers: { get: (h) => (h === 'Upgrade' ? upgrade : null) } });
@@ -77,9 +79,37 @@ assert.equal(last(back, 'state').seats.filter(Boolean).length, 2, 'with the same
 alarms.length = 1;
 await dobj.alarm();
 assert.equal(alarms.length, 2, 'while rooms exist each alarm sets the next one');
+
+// the object sleeps while players stay connected (Cloudflare hibernation): it wakes with an empty memory when a
+// friend joins. The creator must stay in their seat, see the friend and stay host.
+for (const r of hub.rooms.values()) r.destroy();
+hub.rooms.clear(); hub.takeChanged(); store.clear();
+for (const ws of [...dobj.sockets.keys()]) dobj.webSocketClose(ws);
+accepted.length = 0;
+const h1 = await open();
+say(h1, { t: 'create', game: 'snakes', token: 'tokenHHHHHHHH', passcode: '4321', name: 'Host' }); await tick();
+const hcode = last(h1, 'state').code;
+assert.equal(last(h1, 'state').host, true);
+await new Promise((r) => setTimeout(r, 400));          // saved
+for (const variant of ['fresh', 'kept']) {
+  if (variant === 'fresh') {                           // the whole memory is gone (nothing is closed)
+    for (const r of hub.rooms.values()) { for (const x of r.seats) if (x) x.ws = null; r.destroy(); }
+    hub.rooms.clear(); hub.sockets.clear(); hub.takeChanged();
+  }                                                    // 'kept': the code stayed loaded, only the object is new
+  dobj = new mod.Rooms(fakeCtx(), {});
+  await tick();
+  assert.equal(last(h1, 'state').seats[0].connected, true, variant + ': the creator is back in their seat after the wake');
+  assert.equal(h1.server.closed, false, variant + ': the creator\'s connection is kept');
+}
+const g1 = await open();
+say(g1, { t: 'join', game: 'snakes', code: hcode, token: 'tokenGGGGGGGG', passcode: '4321', name: 'Guest' }); await tick();
+assert.deepEqual(last(h1, 'state').seats.filter(Boolean).map((x) => x.name), ['Host', 'Guest'], 'the creator sees the friend who joined');
+assert.equal(last(h1, 'state').host, true, 'the creator stays host');
+assert.equal(last(g1, 'state').host, false, 'the friend is not made host');
 for (const r of hub.rooms.values()) r.destroy();
 hub.rooms.clear();
 for (const ws of [...dobj.sockets.keys()]) dobj.webSocketClose(ws);
+const before = alarms.length;
 await dobj.alarm();
-assert.equal(alarms.length, 2, 'no rooms: no new alarm, the object can sleep');
-console.log('cloudflare room server: ok (create, join, wrong passcode, ping/pong heartbeat, stray and oversized messages, alarm keep-alive, rooms saved and restored)');
+assert.equal(alarms.length, before, 'no rooms: no new alarm, the object can sleep');
+console.log('cloudflare room server: ok (create, join, wrong passcode, ping/pong heartbeat, stray and oversized messages, alarm keep-alive, rooms saved and restored, players keep their seats after the object sleeps)');

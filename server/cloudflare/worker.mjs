@@ -32,8 +32,19 @@ class CfSocket {
   send(text) {
     if (!this.open) return;
     try { this.ws.send(text); } catch { this.open = false; }
+    this.remember();
   }
   ping() { this.send('{"t":"ping"}'); }
+  /** Cloudflare keeps the connection open while the object sleeps (hibernation) but forgets everything else. Each
+   *  connection carries a note of its room and seat, so after waking it is put back in its seat (see Rooms). */
+  remember() {
+    const c = this.ctx, seat = c && c.room.seats[c.seat];
+    const key = seat ? c.room.code + ":" + c.seat + ":" + seat.token : "";
+    if (key === this.memo) return;
+    this.memo = key;
+    const note = seat ? { t: "hello", game: c.room.kind, code: c.room.code, token: seat.token, ...(seat.av ? { av: seat.av } : {}) } : null;
+    try { this.ws.serializeAttachment(note); } catch { /* closed */ }
+  }
   terminate() {
     if (!this.open) return;
     this.open = false;
@@ -54,8 +65,28 @@ export class Rooms extends DurableObject {
         const saved = await ctx.storage.list({ prefix: KEY });
         if (saved.size) hub.restore([...saved.values()]);
       } catch (e) { console.error("restore rooms", e); }
+      this.wake();
       if (hub.busy()) this.keepAwake();
     });
+  }
+
+  /** After sleeping (or a restart), players whose connection stayed open are put back in their seats at once.
+   *  Without this the room thought they were offline: a friend who joined became host and the creator never saw them. */
+  wake() {
+    // connections from before the sleep (if this copy of the code stayed loaded): their players go offline here and
+    // come straight back below when their connection is still open
+    const stale = [...hub.sockets];
+    for (const old of stale) old.open = false;
+    for (const old of stale) hub.closed(old);
+    const open = typeof this.ctx.getWebSockets === "function" ? this.ctx.getWebSockets() : [];
+    for (const ws of open) {
+      const s = new CfSocket(ws);
+      this.sockets.set(ws, s);
+      hub.connected(s);
+      let note = null;
+      try { note = ws.deserializeAttachment(); } catch { /* none */ }
+      if (note && note.t === "hello") hub.message(s, JSON.stringify(note));
+    }
   }
 
   saveSoon() {
@@ -90,6 +121,7 @@ export class Rooms extends DurableObject {
     const text = typeof msg === "string" ? msg : new TextDecoder().decode(msg);
     if (text.length > MAX_MESSAGE) { s.terminate(); this.drop(ws); return; }
     hub.message(s, text);
+    s.remember();
   }
 
   webSocketClose(ws) {

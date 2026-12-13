@@ -1,4 +1,5 @@
 'use strict';
+const { pickHost, retoken } = require('./host');
 /**
  * Royal Club rooms: the part every room server shares (Render/Node in server.js, Cloudflare in cloudflare/worker.mjs).
  * It keeps the rooms in memory and runs them; the host only has to pass in sockets with this shape:
@@ -52,19 +53,7 @@ class Room {
   humans() { return this.seats.filter(Boolean); }
   connectedHumans() { return this.humans().filter((s) => s.connected); }
   seatOf(token) { return this.seats.findIndex((s) => s && s.token === token); }
-  hostSeat() {
-    // The host is whoever created the room. If the host drops out (closed the app, lost signal), a player who is still
-    // connected takes over, so someone can always start, change settings and see the room code and passcode.
-    const live = (k) => k >= 0 && !!this.seats[k] && !this.seats[k].bot && this.seats[k].connected;
-    let i = this.seatOf(this.hostToken);
-    if (!live(i)) {
-      const j = this.seats.findIndex((_s, k) => live(k));
-      if (j >= 0) i = j;
-      else if (i < 0) i = this.seats.findIndex((s) => s && !s.bot);
-      this.hostToken = i >= 0 ? this.seats[i].token : null;
-    }
-    return i;
-  }
+  hostSeat() { return pickHost(this); }   // host.js: the creator, or a connected stand-in while they are away
   isAway(seat) { const s = this.seats[seat]; return !s.connected || s.missed >= AWAY_AFTER_MISSES; }
 
   view(seat) {
@@ -351,7 +340,7 @@ function handle(ws, m) {
       const seat = room && room.turns && who ? room.seats.findIndex((s) => s && s.uid === who.id) : -1;
       if (seat < 0) return send(ws, { t: 'err', msg: 'That game was not found. It may have finished a while ago.', gone: true });
       if (ws.ctx && ws.ctx.room !== room) detach(ws);
-      room.seats[seat].token = m.token;           // this device can now reconnect with hello, like any room
+      retoken(room, seat, m.token);               // this device can now reconnect with hello, like any room
       room.seats[seat].name = who.username || room.seats[seat].name;
       return attach(ws, room, seat, m.av);
     }
@@ -365,7 +354,7 @@ function handle(ws, m) {
       let seat = room.seatOf(m.token);
       if (seat < 0 && who) {                    // the same account on another device takes back its own seat
         seat = room.seats.findIndex((s) => s && s.uid === who.id);
-        if (seat >= 0) room.seats[seat].token = m.token;
+        if (seat >= 0) retoken(room, seat, m.token);
       }
       if (seat < 0) {
         if (room.game) throw new Error('That game has already started');

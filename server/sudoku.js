@@ -1,4 +1,5 @@
 'use strict';
+const { pickHost } = require('./host');
 /**
  * Royal Club Sudoku race - live room.
  *
@@ -44,19 +45,7 @@ class SudokuRoom {
   humans() { return this.seats.filter((s) => s && !s.bot); }
   connectedHumans() { return this.humans().filter((s) => s.connected); }
   seatOf(token) { return this.seats.findIndex((s) => s && !s.bot && s.token === token); }
-  hostSeat() {
-    // The host is whoever created the room. If the host drops out (closed the app, lost signal), a player who is still
-    // connected takes over, so someone can always start, change settings and see the room code and passcode.
-    const live = (k) => k >= 0 && !!this.seats[k] && !this.seats[k].bot && this.seats[k].connected;
-    let i = this.seatOf(this.hostToken);
-    if (!live(i)) {
-      const j = this.seats.findIndex((_s, k) => live(k));
-      if (j >= 0) i = j;
-      else if (i < 0) i = this.seats.findIndex((s) => s && !s.bot);
-      this.hostToken = i >= 0 ? this.seats[i].token : null;
-    }
-    return i;
-  }
+  hostSeat() { return pickHost(this); }   // host.js: the creator, or a connected stand-in while they are away
 
   view(seat) {
     const g = this.game;

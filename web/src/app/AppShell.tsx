@@ -23,6 +23,8 @@ import { Coin } from "../ui/Coin";
 import { uiSfx } from "../lib/sfx";
 import { REMINDER_HOURS, askPermission, cancelAll, hourLabel, markAsked, permission, readPrefs, remindersAvailable, reschedule, setupReminders, wasAsked, writePrefs, type ReminderPrefs } from "../lib/reminders";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
+import { FriendsChoice, MyGames, NewTurnSheet, YourTurnCard } from "./TurnsUI";
+import type { TurnGame, TurnGameKind } from "../lib/turns";
 
 /* The app layout (Android app, and iPhones / iPads in a browser), "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
    a player bar (level, XP, coins, settings), the Game Stage home (swipe the big game card or tap a medallion),
@@ -121,6 +123,8 @@ export interface AppShellProps {
   onTab: (t: AppTab) => void;
   onOpen: (id: GameId) => void;
   onJoin: (id: "ludo" | "snakes", code: string) => void;
+  /** open a game by turns (Ludo in the app, Chess in the game layer) */
+  onTurn: (g: TurnGame) => void;
   profile: ReactNode;
 }
 
@@ -129,7 +133,7 @@ const NAV: { id: AppTab | "play"; label: string; icon: IconName }[] = [
   { id: "rewards", label: "Rewards", icon: "gift" }, { id: "profile", label: "Profile", icon: "user" },
 ];
 
-export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) {
+export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShellProps) {
   const w = useWallet();
   const bg = useBg();
   const shown = w.owned.includes(bg) ? bg : BGS[0].id;            // a colour this account hasn't unlocked falls back to Emerald
@@ -138,6 +142,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
   const pickGame = (id: GameId) => { setGame(id); try { window.localStorage.setItem(GAME_KEY, id); } catch { /* storage off */ } };
   const [earned, setEarned] = useState<Earned | null>(null);
   const [friendGame, setFriendGame] = useState<RoomGame | null>(null);
+  const [turnSheet, setTurnSheet] = useState<{ kind: "choice" | "new"; game: TurnGameKind } | null>(null);
   const [picking, setPicking] = useState(false);
   const [acct, setAcct] = useState(false);
   const [genderOpen, setGenderOpen] = useState(false);
@@ -215,13 +220,17 @@ export default function AppShell({ tab, onTab, onOpen, onJoin }: AppShellProps) 
       <Hud onTab={onTab} onAvatar={() => setAcct(true)} />
     </div>
     <main className="rx-main">
-      {tab === "home" && <HomeStage games={games.map(g => g.id)} game={game} onPick={pickGame} onOpen={onOpen} onTab={onTab} onFriends={g => { setFriendGame(g); onTab("friends"); }} />}
-      {tab === "friends" && <FriendsTab onOpen={onOpen} onJoin={onJoin} initial={friendGame} />}
+      {tab === "home" && <HomeStage games={games.map(g => g.id)} game={game} onPick={pickGame} onOpen={onOpen} onTab={onTab} onTurn={onTurn}
+        onFriends={g => { if (g === "chess" || g === "ludo") setTurnSheet({ kind: "choice", game: g }); else { setFriendGame(g); onTab("friends"); } }} />}
+      {tab === "friends" && <FriendsTab onOpen={onOpen} onJoin={onJoin} initial={friendGame} onTurn={onTurn} onNewTurn={() => setTurnSheet({ kind: "new", game: "chess" })} />}
       {tab === "rewards" && <RewardsTab />}
       {tab === "profile" && <ProfileTab onTab={onTab} onAvatar={() => setPicking(true)} onGender={() => setGenderOpen(true)} />}
       {tab === "leaderboard" && <Leaderboard onBack={() => onTab("home")} />}
       {tab === "settings" && <SettingsTab />}
     </main>
+    {turnSheet?.kind === "choice" && <FriendsChoice game={turnSheet.game} onClose={() => setTurnSheet(null)} onTurns={() => setTurnSheet({ kind: "new", game: turnSheet.game })}
+      onNow={() => { const g = turnSheet.game; setTurnSheet(null); if (g === "chess") onOpen("chess"); else { setFriendGame(g); onTab("friends"); } }} />}
+    {turnSheet?.kind === "new" && <NewTurnSheet game={turnSheet.game} onClose={() => setTurnSheet(null)} onStarted={g => { setTurnSheet(null); onTurn(g); }} />}
     <nav className="rx-nav" aria-label="Main">
       <span className="rx-rail-mark" aria-hidden="true"><img src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} /></span>
       {NAV.map(n => n.id === "play"
@@ -379,8 +388,8 @@ function Hud({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => 
 }
 
 /* ---------- home: the Game Stage ---------- */
-function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
-  games: GameId[]; game: GameId; onPick: (id: GameId) => void; onOpen: (id: GameId) => void; onTab: (t: AppTab) => void; onFriends: (g: RoomGame) => void;
+function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
+  games: GameId[]; game: GameId; onPick: (id: GameId) => void; onOpen: (id: GameId) => void; onTab: (t: AppTab) => void; onFriends: (g: RoomGame | "chess") => void; onTurn: (g: TurnGame) => void;
 }) {
   const tile = TILES.find(t => t.id === game)!;
   const resume = findResume();
@@ -392,6 +401,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
 
   const label = (id: GameId) => TILES.find(t => t.id === id)?.name ?? id;
   return <div className="rx-page rx-home">
+    <YourTurnCard onPlay={onTurn} onAll={() => onTab("friends")} />
     <Glider items={games} selected={game} label={label}
       onSelect={id => { onPick(id); buzz(8); }} onOpen={onOpen}
       render={id => {
@@ -410,7 +420,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends }: {
     <div className="rx-actions">
       <div className="rx-two">
         <button type="button" className="rx-btn rx-green" onClick={() => onOpen(game)}><Icon name="bot" size={20} />{saved ? "Continue" : SOLO[game] ?? "vs Computer"}</button>
-        <button type="button" className="rx-btn rx-blue" disabled={!roomGame} onClick={() => roomGame && onFriends(roomGame)}><Icon name="friends" size={20} />With Friends</button>
+        <button type="button" className="rx-btn rx-blue" disabled={!roomGame && game !== "chess"} onClick={() => { if (game === "chess") onFriends("chess"); else if (roomGame) onFriends(roomGame); }}><Icon name="friends" size={20} />With Friends</button>
       </div>
       {room && <button type="button" className="rx-slim rx-slim-live" onClick={() => onOpen(game)}>
         <span className="rx-slim-ico"><Icon name="play" size={18} /></span>
@@ -795,7 +805,7 @@ function Achievements() {
 /* ---------- friends ---------- */
 const ROOM_GAME_NAMES: Record<RoomGame, string> = { ekah: "EKAH", ludo: "Ludo", snakes: "Snakes & Ladders", sudoku: "Sudoku race" };
 
-function FriendsTab({ onOpen, onJoin, initial }: { onOpen: (id: GameId) => void; onJoin: (id: "ludo" | "snakes", code: string) => void; initial: RoomGame | null }) {
+function FriendsTab({ onOpen, onJoin, initial, onTurn, onNewTurn }: { onOpen: (id: GameId) => void; onJoin: (id: "ludo" | "snakes", code: string) => void; initial: RoomGame | null; onTurn: (g: TurnGame) => void; onNewTurn: () => void }) {
   const { username } = useAccount();
   const roomGames = RESUME.filter(r => isListed(r.id)).map(r => r.id);
   const [game, setGame] = useState<RoomGame>(initial && roomGames.includes(initial) ? initial : roomGames[0] ?? "ludo");
@@ -824,6 +834,7 @@ function FriendsTab({ onOpen, onJoin, initial }: { onOpen: (id: GameId) => void;
         <button type="button" className="rx-btn rx-saffron" onClick={() => onOpen(live.id)}>BACK</button>
       </section>
     )}
+    <MyGames onPlay={onTurn} onNew={onNewTurn} />
     <section className="rx-card-box" aria-label="Pick a game">
       <strong className="rx-box-title">1 · Pick a game</strong>
       <div className="rx-gamepick" role="group" aria-label="Game">

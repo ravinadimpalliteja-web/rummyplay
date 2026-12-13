@@ -522,7 +522,7 @@ function summary(r, uid) {
   }
   return {
     code: r.code, game: r.kind, hours: r.turns.hours, by: r.turns.by,
-    players: r.seats.map((s, i) => (s ? { seat: i, name: s.name, av: s.av || null, me: i === me, bot: !!s.bot } : null)).filter(Boolean),
+    players: r.seats.map((s, i) => (s ? { seat: i, id: s.uid || null, name: s.name, av: s.av || null, me: i === me, bot: !!s.bot } : null)).filter(Boolean),
     yourTurn: turn === me, turnName: turn >= 0 && r.seats[turn] ? r.seats[turn].name : null, turnBot: turn >= 0 && !!(r.seats[turn] && r.seats[turn].bot),
     due: r.kind === 'chess' ? (g && g.due) || null : r.turnDue || null,
     phase: g && g.phase === 'gameEnd' ? 'gameEnd' : 'playing', result, last: lastText(r), at: r.turns.at || r.lastActive,

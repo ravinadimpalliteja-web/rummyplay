@@ -63,7 +63,8 @@
     return isApp || /\/\/localhost(:\d+)?$/.test(location.origin) || !/^https?:/.test(location.origin) ? 'https://test.royalclubgames.com' : location.origin;
   }
   /**
-   * connect({ game, roomKey, first, onState, onError, onGone, onStatus })
+   * connect({ game, roomKey, first, onState, onError, onGone, onStatus, noLast })
+   * noLast: a game by turns (opened with its own turnOpen message), so it is not kept as the last live room.
    * first: the create/join message, or null to rejoin the saved room. Returns { send, leave, close }.
    * A dropped connection reconnects to the same seat (up to 8 tries, backing off).
    */
@@ -138,10 +139,10 @@
         if (o.onMessage) o.onMessage(m);              // every message (room chat listens here)
         if (m.t === 'state') {
           if (m.game !== o.game) return;
-          joined = true; rejoin = null; store.set(o.roomKey, m.code); saveLast(o.game, m.code, m.passcode); o.onStatus && o.onStatus('online'); o.onState(m);
+          joined = true; rejoin = null; store.set(o.roomKey, m.code); if (!o.noLast) saveLast(o.game, m.code, m.passcode); o.onStatus && o.onStatus('online'); o.onState(m);
         } else if (m.t === 'none') {
           store.del(o.roomKey);
-          const last = lastRoom(o.game);
+          const last = o.noLast ? null : lastRoom(o.game);
           if (o.first && !joined) ws.send(JSON.stringify(o.first));
           else if (last && rejoin === null) {            // our seat was lost: join the same room again with its code and passcode
             rejoin = last.code;

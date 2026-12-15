@@ -13,7 +13,8 @@
        emojis  optional list of emojis shown in a row in the chat box (tap to add to the message). Snakes puts 🐍 🪜 first.
        phrases optional ready-made phrases shown in the chat box (only against the computer; rooms have none)
    Long-press any element marked data-rcc-quick (your own avatar) for your 5 most-used stickers.
-   In the chat sheet, "Mute" next to a player's name hides their messages for the rest of the room.
+   In the chat sheet, "⋯" next to a player's name: Mute (this room), Block (every room, kept with the account) or Report.
+   Against the computer it is just "Mute".
      chat.receive(m)   pass every {t:'say'} and {t:'sayLog'} message from the server
      chat.setVisible(b) show the chat button only while in a room
      chat.destroy()
@@ -38,6 +39,68 @@
   const src = (k) => '/stickers/' + k + '.webp';
   const av = () => (window.rcAvatars ? window.rcAvatars.mine() : null);
   const avSvg = (id, size) => (window.rcAvatars && id ? window.rcAvatars.svg(id, size) : '');
+
+
+  /* Safety (Play Store): block and report players. Blocked names are kept on this device (rc-blocked) and, for
+     signed-in accounts, in Supabase (player_blocks) so they follow the account. Their chat and stickers never show.
+     Reports go to the private player_reports table (signed-in accounts only, 10 a day). The React Profile page uses
+     window.rcSafety too (Blocked players list). */
+  const safety = (function () {
+    const KEY = 'rc-blocked';
+    const norm = (n) => String(n || '').trim().toLowerCase();
+    const read = () => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } };
+    const write = (l) => { try { localStorage.setItem(KEY, JSON.stringify(l.slice(0, 500))); } catch (e) { /* storage off */ } try { window.dispatchEvent(new Event('rc-blocked')); } catch (e) { /* old browser */ } };
+    const cfg = () => { const url = String(window.RC_SUPABASE_URL || ''), key = String(window.RC_SUPABASE_KEY || ''); return { url, key, store: url ? 'sb-' + url.replace(/^https:\/\//, '').split('.')[0] + '-auth-token' : '' }; };
+    function session() { const c = cfg(); try { const x = JSON.parse(localStorage.getItem(c.store) || 'null'); return x && x.access_token ? x : null; } catch (e) { return null; } }
+    const signedIn = () => { const x = session(); return !!(x && !(x.user && x.user.is_anonymous)); };
+    function token() {
+      const c = cfg(), x = session();
+      if (!c.url || !c.key || !x || (x.user && x.user.is_anonymous)) return Promise.resolve(null);
+      if (x.expires_at && x.expires_at * 1000 > Date.now() + 60000) return Promise.resolve(x.access_token);
+      return fetch(c.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: x.refresh_token }) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((n) => {
+          if (!n || !n.access_token) return null;
+          if (!n.expires_at && n.expires_in) n.expires_at = Math.floor(Date.now() / 1000) + n.expires_in;
+          try { localStorage.setItem(c.store, JSON.stringify(n)); } catch (e) { /* storage off */ }
+          return n.access_token;
+        }).catch(() => null);
+    }
+    function rpc(name, args) {
+      const c = cfg();
+      return token().then((t) => (t ? fetch(c.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) })
+        .then((r) => (r.ok ? r.json().catch(() => true) : null)) : null)).catch(() => null);
+    }
+    return {
+      list: () => read(),
+      isBlocked: (name) => !!name && read().includes(norm(name)),
+      signedIn,
+      block(name) { const n = norm(name); if (!n) return Promise.resolve(false); const l = read().filter((x) => x !== n); l.unshift(n); write(l); return rpc('block_player', { p_username: n }).then(() => true); },
+      unblock(name) { const n = norm(name); write(read().filter((x) => x !== n)); return rpc('unblock_player', { p_username: n }).then(() => true); },
+      /** Merge the account's blocks into this device's list (after sign-in / on Profile). */
+      sync() { return rpc('my_blocks', {}).then((l) => { if (!Array.isArray(l)) return read(); const m = read(); l.map(norm).forEach((n) => { if (!m.includes(n)) m.push(n); }); write(m); return m; }); },
+      /** Resolves to 'OK', 'SIGN_IN', 'LIMIT' or null (no connection). */
+      report(name, reason, note, game, room, chat) {
+        if (!signedIn()) return Promise.resolve('SIGN_IN');
+        return rpc('report_player', { p_name: String(name || ''), p_reason: reason, p_note: note || '', p_game: game || '', p_room: room || '', p_chat: chat || [] });
+      },
+    };
+  })();
+  window.rcSafety = safety;
+  /* the room this device joined last (rc-room.js / online.ts keep rc-lastroom:<game>), for the report */
+  function lastRoom() {
+    let best = { game: '', code: '', at: 0 };
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (k.indexOf('rc-lastroom:') !== 0) continue;
+        const v = JSON.parse(localStorage.getItem(k) || 'null');
+        if (v && typeof v.code === 'string' && v.at > best.at) best = { game: k.slice(12), code: v.code, at: v.at };
+      }
+    } catch (e) { /* storage off */ }
+    return best;
+  }
+  const REASONS = [['language', 'Bad language'], ['bullying', 'Bullying or hate'], ['cheating', 'Cheating or quitting on purpose'], ['spam', 'Spam or ads'], ['other', 'Something else']];
 
   function css() {
     if (document.getElementById('rc-chat-css')) return;
@@ -81,6 +144,20 @@
       '.rcc-seatbub.down:after{top:-4px}.rcc-seatbub.up:after{bottom:-4px}',
       '.rcc-seatbub.stk{padding:3px 5px;background:#fffaf0}.rcc-seatbub.stk img{width:70px;height:70px;display:block;animation:rcc-bounce .6s ease-out}',
       '.rcc-mute{margin-left:8px;border:0;border-radius:99px;padding:0 7px;font:700 10px system-ui,sans-serif;background:rgba(255,255,255,.18);color:inherit;cursor:pointer;vertical-align:1px}',
+      '.rcc-menu{position:fixed;z-index:2147483000;min-width:210px;max-width:min(86vw,280px);border-radius:14px;overflow:hidden;background:#fffaf0;color:#24180a;box-shadow:0 12px 28px rgba(0,0,0,.45);font-family:"Baloo 2",system-ui,sans-serif;animation:rcc-pop .16s ease-out}',
+      '.rcc-menu button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eee1c4;background:none;padding:10px 14px;font:800 14.5px/1.2 "Baloo 2",system-ui,sans-serif;color:inherit;cursor:pointer;min-height:44px}',
+      '.rcc-menu button:last-child{border-bottom:0}.rcc-menu button i{display:block;font-style:normal;font-weight:600;font-size:12px;color:#7a6c52}',
+      '.rcc-menu button.bad{color:#b3261e}',
+      '.rcc-rep{position:fixed;inset:0;z-index:2147483100;background:rgba(4,12,9,.5);display:flex;align-items:flex-end;justify-content:center}',
+      '.rcc-rep form{width:min(100%,480px);max-height:92svh;overflow-y:auto;background:#fffaf0;color:#24180a;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));font-family:"Baloo 2",system-ui,sans-serif;animation:rcc-up .2s ease-out}',
+      '.rcc-rep h3{margin:0 0 2px;font-size:19px}.rcc-rep p{margin:0 0 10px;color:#6b5d45;font-size:13.5px}',
+      '.rcc-rep label.o{display:flex;align-items:center;gap:10px;min-height:44px;border:1.5px solid #e6d6b2;border-radius:12px;padding:6px 12px;margin:6px 0;font-weight:800;cursor:pointer}',
+      '.rcc-rep label.o:has(input:checked){border-color:#145a40;background:#e6f2eb}.rcc-rep input[type=radio],.rcc-rep input[type=checkbox]{width:18px;height:18px;accent-color:#145a40;flex:none}',
+      '.rcc-rep textarea{width:100%;box-sizing:border-box;min-height:64px;border:1.5px solid #e6d6b2;border-radius:12px;padding:8px 10px;font:600 16px system-ui,sans-serif;background:#fff;color:#24180a;resize:vertical;-webkit-user-select:text;user-select:text}',
+      '.rcc-rep label.c{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:800;margin:6px 0}',
+      '.rcc-rep .row{display:flex;gap:10px;margin-top:8px}.rcc-rep .row button{flex:1;min-height:46px;border-radius:23px;font:900 15px "Baloo 2",system-ui,sans-serif;cursor:pointer}',
+      '.rcc-rep .go{border:0;background:linear-gradient(180deg,#FFE29A,#D9A441);color:#2A1605}.rcc-rep .no{border:1.5px solid #c9b48a;background:none;color:#5b4a2c}',
+      '.rcc-rep .msg{color:#b3261e;font-weight:700;min-height:0;margin:6px 0 0}',
       '.rcc-quick{position:fixed;z-index:2147482500;display:flex;gap:4px;padding:6px;border-radius:18px;background:rgba(6,30,22,.95);border:1.5px solid #E9C46A;box-shadow:0 10px 24px rgba(0,0,0,.45);animation:rcc-pop .18s ease-out}',
       '.rcc-quick button{border:0;background:none;padding:2px;border-radius:12px;cursor:pointer}.rcc-quick button:active{background:rgba(255,255,255,.15)}.rcc-quick img{width:46px;height:46px;display:block}',
       '.rc-dock{display:flex;gap:10px;padding:8px 2px calc(6px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));flex:none}',
@@ -150,15 +227,91 @@
       else {
         if (!isMe(m)) {
           const n = document.createElement('small'); n.textContent = m.name || 'Player';
-          const mu = document.createElement('button'); mu.type = 'button'; mu.className = 'rcc-mute'; mu.textContent = 'Mute';
-          mu.setAttribute('aria-label', 'Mute ' + (m.name || 'this player'));
-          mu.addEventListener('click', () => { muted.add(m.seat); for (let i = items.length - 1; i >= 0; i--) if (items[i].seat === m.seat && !isMe(items[i])) items.splice(i, 1); paintList(); if (err) err.textContent = (m.name || 'Player') + ' is muted for this room.'; });
+          const mu = document.createElement('button'); mu.type = 'button'; mu.className = 'rcc-mute';
+          if (o.local) {
+            mu.textContent = 'Mute'; mu.setAttribute('aria-label', 'Mute ' + (m.name || 'this player'));
+            mu.addEventListener('click', () => muteSeat(m));
+          } else {
+            mu.textContent = '⋯'; mu.setAttribute('aria-label', 'More for ' + (m.name || 'this player') + ': mute, block or report');
+            mu.addEventListener('click', (e) => { e.stopPropagation(); playerMenu(m, mu); });
+          }
           n.appendChild(mu); b.appendChild(n);
         }
         b.appendChild(document.createTextNode(m.text));
       }
       row.appendChild(b);
       return row;
+    }
+    function hideFrom(test) { for (let i = items.length - 1; i >= 0; i--) if (!isMe(items[i]) && test(items[i])) items.splice(i, 1); paintList(); }
+    function muteSeat(m) { muted.add(m.seat); hideFrom((x) => x.seat === m.seat); if (err) err.textContent = (m.name || 'Player') + ' is muted for this room.'; }
+    let menu = null;
+    const closeMenu = () => { if (menu) { menu.remove(); menu = null; document.removeEventListener('pointerdown', menuOutside, true); } };
+    function menuOutside(e) { if (menu && !menu.contains(e.target)) closeMenu(); }
+    function playerMenu(m, at) {
+      closeMenu();
+      const name = m.name || 'Player';
+      menu = document.createElement('div'); menu.className = 'rcc-menu'; menu.setAttribute('role', 'menu');
+      menu.innerHTML = '<button type="button" role="menuitem" data-a="mute">Mute in this room<i>Hide their messages until you leave</i></button>' +
+        '<button type="button" role="menuitem" data-a="block">Block ' + esc(name) + '<i>Hide them in every room</i></button>' +
+        '<button type="button" role="menuitem" class="bad" data-a="report">Report ' + esc(name) + '…</button>';
+      document.body.appendChild(menu);
+      const r = at.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+      menu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px';
+      menu.style.top = (r.bottom + h + 8 < window.innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+      menu.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        closeMenu();
+        if (b.dataset.a === 'mute') muteSeat(m);
+        else if (b.dataset.a === 'block') blockPlayer(m, false);
+        else reportSheet(m);
+      });
+      setTimeout(() => document.addEventListener('pointerdown', menuOutside, true), 0);
+      const first = menu.querySelector('button'); if (first) first.focus();
+    }
+    function blockPlayer(m, quiet) {
+      safety.block(m.name);
+      muted.add(m.seat);
+      hideFrom((x) => x.seat === m.seat || safety.isBlocked(x.name));
+      if (!quiet && err) err.textContent = (m.name || 'Player') + ' is blocked. You won’t see their messages again.';
+    }
+    function reportSheet(m) {
+      const name = m.name || 'Player';
+      const wrap = document.createElement('div'); wrap.className = 'rcc-rep'; wrap.setAttribute('role', 'presentation');
+      wrap.innerHTML = '<form role="dialog" aria-modal="true" aria-labelledby="rcc-rep-t"><h3 id="rcc-rep-t">Report ' + esc(name) + '</h3>' +
+        '<p>What happened? We’ll look at the recent chat from this room.</p>' +
+        REASONS.map(([k, l], i) => '<label class="o"><input type="radio" name="why" value="' + k + '"' + (i ? '' : ' checked') + '>' + l + '</label>').join('') +
+        '<textarea maxlength="300" placeholder="Add a note (optional)" aria-label="Note"></textarea>' +
+        '<label class="c"><input type="checkbox" checked> Also block ' + esc(name) + '</label>' +
+        '<p class="msg" role="alert"></p>' +
+        '<div class="row"><button type="button" class="no">Cancel</button><button type="submit" class="go">Send report</button></div></form>';
+      document.body.appendChild(wrap);
+      const f = wrap.querySelector('form'), msg = wrap.querySelector('.msg'), go = wrap.querySelector('.go');
+      const shut = () => wrap.remove();
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) shut(); });
+      wrap.querySelector('.no').addEventListener('click', shut);
+      if (!safety.signedIn()) { msg.textContent = 'Sign in to send a report. You can still block ' + name + ' now.'; go.textContent = 'Block only'; }
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const also = wrap.querySelector('input[type=checkbox]').checked;
+        if (!safety.signedIn()) { blockPlayer(m, true); shut(); if (err) err.textContent = name + ' is blocked.'; return; }
+        const why = (wrap.querySelector('input[name=why]:checked') || {}).value || 'other';
+        const chat = items.slice(-20).map((x) => ({ name: x.name || '', text: x.text || '', sticker: x.sticker || '' }));
+        go.disabled = true; go.textContent = 'Sending…';
+        const last = lastRoom();
+        const game = o.game || last.game || (location.pathname.split('/').filter(Boolean)[0] || 'app');
+        const room = typeof o.room === 'function' ? o.room() : last.code;
+        safety.report(name, why, wrap.querySelector('textarea').value, game, room, chat).then((r) => {
+          if (r === 'OK') {
+            if (also) blockPlayer(m, true);
+            shut();
+            if (err) err.textContent = also ? 'Thanks. Your report was sent and ' + name + ' is blocked.' : 'Thanks. Your report was sent.';
+            return;
+          }
+          go.disabled = false; go.textContent = 'Send report';
+          msg.textContent = r === 'LIMIT' ? 'You’ve sent a lot of reports today. Please try tomorrow.' : 'Could not send. Check your connection and try again.';
+        });
+      });
+      const firstRadio = wrap.querySelector('input[type=radio]'); if (firstRadio) firstRadio.focus();
     }
     const seatBubbles = {};
     function atSeat(m) {
@@ -268,7 +421,7 @@
     }
     function onKey(e) { if (e.key === 'Escape') close(); }
     function close() {
-      open = false;
+      open = false; closeMenu();
       if (scrim) scrim.remove();
       scrim = list = tray = input = err = ele = null;
       document.removeEventListener('keydown', onKey);
@@ -284,6 +437,7 @@
       if (!m || (!m.text && !m.sticker)) return;
       if (m.text && window.rcFilter) m = Object.assign({}, m, { text: window.rcFilter.clean(m.text) });   // bad words -> stars
       if (!isMe(m) && muted.has(m.seat)) return;    // muted player: nothing shows
+      if (!isMe(m) && !o.local && safety.isBlocked(m.name)) return;   // blocked player (any room): nothing shows
       items.push(m); if (items.length > 60) items.shift();
       if (open && list) paintList();
       else if (!quiet && !isMe(m)) { unread++; paintBadge(); }

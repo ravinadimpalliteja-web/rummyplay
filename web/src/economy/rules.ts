@@ -68,6 +68,10 @@ export const SHOP: ShopItem[] = [
   { id: "ekah-folk", name: "Madhubani EKAH cards", price: 1500, level: 999 },
   { id: "ekah-mayura", name: "Mayura EKAH cards", price: 2500, level: 999 },
   { id: "snakes-inlay", name: "Palace Inlay Snakes board", price: 1000, level: 999 },
+  // avatar frames: a ring around your own avatar on Home and Profile (src/app/avatar.tsx FRAMES)
+  { id: "frame-gold", name: "Gold ring avatar frame", price: 400, level: 999 },
+  { id: "frame-lotus", name: "Lotus ring avatar frame", price: 900, level: 999 },
+  { id: "frame-peacock", name: "Peacock ring avatar frame", price: 1800, level: 999 },
 ];
 /** Which game a shop look belongs to (its id's prefix); "bg" looks are the app's own colours. */
 export const lookGame = (id: string) => id.split("-")[0];

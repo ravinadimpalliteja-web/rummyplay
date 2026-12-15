@@ -16,7 +16,7 @@ import * as R from "../economy/rules";
 import { claimAchievement, claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
 import { BGS, isCream, setBg, shellVars, useBg } from "./theme";
 import Glider, { GliderDots } from "./Glider";
-import { Avatar, AvatarPicker, GENDERS, GenderChips, NO_AVATAR, avatarList, myGender, setMyAvatar, setMyGender, sortPeople, useMyAvatar, useMyGender, type Gender } from "./avatar";
+import { Avatar, AvatarPicker, FRAMES, Framed, GENDERS, setMyFrame, useMyFrame, GenderChips, NO_AVATAR, avatarList, myGender, setMyAvatar, setMyGender, sortPeople, useMyAvatar, useMyGender, type Gender } from "./avatar";
 import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
 import { Coin } from "../ui/Coin";
@@ -374,12 +374,12 @@ function RewardsDot() {
 function Hud({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => void }) {
   const w = useWallet();
   const { username, guest, session } = useAccount();
-  const av = useMyAvatar();
+  const av = useMyAvatar(), frame = useMyFrame();
   const lv = R.levelOf(w.xp);
   const name = username ?? (session && !guest ? "Player" : "Guest");
   return <header className="rx-hud">
     <button type="button" className="rx-me" onClick={onAvatar} aria-label={`${name}, level ${lv.level}. ${session && !guest ? "Your account" : "Sign in or create an account"}`}>
-      <span className="rx-avatar"><Avatar id={av} size={44} name={name} /><b>{lv.level}</b>{!(session && !guest) && <i className="ax-tag">Sign in</i>}</span>
+      <span className="rx-avatar"><Framed frame={frame} owned={w.owned}><Avatar id={av} size={44} name={name} /></Framed><b>{lv.level}</b>{!(session && !guest) && <i className="ax-tag">Sign in</i>}</span>
     </button>
     <h1 className="rx-logo"><img src="/brand/ambaro-logo.webp" alt="Ambaro" width={960} height={326} /></h1>
     <div className="rx-hud-end">
@@ -664,20 +664,36 @@ function LookPicker() {
 /* Looks for the games, bought with coins: Ludo tokens, Chess pieces, EKAH cards, a Snakes board (rules.ts SHOP). */
 const LOOK_GAME: Record<string, { name: string; art: () => ReactNode }> = {
   ludo: { name: "Ludo", art: ART.ludo }, chess: { name: "Chess", art: ART.chess }, ekah: { name: "EKAH", art: ART.ekah }, snakes: { name: "Snakes & Ladders", art: ART.snakes },
+  frame: { name: "Avatar frame", art: () => <span className="rx-frame-art" /> },
 };
+/* Shop shelves: one row of tabs, then that shelf's looks. */
+const SHELVES: { id: string; name: string; has: (id: string) => boolean }[] = [
+  { id: "all", name: "All", has: () => true },
+  { id: "tokens", name: "Ludo tokens", has: id => id.startsWith("ludo-") },
+  { id: "chess", name: "Chess", has: id => id.startsWith("chess-") },
+  { id: "cards", name: "Card styles", has: id => id.startsWith("ekah-") },
+  { id: "boards", name: "Boards", has: id => id.startsWith("snakes-") || id === "chess-board-marble" },
+  { id: "frames", name: "Avatar frames", has: id => id.startsWith("frame-") },
+];
 function GameLooks() {
-  const w = useWallet();
+  const w = useWallet(), frame = useMyFrame(), av = useMyAvatar();
   const [ask, setAsk] = useState<R.ShopItem | null>(null);
-  const items = R.SHOP.filter(x => LOOK_GAME[R.lookGame(x.id)]);
-  return <section className="rx-card-box" aria-label="Game looks">
-    <strong className="rx-box-title">Game looks</strong>
+  const [shelf, setShelf] = useState("all");
+  const on = SHELVES.find(s => s.id === shelf) ?? SHELVES[0];
+  const items = R.SHOP.filter(x => LOOK_GAME[R.lookGame(x.id)] && on.has(x.id));
+  return <section className="rx-card-box" aria-label="Shop">
+    <strong className="rx-box-title">Shop</strong>
+    <div className="rx-shelves" role="tablist" aria-label="Shop shelves">
+      {SHELVES.map(s => <button key={s.id} type="button" role="tab" aria-selected={shelf === s.id} className={shelf === s.id ? "on" : ""} onClick={() => setShelf(s.id)}>{s.name}</button>)}
+    </div>
     <ul className="rx-looks">
       {items.map(x => {
-        const g = LOOK_GAME[R.lookGame(x.id)], own = w.owned.includes(x.id);
+        const g = LOOK_GAME[R.lookGame(x.id)], own = w.owned.includes(x.id), isFrame = x.id.startsWith("frame-");
         return <li key={x.id}>
-          <span className="rx-looks-art" aria-hidden="true">{g.art()}</span>
-          <span className="rx-looks-txt"><strong>{x.name.replace(/ (chess pieces|chess board|EKAH cards|Snakes board)$/, "")}</strong><small>{g.name}{/pieces$/.test(x.name) ? " · pieces" : /cards$/.test(x.name) ? " · cards" : /board$/.test(x.name) ? " · board" : " · tokens"}</small></span>
-          {own ? <span className="rx-looks-own"><Icon name="check" size={16} />Yours</span>
+          <span className="rx-looks-art" aria-hidden="true">{isFrame ? <span className={`av-framed ${x.id}`}><Avatar id={av} size={40} /></span> : g.art()}</span>
+          <span className="rx-looks-txt"><strong>{isFrame ? FRAMES.find(f => f.id === x.id)?.name : x.name.replace(/ (chess pieces|chess board|EKAH cards|Snakes board)$/, "")}</strong><small>{g.name}{isFrame ? " · Home and Profile" : /pieces$/.test(x.name) ? " · pieces" : /cards$/.test(x.name) ? " · cards" : /board$/.test(x.name) ? " · board" : " · tokens"}</small></span>
+          {own && isFrame ? <button type="button" className={`rx-btn rx-sm ${frame === x.id ? "rx-off" : "rx-saffron"}`} onClick={() => setMyFrame(frame === x.id ? "" : x.id)}>{frame === x.id ? "Take off" : "Wear"}</button>
+            : own ? <span className="rx-looks-own"><Icon name="check" size={16} />Yours</span>
             : <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => setAsk(x)}><Coin size={16} />{fmtCoins(x.price)}</button>}
         </li>;
       })}
@@ -688,7 +704,7 @@ function GameLooks() {
         text={afford ? `It costs ${fmtCoins(ask.price)} coins. You have ${fmtCoins(w.coins)}. It's yours for good, and you can pick it in the game.` : `It costs ${fmtCoins(ask.price)} coins and you have ${fmtCoins(w.coins)}. Play games, finish missions and collect the daily gift to earn more.`}
         yes={afford ? `UNLOCK · ${fmtCoins(ask.price)}` : "OK"} no="Not now"
         onNo={() => setAsk(null)}
-        onYes={() => { if (afford && unlockLook(ask.id)) toast(`${ask.name} unlocked`); setAsk(null); }} />;
+        onYes={() => { if (afford && unlockLook(ask.id)) { toast(`${ask.name} unlocked`); if (ask.id.startsWith("frame-")) setMyFrame(ask.id); } setAsk(null); }} />;
     })()}
   </section>;
 }
@@ -782,13 +798,13 @@ function ProfileTab({ onTab, onAvatar, onGender }: { onTab: (t: AppTab) => void;
   const gender = useMyGender();
   const w = useWallet();
   const lv = R.levelOf(w.xp);
-  const av = useMyAvatar();
+  const av = useMyAvatar(), frame = useMyFrame(), wl = useWallet();
   const { username, session, guest } = useAccount();
   const signedIn = !!session && !guest;
   return <div className="rx-page rx-profile">
     <h1 className="rx-title">Profile</h1>
     <button type="button" className="rx-me-card" onClick={onAvatar}>
-      <Avatar id={av} size={64} name={username ?? "Guest"} />
+      <Framed frame={frame} owned={wl.owned}><Avatar id={av} size={64} name={username ?? "Guest"} /></Framed>
       <span><strong>{signedIn ? username ?? "Player" : "Guest"}</strong><small className="ax-meta">{signedIn ? `${joined(session.user.created_at)}Saved ✓` : "Progress saved on this phone only"}</small><small>Tap to change your avatar</small></span>
       <Icon name="chevron" size={18} />
     </button>

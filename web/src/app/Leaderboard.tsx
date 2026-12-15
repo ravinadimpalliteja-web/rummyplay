@@ -18,7 +18,12 @@ const GAMES: { id: string | null; name: string }[] = [
   { id: "chess", name: "Chess" }, { id: "sudoku", name: "Sudoku" }, { id: "wordpuzzle", name: "Word Puzzle" },
 ];
 const PERIODS: { id: Period; name: string }[] = [{ id: "week", name: "This week" }, { id: "today", name: "Today" }, { id: "all", name: "All time" }];
-const ME_KEY = "rc-lb-me";
+const ME_KEY = "rc-lb-me", WHO_KEY = "rc-lb-who";
+/** Days until the weekly board starts again (Monday, India time, as the server counts it). */
+export function weekDaysLeft(now = Date.now()) {
+  const ist = new Date(now + 5.5 * 3600e3), dow = (ist.getUTCDay() + 6) % 7;   // 0 = Monday
+  return 7 - dow;
+}
 
 async function fetchBoard(period: Period, game: string | null, friends: boolean): Promise<Board | "error"> {
   if (!supabase) return "error";
@@ -63,7 +68,10 @@ export default function Leaderboard({ onBack }: { onBack: () => void }) {
   const signedIn = !!session && !guest;
   const myAv = useMyAvatar();
   const [period, setPeriod] = useState<Period>("week");
-  const [friends, setFriends] = useState(false);
+  /* Friends this week is the default once signed in (the race everyone has a chance in); the choice is remembered. */
+  const [friendsPick, setFriendsPick] = useState(() => { try { return window.localStorage.getItem(WHO_KEY) !== "everyone"; } catch { return true; } });
+  const friends = friendsPick && signedIn;
+  const setFriends = (f: boolean) => { setFriendsPick(f); try { window.localStorage.setItem(WHO_KEY, f ? "friends" : "everyone"); } catch { /* storage off */ } };
   const [game, setGame] = useState<string | null>(null);
   const [board, setBoard] = useState<Board | "error" | null>(null);
 
@@ -102,6 +110,15 @@ export default function Leaderboard({ onBack }: { onBack: () => void }) {
       </label>
     </div>
 
+    {period === "week" && <p className="rx-lb-week">
+      <span>Starts again on Monday · {weekDaysLeft() === 1 ? "last day" : `${weekDaysLeft()} days left`}</span>
+      {(() => {
+        const lead = top[0], mine = top.find(r => r.me) ?? (me ? { rank: me.rank, points: me.points } : null);
+        if (!lead || !mine) return null;
+        if (mine.rank === 1) return <b>You're in 1st place</b>;
+        return <b>{(lead.points - mine.points + 1).toLocaleString("en-IN")} points to 1st</b>;
+      })()}
+    </p>}
     {board === null && <div className="rx-lb-skel" role="status" aria-label="Loading the leaderboard">
       <div className="rx-lb-skel-pod">{[52, 62, 52].map((h, i) => <span key={i} className="rc-shimmer" style={{ height: 96 + (i === 1 ? 24 : 0) }} />)}</div>
       {[0, 1, 2, 3, 4].map(i => <span key={i} className="rc-shimmer rx-lb-skel-row" />)}

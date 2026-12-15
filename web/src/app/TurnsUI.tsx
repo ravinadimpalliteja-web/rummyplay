@@ -4,12 +4,28 @@ import { useState, type ReactNode } from "react";
 import { Avatar } from "./avatar";
 import { openAuth, useAccount } from "../auth/account";
 import { openPage } from "../lib/native";
+import { shareOnWhatsApp, siteUrl } from "../lib/share";
 import {
   TURN_HOURS, hoursLabel, nudgeTurn, opponents, startTurnGame, timeLeft, useFriends, useTurns,
   type Friend, type TurnGame, type TurnGameKind,
 } from "../lib/turns";
 
 const NAME: Record<TurnGameKind, string> = { chess: "Chess", ludo: "Ludo" };
+
+/** A friendly empty list: a picture, one line, one clear button (and an optional second one). */
+export function EmptyState({ title, text, action, onAction, second, onSecond, small }: { title: string; text: string; action: string; onAction: () => void; second?: string; onSecond?: () => void; small?: boolean }) {
+  return <div className={`rx-empty${small ? " small" : ""}`}>
+    <span className="rx-empty-art" aria-hidden="true"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="18" cy="17" r="7" fill="currentColor" opacity=".9" /><path d="M5 38c1.5-7 6.5-11 13-11s11.5 4 13 11" fill="currentColor" opacity=".9" /><path d="M37 14v14M30 21h14" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg></span>
+    <strong>{title}</strong>
+    <p>{text}</p>
+    <button type="button" className="rx-btn rx-saffron rx-wide" onClick={onAction}>{action}</button>
+    {second && onSecond && <button type="button" className="rx-btn rx-wa rx-wide" onClick={onSecond}>{second}</button>}
+  </div>;
+}
+/** Invite a friend to the app on WhatsApp (no room yet). */
+export const inviteToApp = () => shareOnWhatsApp(`Come play Ludo, Chess and more with me on Ambaro: ${siteUrl()}`);
+/** Add friends by username (the Family Board). */
+export const addFriends = () => openPage("/words/daily/");
 const myAv = () => { try { return (window as unknown as { rcAvatars?: { mine: () => string } }).rcAvatars?.mine() ?? null; } catch { return null; } };
 const ago = (at: number) => {
   const m = Math.max(0, Math.round((Date.now() - at) / 60e3));
@@ -102,12 +118,13 @@ export function NewTurnSheet({ game: first, onClose, onStarted }: { game: TurnGa
     </> : <>
       <p className="tx-label">CHOOSE {max === 1 ? "A FRIEND" : "UP TO 3 FRIENDS"}</p>
       <div className="tx-chips">
-        {!ready && <span className="tx-note">Loading your friends…</span>}
+        {!ready && [0, 1, 2].map(i => <span key={i} className="rc-shimmer tx-chip-skel" role={i ? undefined : "status"} aria-label={i ? undefined : "Loading your friends"} />)}
         {friends.map(f => { const on = picked.some(x => x.id === f.id); return <button key={f.id} type="button" aria-pressed={on} className={`tx-chip${on ? " on" : ""}`} onClick={() => toggle(f)}>
           <Avatar id={f.av ?? null} size={24} name={f.name} />{f.name}{on && <span aria-hidden="true"> ✓</span>}</button>; })}
         <button type="button" className="tx-chip add" onClick={() => openPage("/words/daily/")}>+ Add friends</button>
       </div>
-      {ready && !friends.length && <p className="tx-note">No friends yet. Add them by username in Word Puzzle → Family Board, then come back.</p>}
+      {ready && !friends.length && <EmptyState title="Games are better with friends" text="Add a friend by username, or invite them to Ambaro on WhatsApp."
+        action="ADD A FRIEND" onAction={addFriends} second="INVITE ON WHATSAPP" onSecond={inviteToApp} />}
       <p className="tx-label">TIME FOR EACH MOVE</p>
       <div className="tx-chips" role="radiogroup" aria-label="Time for each move">
         {TURN_HOURS.map(h => <button key={h} type="button" role="radio" aria-checked={hours === h} className={`tx-chip${hours === h ? " on" : ""}`} onClick={() => setHours(h)}>{hoursLabel(h)}</button>)}
@@ -122,7 +139,13 @@ export function NewTurnSheet({ game: first, onClose, onStarted }: { game: TurnGa
 /* ---------- My games (Friends tab) ---------- */
 export function MyGames({ onPlay, onNew }: { onPlay: (g: TurnGame) => void; onNew: () => void }) {
   const { games, ready, signedIn } = useTurns();
+  const { username } = useAccount();
   const [msg, setMsg] = useState(""), [busy, setBusy] = useState("");
+  /* signed in but the list isn't here yet: show the shape of what's coming */
+  if (!ready && username) return <section className="tx-mygames" role="status" aria-label="Loading your games">
+    <div className="tx-mg-head"><strong className="rx-box-title">My games</strong></div>
+    {[0, 1].map(i => <span key={i} className="rc-shimmer tx-row-skel" />)}
+  </section>;
   if (!ready || !signedIn) return null;
   const yours = games.filter(g => g.phase === "playing" && g.yourTurn);
   const theirs = games.filter(g => g.phase === "playing" && !g.yourTurn);
@@ -139,7 +162,8 @@ export function MyGames({ onPlay, onNew }: { onPlay: (g: TurnGame) => void; onNe
   };
   return <section className="tx-mygames" aria-label="My games" id="rc-mygames">
     <div className="tx-mg-head"><strong className="rx-box-title">My games</strong><button type="button" className="tx-new" onClick={onNew}>+ New</button></div>
-    {!games.length && <p className="tx-note">No games by turns yet. Start one with a friend: move whenever you're free.</p>}
+    {!games.length && <EmptyState title="No games by turns yet" text="Start one with a friend and move whenever you're free. You get a reminder when it's your turn."
+      action="START A GAME" onAction={onNew} small />}
     {msg && <p className="rx-error" role="alert">{msg}</p>}
     {yours.length > 0 && <Group title={`YOUR TURN · ${yours.length}`}>{yours.map(g => <Row key={g.code} g={g} hot
       sub={<>{g.last} · {ago(g.at)}</>} warn={g.due ? <>⏳ {timeLeft(g.due)}</> : null}

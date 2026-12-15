@@ -8,6 +8,7 @@ import { openAuth, useAccount } from "../auth/account";
 import { Avatar, useMyAvatar } from "./avatar";
 import { Icon } from "./AppShell";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
+import { EmptyState, addFriends, inviteToApp } from "./TurnsUI";
 
 type Period = "week" | "today" | "all";
 type Row = { rank: number; name: string; avatar: string | null; points: number; wins: number; me: boolean };
@@ -124,7 +125,10 @@ export default function Leaderboard({ onBack }: { onBack: () => void }) {
       {[0, 1, 2, 3, 4].map(i => <span key={i} className="rc-shimmer rx-lb-skel-row" />)}
     </div>}
     {board === "error" && <p className="rx-lb-msg">The leaderboard isn't available right now. Check your connection and try again.</p>}
-    {board && board !== "error" && top.length === 0 && <p className="rx-lb-msg">No scores yet{friends ? " among your friends" : ""}. Win a game to be first on the board!</p>}
+    {board && board !== "error" && top.length === 0 && (friends
+      ? <EmptyState title="No scores among your friends yet" text="Add friends by username, then win a game this week to be first on the board."
+          action="ADD A FRIEND" onAction={addFriends} second="INVITE ON WHATSAPP" onSecond={inviteToApp} />
+      : <p className="rx-lb-msg">No scores yet. Win a game to be first on the board!</p>)}
 
     {podium.length > 0 && <div className="rx-podium" aria-label="Top three">
       {[1, 0, 2].map(i => podium[i] && <div key={i} className={`rx-pd p${i + 1}${podium[i].me ? " me" : ""}`}>

@@ -894,3 +894,16 @@ html.rc-app .ld-screen{padding-top:calc(4px + var(--safe-area-inset-top,env(safe
 .ld-turnline{display:block;margin-top:3px;font-size:13px;font-weight:700;opacity:.8}
 .ld-turnopen{min-height:100dvh;display:flex;flex-direction:column}
 .ld-turnopen-box{flex:1;display:grid;place-content:center;gap:14px;padding:24px 16px;text-align:center;font-size:16px}
+/* colour-blind help: one shape per colour at the token's foot (Settings → Colour shapes) */
+.ld-shape{position:absolute;left:50%;bottom:-6%;width:46%;aspect-ratio:1;transform:translateX(-50%) rotate(calc(-1 * var(--rot,0deg)));
+  background:#14251c;pointer-events:none;z-index:1}
+.ld-shape::after{content:"";position:absolute;inset:20%;background:#fff;clip-path:inherit;border-radius:inherit}
+.ld-shape-red{border-radius:50%}
+.ld-shape-green{clip-path:polygon(50% 0,100% 92%,0 92%)}
+.ld-shape-green::after{inset:30% 24% 14%}
+.ld-shape-yellow{border-radius:12%}
+.ld-shape-blue{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.ld-shape-blue::after{inset:24%}
+.ld-shape-key{display:flex;flex-wrap:wrap;gap:6px 14px}
+.ld-shape-key span{display:inline-flex;align-items:center;gap:6px}
+.ld-shape-key .ld-shape{position:relative;left:auto;bottom:auto;transform:none;width:18px;display:inline-block}

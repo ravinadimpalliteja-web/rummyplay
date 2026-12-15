@@ -389,6 +389,9 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   const [lastDie, setLastDie] = useState<Record<number, number>>({});   // the value showing on each player's die
   const [rollingSeat, setRollingSeat] = useState<number | null>(null);
   const [tokenSet, setTokenSet] = useState<TokenSet>(() => readKey(TOKEN_KEY, TOKEN_SETS.map(x => x.id), "ambaro"));
+  /* colour-blind help: a shape on every token (red circle, green triangle, yellow square, blue diamond) */
+  const [shapes, setShapes] = useState(() => { try { return window.localStorage.getItem("rc-ludo-shapes") === "on"; } catch { return false; } });
+  const chooseShapes = (v: boolean) => { setShapes(v); try { if (v) window.localStorage.setItem("rc-ludo-shapes", "on"); else window.localStorage.removeItem("rc-ludo-shapes"); } catch { /* storage off */ } };
   const [dice, setDice] = useState<DiceId>(() => readKey(DICE_KEY, DICE.map(x => x.id), "ivory"));
   const chooseTokens = (v: TokenSet) => { setTokenSet(v); keep(TOKEN_KEY, v); };
   const realWins = useRealWins("ludo");
@@ -974,6 +977,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
                   style={{ left: `${p.x / 15 * 100}%`, top: `${p.y / 15 * 100}%`, "--s": p.sc, "--face": f, "--lean": `${reduced ? 0 : lean}deg` } as CSSProperties}
                   tabIndex={mv ? 0 : -1} aria-label={`${t.names[s]} token ${i + 1}${mv ? ", can move" : ""}`} onClick={() => doMove(s, i)}>
                   <Piece set={shownSet} color={t.colors[s]} />
+                  {shapes && <span className={`ld-shape ld-shape-${t.colors[s]}`} aria-hidden="true" />}
                   {mv && <span className="ld-badge">{i + 1}</span>}
                 </button>;
               }))}
@@ -1044,6 +1048,8 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
       <StylePicker tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} />
       <div className="ld-set-row"><span>Speed</span><div className="ld-seg" role="radiogroup" aria-label="Game speed">{([false, true] as const).map(f => <button key={String(f)} type="button" role="radio" aria-checked={f === fast} className={f === fast ? "on" : ""} onClick={() => { setSpeed(f); setFast(f); }}>{f ? "Fast" : "Normal"}</button>)}</div></div>
       <div className="ld-set-row"><span>Animations</span><div className="ld-seg" role="radiogroup" aria-label="Animations">{([false, true] as const).map(v => <button key={String(v)} type="button" role="radio" aria-checked={v === lessMotion} className={v === lessMotion ? "on" : ""} onClick={() => { setReduced(v); setLessMotion(v); }}>{v ? "Less" : "Full"}</button>)}</div></div>
+      <div className="ld-set-row"><span>Colour shapes</span><div className="ld-seg" role="radiogroup" aria-label="Shapes on tokens for colour-blind players">{([false, true] as const).map(v => <button key={String(v)} type="button" role="radio" aria-checked={v === shapes} className={v === shapes ? "on" : ""} onClick={() => chooseShapes(v)}>{v ? "On" : "Off"}</button>)}</div></div>
+      {shapes && <p className="ld-acc-note ld-shape-key">{(["red", "green", "yellow", "blue"] as const).map(c => <span key={c}><i className={`ld-shape ld-shape-${c}`} aria-hidden="true" />{c[0].toUpperCase() + c.slice(1)}</span>)}</p>}
       <p className="ld-acc-note">Saved on this phone. In a room, everyone sees their own tokens and dice.</p>
       <div className="ld-set-foot"><button type="button" className="ld-set-ghost" onClick={() => setSheet("rules")}>Rules</button><button type="button" className="gold-button" onClick={() => setSheet("none")}>Done</button></div>
     </div>}

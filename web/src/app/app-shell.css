@@ -745,3 +745,22 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .av-framed.frame-peacock{padding:4px;background:conic-gradient(#1FA3A3,#1E4FB4,#2FB36B,#E9C46A,#1E4FB4,#1FA3A3);box-shadow:0 0 0 1px rgba(10,40,60,.6),0 0 10px rgba(31,163,163,.55)}
 .rx-avatar .av-framed{margin:-3px}
 .rx-light .rx-looks li{background:#FFF9EE;border:1px solid rgba(176,122,30,.25)}
+/* friendly empty lists (step 7): picture, one line, one clear button */
+.rx-empty{display:grid;justify-items:center;text-align:center;gap:4px;padding:16px 6px 6px}
+.rx-empty-art{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;margin-bottom:6px;color:var(--rx-gold);
+  background:rgba(233,196,106,.1);border:2px dashed rgba(233,196,106,.7)}
+.rx-empty strong{font-family:"Baloo 2",system-ui,sans-serif;font-size:19px;line-height:1.2}
+.rx-empty p{margin:0 0 2px;font-size:14.5px;line-height:1.45;opacity:.85;max-width:30ch}
+.rx-empty .rx-wide{margin-top:10px}
+.rx-wa{--edge:#0E7A3D;background:linear-gradient(180deg,#4BE08A,#25D366 55%,#1DB354);color:#06331A;box-shadow:0 5px 0 var(--edge),inset 0 3px 0 rgba(255,255,255,.25)}
+.rx-light .rx-empty-art{color:#8A5A12;background:#FFF4E2;border-color:#D9B45A}
+/* loading placeholders in the shape of what's coming */
+.tx-chip-skel{display:inline-block;width:96px;height:44px;border-radius:22px}
+.tx-row-skel{display:block;height:64px;margin-top:8px}
+.rx-light .rc-shimmer{background:linear-gradient(100deg,#F3E8D2 30%,#FBF3E2 50%,#F3E8D2 70%) 0 0/300% 100%}
+.rx-empty.small{grid-template-columns:auto 1fr;justify-items:start;text-align:left;column-gap:14px;padding:6px 0}
+.rx-empty.small .rx-empty-art{grid-row:span 3;width:56px;height:56px;margin:0;align-self:start}
+.rx-empty.small .rx-empty-art svg{width:30px;height:30px}
+.rx-empty.small strong{font-size:17px}
+.rx-empty.small p{font-size:14px;max-width:none}
+.rx-empty.small .rx-wide{width:auto;height:42px;margin-top:6px;padding:0 18px;font-size:14px}

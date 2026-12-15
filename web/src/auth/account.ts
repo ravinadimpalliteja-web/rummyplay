@@ -195,13 +195,29 @@ export const doneRecovering = () => set({ recovering: false });
  * Sign in with a username. Accounts without a recovery email sign in directly; once a player has added a recovery
  * email, their sign-in address is that email, so a small Supabase function looks it up privately and signs them in.
  */
+/** True when a failure came from the phone's connection, not from the account (offline, dropped, timed out). */
+export function isNetworkError(message: string): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  return /failed to fetch|load failed|networkerror|network request failed|fetch.*(abort|fail)|failed to send|timed? ?out|retryable/i.test(message);
+}
+
 export async function signInWithUsername(name: string, password: string): Promise<string> {
+  const first = await signInOnce(name, password);
+  if (!first || !isNetworkError(first)) return first;
+  await new Promise(r => setTimeout(r, 1200));            // one quiet retry: a short drop should not show an error
+  return signInOnce(name, password);
+}
+
+async function signInOnce(name: string, password: string): Promise<string> {
   const c = supabase;
   if (!c) return "Accounts are not set up in this version of the site.";
-  const first = await c.auth.signInWithPassword({ email: usernameEmail(name), password });
+  let first;
+  try { first = await c.auth.signInWithPassword({ email: usernameEmail(name), password }); }
+  catch (x) { return x instanceof Error ? x.message : String(x); }
   if (!first.error) return "";
   if (!/invalid login credentials/i.test(first.error.message)) return first.error.message;
   const { data, error } = await c.functions.invoke("username-signin", { body: { username: name, password } });
+  if (error && isNetworkError(String(error.message || error))) return String(error.message || error);
   if (error || !data?.access_token || !data?.refresh_token) return "Invalid login credentials";
   const { error: setErr } = await c.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
   return setErr ? setErr.message : "";

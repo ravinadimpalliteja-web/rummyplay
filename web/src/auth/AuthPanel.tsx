@@ -5,7 +5,7 @@ import { EyeIcon } from "../ui/EyeIcon";
 import { createPortal } from "react-dom";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import {
-  APP_AUTH_CALLBACK, RUDE_NAME, USERNAME_HINT, USERNAME_RE, rudeName, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, sendSignInLink, signInWithUsername,
+  APP_AUTH_CALLBACK, RUDE_NAME, USERNAME_HINT, USERNAME_RE, rudeName, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, sendSignInLink, signInWithUsername, isNetworkError,
   signedOutOnPurpose, startAccount, useAccount, usernameAvailable, usernameEmail, type AuthReason
 } from "./account";
 import { lastUser, offerToSave, rememberUser, savedSignIn } from "../lib/credentials";
@@ -20,6 +20,20 @@ const INTRO: Record<AuthReason, string> = {
   rooms: "Sign in with your Ambaro username to create or join rooms.",
   username: "Pick the username other players will see."
 };
+
+/** A sign-in problem explained: what happened, what to do, and the one button that fixes it. */
+type Fix = { title: string; body: string; act?: "retry" | "link" | "signup" };
+
+async function explain(message: string, name: string): Promise<Fix> {
+  if (isNetworkError(message)) return { title: "No internet connection", body: "Check your Wi-Fi or mobile data. Your details are kept.", act: "retry" };
+  if (/rate limit|too many|security purposes/i.test(message)) return { title: "Too many tries", body: "For your safety, please wait a minute, then try again." };
+  if (/invalid login credentials/i.test(message)) {
+    if (await usernameAvailable(name) === true) return { title: `No account called ${name}`, body: "Check the spelling, or create a new account with this name.", act: "signup" };
+    return { title: `Wrong password for ${name}`, body: "Check it with the eye button, or sign in another way.", act: "link" };
+  }
+  if (/email confirmation/i.test(message)) return { title: "Almost there", body: message };
+  return { title: "Sign-in didn't work", body: "Something went wrong on our side. Please try again in a moment.", act: "retry" };
+}
 
 function friendly(message: string, tab: Tab) {
   if (/invalid login credentials/i.test(message)) return "Wrong username or password.";
@@ -72,6 +86,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState("");
+  const [fix, setFix] = useState<Fix | null>(null);         // a sign-in problem, shown under the password
   const [toast, setToast] = useState("");
   const [resetEmail, setResetEmail] = useState("");
   const [resetSent, setResetSent] = useState(false);
@@ -108,6 +123,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     })();
   }, [ready, session, guest]);
 
+  useEffect(() => { setFix(null); }, [tab, open]);
   const show = (why: AuthReason) => { setReason(why === "signup" ? "signin" : why); setError(""); setTab(why === "signup" ? "signup" : "signin"); setMenu(false); setOpen(true); };
 
   // Opened from elsewhere (room buttons, EKAH's "sign in" link, sign-in errors coming back from Google).
@@ -157,7 +173,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     if (tab === "signup" && signupAvail === "taken") { setError("That username is taken. Try another one."); return; }
     if (tab === "signup" && rudeName(u)) { setError(RUDE_NAME); return; }
     if (tab === "signup" && !lookGender) { setError("Choose Male, Female or Other, then your avatar."); return; }
-    setBusy("form"); setError("");
+    setBusy("form"); setError(""); setFix(null);
     try {
       if (guest) await c.auth.signOut();               // a guest creating an account starts a fresh one
       if (tab === "signin") {
@@ -180,7 +196,8 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
       setPassword("");
     } catch (x) {
       const msg = x instanceof Error ? x.message : String(x);
-      setError(/email confirmation/.test(msg) ? msg : friendly(msg, tab));
+      if (tab === "signin") setFix(await explain(msg, u));
+      else setError(/email confirmation/.test(msg) ? msg : isNetworkError(msg) ? "No internet connection. Check your Wi-Fi or mobile data, then try again." : friendly(msg, tab));
     } finally { setBusy(null); }
   };
 
@@ -370,7 +387,9 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
           {tab === "signup" && <AvailLine avail={signupAvail} />}
           <label>Password<span className="auth-pw"><input ref={pwRef} name="password" id="rc-password" type={showPw ? "text" : "password"} autoComplete={tab === "signin" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /><button type="button" onClick={() => setShowPw(v => !v)} aria-pressed={showPw} aria-label={showPw ? "Hide password" : "Show password"}><EyeIcon open={!showPw} /></button></span></label>
           {tab === "signup" && <SignupLook gender={lookGender} onGender={setLookGender} pick={lookPick} onPick={setLookPick} />}
-          <button className="auth-option auth-primary" type="submit" disabled={busy !== null || (tab === "signup" && signupAvail === "taken")}>{busy === "form" ? "Please wait…" : tab === "signin" ? "Sign in" : "Create account"}</button>
+          {fix && tab === "signin" && <div className={`auth-fix${fix.act === "retry" ? " warn" : ""}`} role="alert"><b>{fix.title}</b><span>{fix.body}</span></div>}
+          <button className="auth-option auth-primary" type="submit" disabled={busy !== null || (tab === "signup" && signupAvail === "taken")}>{busy === "form" ? "Please wait…" : tab === "signin" ? (fix?.act === "retry" || fix?.act === "link" ? "Try again" : "Sign in") : "Create account"}</button>
+          {fix?.act === "signup" && tab === "signin" && <button type="button" className="auth-option" onClick={() => { setTab("signup"); setError(""); }}>Create account “{name}”</button>}
         </form>
         {tab === "signin" && <button className="auth-option auth-mail" onClick={() => { setTab("link"); setError(""); setLinkSent(""); }}>✉ Email me a sign-in link</button>}
         {tab === "signin" && <button className="auth-link" onClick={() => { setTab("forgot"); setError(""); setResetSent(false); }}>Forgot password?</button>}

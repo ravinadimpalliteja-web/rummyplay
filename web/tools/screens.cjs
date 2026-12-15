@@ -7,7 +7,11 @@
    Part 2 (tools/screens-compare.cjs) compares two runs: the pull request against the main branch.
    Needs Playwright with Chromium. Random numbers are seeded and animations are switched off, so two runs of the
    same build give the same pictures. */
-const { chromium } = require("playwright");
+const playwright = require("playwright");
+/* ENGINE=webkit takes the same pictures with Safari's engine (what every iPhone browser uses), on two iPhone sizes
+   in the default theme; their names start with "ios-" so they are compared with main's iPhone pictures. */
+const ENGINE = process.env.ENGINE === "webkit" ? "webkit" : "chromium";
+const IOS = ENGINE === "webkit";
 const fs = require("fs");
 const path = require("path");
 
@@ -18,6 +22,7 @@ const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;   // e.g. O
 /* phone shapes: small, short, common tall Androids (OnePlus / Pixel / Samsung), the largest phones, two tablets */
 const SIZES = [["s360x640", 360, 640], ["p390x664", 390, 664], ["a360x800", 360, 800], ["t390x844", 390, 844], ["a384x854", 384, 854],
   ["o412x915", 412, 915], ["x430x932", 430, 932], ["tab768x1024", 768, 1024], ["tab1024x1366", 1024, 1366]];
+if (IOS) SIZES.splice(0, SIZES.length, ["se375x667", 375, 667], ["i390x844", 390, 844]);
 const THEMES = { emerald: { "rc-app-bg": "bg-emerald" }, ivory: { "rc-app-bg": "bg-cream" } };
 const CHESS_EXTRA = { marble: { "rc-app-bg": "bg-emerald", "rc-chess-board-theme": JSON.stringify("marble") } };
 
@@ -108,13 +113,13 @@ async function measure(p, g) {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await playwright[ENGINE].launch();
   const metrics = {};
   for (const [game, g] of Object.entries(GAMES)) {
-    const themes = game === "chess" ? { ...THEMES, ...CHESS_EXTRA } : THEMES;
+    const themes = IOS ? { emerald: THEMES.emerald } : game === "chess" ? { ...THEMES, ...CHESS_EXTRA } : THEMES;
     for (const [theme, storage] of Object.entries(themes)) {
       for (const [sizeName, w, h] of SIZES) {
-        const name = `${game}-${theme}-${sizeName}`;
+        const name = `${IOS ? "ios-" : ""}${game}-${theme}-${sizeName}`;
         if (ONLY && !ONLY.test(name)) continue;
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
         await ctx.addInitScript(setup, { ...storage, ...(g.app ? { "rc-app-game": g.app } : {}) });
@@ -150,5 +155,7 @@ async function measure(p, g) {
     }
   }
   await browser.close();
-  fs.writeFileSync(path.join(OUT, "metrics.json"), JSON.stringify(metrics, null, 1));
+  const file = path.join(OUT, "metrics.json");               // a second run (iPhone) adds to the first run's numbers
+  const before = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+  fs.writeFileSync(file, JSON.stringify({ ...before, ...metrics }, null, 1));
 })().catch((e) => { console.error(e); process.exit(1); });

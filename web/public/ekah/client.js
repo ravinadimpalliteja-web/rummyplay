@@ -882,7 +882,8 @@
   // ---------- input ----------
   $('hand').addEventListener('click', (e) => {
     const b = e.target.closest('.card');
-    if (!b || !view || dealing || !b.classList.contains('playable')) return;
+    if (!b || !view || dealing) return;
+    if (!b.classList.contains('playable')) { const why = whyNot(view, Number(b.dataset.id)); if (why) toast(why); return; }
     const id = Number(b.dataset.id);
     const card = view.hand.find((c) => c.id === id);
     if (!card) return;
@@ -890,6 +891,24 @@
     if (!card.suit) { openPicker(id); return; }
     play(id);
   });
+  /* a short, friendly reason when a dim card is tapped */
+  function whyNot(v, id) {
+    const card = (v.hand || []).find((c) => c.id === id);
+    if (!card) return '';
+    if (v.phase !== 'play') return '';
+    if (v.turn !== v.you) return 'Wait for your turn';
+    if (v.pendingDrawn !== null && v.pendingDrawn !== undefined) return 'Play the card you just drew, or tap Pass';
+    if (v.pending > 0) {
+      if (card.type === 'brahma') return 'Brahma can\'t answer waiting cards. Answer with a matching Rin, Maya or Chakra, a Mahakal, or take ' + v.pending;
+      return v.pending + ' cards are waiting. Answer with a matching Rin, Maya or Chakra, a Mahakal, or take them';
+    }
+    const t = v.top, el = v.color ? SUIT_LABEL[v.color] : '';
+    const an = (/^[AEIOU]/.test(el) ? 'an ' : 'a ') + el + ' card';
+    if (t && t.type === 'num') return 'Play ' + an + ' or another ' + t.value + '. No match? Draw a card';
+    if (t && t.suit) return 'Play ' + an + ' or another ' + E.cardName(t).replace(/^\w+ /, '') + '. No match? Draw a card';
+    if (el) return 'Play ' + an + '. No match? Draw a card';
+    return 'That card does not match. Draw a card';
+  }
   function play(id, color) {
     const ekah = armed; armed = false;
     ctrl.act({ type: 'play', cardId: id, color: color, ekah: ekah });
@@ -1561,6 +1580,19 @@
     store.set('ekahTarget', String(target));
     ctrl = LocalGame(playerName(), Number($('bots').value), target, null, store.get('ekahLevel') || 'normal', houseRead('local'), null);
     ctrl.start();
+    practiceTips();
+  }
+  /* first game against the computer: four short tips pointing at the real table, shown once on this phone
+     (the computer waits while they are open; a dim card also says why it can't be played) */
+  function practiceTips() {
+    if (!window.rcCoach) return;
+    const wait = Math.max(600, dealUntil - Date.now() + 200);
+    setTimeout(() => window.rcCoach('ekah-practice', [
+      { target: '#pile', text: 'This is the top card. Play a card of the same element (colour) or the same number or symbol.' },
+      { target: '#hand', text: 'Bright cards can be played. Tap a dim card and we tell you why it can\u2019t go.' },
+      { target: '#deck', text: 'Nothing matches? Tap the deck to draw a card.' },
+      { text: 'Two cards left? Tap EKAH!, then play your card. Forget, and others can catch you.' }
+    ]), wait);
   }
   /* Home's "Play again" opens /ekah/?play=1: start a game against the computer with the saved settings */
   if (/[?&]play=1/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => playLocalGame(), 120); }

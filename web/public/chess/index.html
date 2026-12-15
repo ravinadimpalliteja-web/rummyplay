@@ -113,6 +113,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold-2); ou
 .field > span { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #c9b77f; }
 .seg { display: flex; gap: 4px; padding: 3px; border: 1px solid #41634f; border-radius: 11px; background: #09241b; }
 .seg button { flex: 1; border: 0; background: none; color: #c2d0c7; padding: 8px 6px; border-radius: 8px; font-size: 13.5px; font-weight: 700; }
+/* the computer levels carry the character's name (rc-characters.js): Meera easy, Veer medium, Kabir hard */
+.seg.named button { display: grid; gap: 1px; line-height: 1.15; }
+.seg.named button b { font-size: 15px; }
+.seg.named button small { font-size: 11.5px; font-weight: 600; opacity: .8; }
 .seg button[aria-pressed="true"] { background: linear-gradient(135deg, #f0d99d, #c79f50); color: #14251c; }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .names input { width: 100%; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid #41634f; border-radius: 9px; background: #0b2a20; color: var(--ivory); font: inherit; }
@@ -455,7 +459,7 @@ html body .club-back{flex:none}
     <h1>Chess, <em>your move.</em></h1>
     <p class="lead">Play the computer at three levels, a friend on this phone, or a friend online.</p>
     <div class="modes">
-      <button class="mode" type="button" data-mode="ai" aria-pressed="true"><span class="ico"><svg viewBox="0 0 45 45" width="26" height="26" aria-hidden="true"><g fill="#2A1E14" stroke="#E9C46A" stroke-width="1.8" stroke-linejoin="round"><path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/><path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/></g></svg></span><b>Play vs Computer</b><span>Easy, Medium or Hard.</span></button>
+      <button class="mode" type="button" data-mode="ai" aria-pressed="true"><span class="ico"><svg viewBox="0 0 45 45" width="26" height="26" aria-hidden="true"><g fill="#2A1E14" stroke="#E9C46A" stroke-width="1.8" stroke-linejoin="round"><path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/><path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/></g></svg></span><b>Play vs Computer</b><span>Meera, Veer or Kabir: easy to hard.</span></button>
       <button class="mode" type="button" data-mode="local" aria-pressed="false"><span class="ico">♙</span><b>Pass &amp; Play</b><span>Two players on this phone.</span></button>
       <button class="mode mode-wide" type="button" data-mode="multiplayer" aria-pressed="false"><span class="ico">♟</span><b>Play with Friends</b><span>Create a room or join a friend's with a code.</span></button>
     </div>
@@ -474,7 +478,7 @@ html body .club-back{flex:none}
       <p class="multiplayer-note">Your friend joins with the room code and passcode. You pick the colours and the clock in the room.</p>
     </section>
     <div class="field" id="levelField"><span>Level</span>
-      <div class="seg" id="levelSeg"><button type="button" data-v="easy">Easy</button><button type="button" data-v="medium" aria-pressed="true">Medium</button><button type="button" data-v="hard">Hard</button></div>
+      <div class="seg named" id="levelSeg"><button type="button" data-v="easy"><b>Meera</b><small>Easy</small></button><button type="button" data-v="medium" aria-pressed="true"><b>Veer</b><small>Medium</small></button><button type="button" data-v="hard"><b>Kabir</b><small>Hard</small></button></div>
     </div>
     <div class="field" id="colorField"><span>You play</span>
       <div class="seg" id="colorSeg"><button type="button" data-v="w" aria-pressed="true">White</button><button type="button" data-v="b">Black</button><button type="button" data-v="r">Random</button></div>
@@ -784,6 +788,7 @@ html body .club-back{flex:none}
   const setup = { mode: 'ai', level: 'medium', color: 'w', time: 'none' };
   let g = new Chess(), game = null, selected = null, orient = 'w', thinking = false, lastAnimated = 0, resignArmed = 0, overInfo = null, promoPending = null, overlayHidden = false, revealAt = 0;
   let hint = null, hintBusy = false;
+  const HINTS_PER_GAME = 3;   // hints against the computer, per game
 
   /* ---------- clocks: none, 2+1 blitz, 5 or 10 minutes; a player's clock runs on their turn from White's first move ---------- */
   const TIME = { '2+1': [120, 1], '5+0': [300, 0], '10+0': [600, 0] };
@@ -864,8 +869,8 @@ html body .club-back{flex:none}
   }));
   $('startBtn').addEventListener('click', () => {
     const human = setup.color === 'r' ? (Math.random() < .5 ? 'w' : 'b') : setup.color;
-    // against the computer you meet one of the computer characters of that level (rc-characters.js)
-    const cpuName = (window.rcCharacters ? window.rcCharacters.pick(1, setup.level === 'medium' ? 'normal' : setup.level)[0] : 'Computer') + ` · ${cap(setup.level)}`;
+    // against the computer you meet that level's character (rc-characters.js): Meera, Veer or Kabir
+    const cpuName = ({ easy: 'Meera', medium: 'Veer', hard: 'Kabir' }[setup.level] || 'Computer') + ` · ${cap(setup.level)}`;
     const names = setup.mode === 'ai'
       ? { w: human === 'w' ? 'You' : cpuName, b: human === 'b' ? 'You' : cpuName }
       : { w: $('nameW').value.trim() || 'White', b: $('nameB').value.trim() || 'Black' };
@@ -1062,7 +1067,8 @@ html body .club-back{flex:none}
     const r = result();
     $('sideTop').innerHTML = bar(top);
     $('sideBottom').innerHTML = bar(bottom);
-    const canHint = game.mode === 'ai' && !r && !thinking && !hintBusy && g.turn() === game.human && !promoPending;
+    const hintsLeft = HINTS_PER_GAME - (game.hintsUsed || 0);
+    const canHint = game.mode === 'ai' && !r && !thinking && !hintBusy && g.turn() === game.human && !promoPending && hintsLeft > 0;
     if (game.mode === 'online') {
       const offerMine = game.drawOffer === game.human, offerTheirs = game.drawOffer && !offerMine;
       $('panel').innerHTML = movesHTML(hist) +
@@ -1083,7 +1089,7 @@ html body .club-back{flex:none}
     $('panel').innerHTML = movesHTML(hist) +
       `<div class="actions">
         <button class="act" id="aUndo" type="button" ${hist.length && !thinking && !game.clock && (!r || !game.result) ? '' : 'disabled'} ${game.clock ? 'title="Undo is off in timed games"' : ''}>${ICONS.undo}Undo</button>
-        <button class="act" id="aHint" type="button" ${canHint ? '' : 'disabled'}>${ICONS.hint}Hint</button>
+        <button class="act" id="aHint" type="button" ${canHint ? '' : 'disabled'} aria-label="Hint, ${hintsLeft} left">${ICONS.hint}Hint · ${hintsLeft}</button>
         <button class="act" id="aFlip" type="button">${ICONS.flip}Flip</button>
         <button class="act ${resignArmed ? 'warn' : ''}" id="aResign" type="button" ${r ? 'disabled' : ''}>${ICONS.flag}${resignArmed ? 'Sure?' : 'Resign'}</button>
         <button class="act" id="aPgn" type="button" ${hist.length ? '' : 'disabled'}>${ICONS.pgn}PGN</button>
@@ -1242,13 +1248,14 @@ html body .club-back{flex:none}
     if (youWon) confetti();
   }
   async function showHint() {
-    if (game.mode !== 'ai' || thinking || hintBusy || isOver() || g.turn() !== game.human) return;
+    if (game.mode !== 'ai' || thinking || hintBusy || isOver() || g.turn() !== game.human || (game.hintsUsed || 0) >= HINTS_PER_GAME) return;
     hintBusy = true; selected = null; render();
     const fenAt = g.fen(), m = await think(fenAt, 'medium');
     hintBusy = false;
     if (!game || g.fen() !== fenAt || !m) { render(); return; }
     const legal = g.moves({ square: m.from }).find((x) => x.to === m.to);
     hint = { from: m.from, to: m.to, san: legal ? legal.san : m.from + '–' + m.to };
+    game.hintsUsed = (game.hintsUsed || 0) + 1;   // three hints a game
     render();
     const mine = hint; setTimeout(() => { if (hint === mine) { hint = null; render(); } }, 3500);
   }

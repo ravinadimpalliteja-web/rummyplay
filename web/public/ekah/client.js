@@ -1263,6 +1263,7 @@
       ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m && m.t === 'ping') { ws.send('{"t":"pong"}'); return; }   // the room server checking the connection
+        if (m && m.t === 'hold') { if (window.rcHold) window.rcHold.update(m); return; }   // after a server update (rc-chat.js)
         if (chat) chat.receive(m);
         if (m.t === 'state') {
           api.room = m; api.isHost = m.host;
@@ -1312,7 +1313,7 @@
     api.act = (a) => api.send({ t: 'act', action: a });
     api.send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
     api.leave = () => {
-      live = false; clearTimeout(timer);
+      live = false; clearTimeout(timer); if (window.rcHold) window.rcHold.clear();
       api.send({ t: 'leave' });
       store.del(ROOM_KEY); eyeRoom = null; eye.refresh(); if (chat) chat.setVisible(false);
       if (RCR) RCR.clearLast('ekah');

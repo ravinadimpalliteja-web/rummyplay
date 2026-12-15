@@ -136,6 +136,7 @@
       ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m && m.t === 'ping') { ws.send('{"t":"pong"}'); return; }
+        if (m && m.t === 'hold') { if (window.rcHold) window.rcHold.update(m); return; }   // after a server update (rc-chat.js)
         if (o.onMessage) o.onMessage(m);              // every message (room chat listens here)
         if (m.t === 'state') {
           if (m.game !== o.game) return;
@@ -173,11 +174,11 @@
     }
     api.send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
     api.leave = () => {
-      live = false; clearTimeout(timer);
+      live = false; clearTimeout(timer); if (window.rcHold) window.rcHold.clear();
       api.send({ t: 'leave' }); store.del(o.roomKey); clearLast(o.game);
       setTimeout(() => { try { ws.close(); } catch (e) { /* closed */ } }, 150);
     };
-    api.close = () => { live = false; clearTimeout(timer); try { ws.close(); } catch (e) { /* closed */ } };
+    api.close = () => { live = false; clearTimeout(timer); if (window.rcHold) window.rcHold.clear(); try { ws.close(); } catch (e) { /* closed */ } };
     open();
     return api;
   }

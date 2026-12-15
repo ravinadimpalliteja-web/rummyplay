@@ -297,16 +297,22 @@ function holdAfterRestore(room, now) {
   const until = now + RESTORE_GRACE_MS;
   let heldFrom = 0;
   room.restoring = true;
+  /* the players who are back see "Server updated. Waiting for X to reconnect… 12s" (rc-chat.js rcHold), then
+     "Everyone's back. Game on!" */
+  const told = new Set();                                         // the done message goes only to those who saw the wait
+  const tell = (o) => { for (const s of room.seats) if (s && !s.bot && s.connected && s.ws && (!o.done || told.has(s))) { if (!o.done) told.add(s); send(s.ws, o); } };
   room.schedule = function () {
     if (Date.now() < until && waiting()) {
       if (!heldFrom) heldFrom = Date.now();
       if (typeof this.clearTimer === 'function') this.clearTimer(); else if (this.timer) clearTimeout(this.timer);
       this.timer = setTimeout(() => { this.timer = null; this.schedule(); }, Math.max(0, until - Date.now()) + 20);
+      tell({ t: 'hold', code: this.code, names: this.seats.filter((s) => s && !s.bot && s.back && !s.connected).map((s) => s.name), left: Math.max(0, until - Date.now()) });
       return this.broadcast();
     }
     delete this.schedule; delete this.restoring;                  // back to the room's own schedule for good
+    const all = !waiting();
     for (const s of this.seats) if (s) delete s.back;
-    if (heldFrom) persist.giveBackTime(this, Date.now() - heldFrom);
+    if (heldFrom) { persist.giveBackTime(this, Date.now() - heldFrom); tell({ t: 'hold', code: this.code, done: true, all }); }
     return own.call(this);
   };
 }

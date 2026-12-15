@@ -60,11 +60,11 @@ export class RoomClient{
     const ws=new WebSocket(this.url);this.ws=ws;
     ws.onopen=()=>{this.retries=0;this.onStatus("open");const code=savedRoom(this.opts.roomKey);ws.send(JSON.stringify({...(code?{t:"hello",code,token:deviceToken(),...(this.opts.game?{game:this.opts.game}:{})}:this.first),...myAv()}))};
     /* {t:"ping"}: the room server checking this connection is alive (Cloudflare has no WebSocket ping), so answer it. */
-    ws.onmessage=e=>{try{const m=JSON.parse(String(e.data));if(m&&m.t==="ping"){ws.send('{"t":"pong"}');return}this.onMessage(m)}catch{/* ignore malformed */}};
+    ws.onmessage=e=>{try{const m=JSON.parse(String(e.data));if(m&&m.t==="ping"){ws.send('{"t":"pong"}');return}if(m&&m.t==="hold"){(window as unknown as {rcHold?:{update:(x:unknown)=>void}}).rcHold?.update(m);return}this.onMessage(m)}catch{/* ignore malformed */}};
     ws.onclose=()=>{if(this.closed||this.ws!==ws)return;this.ws=null;if(!savedRoom(this.opts.roomKey)){this.onStatus("idle");return}this.onStatus("down");this.timer=window.setTimeout(()=>this.connect(),Math.min(8000,700*2**this.retries++))};
   }
   send(o:object){if(this.ws&&this.ws.readyState===WebSocket.OPEN)this.ws.send(JSON.stringify(o))}
-  close(){this.closed=true;window.clearTimeout(this.timer);const w=this.ws;this.ws=null;w?.close();this.onStatus("idle")}
+  close(){this.closed=true;window.clearTimeout(this.timer);(window as unknown as {rcHold?:{clear:()=>void}}).rcHold?.clear();const w=this.ws;this.ws=null;w?.close();this.onStatus("idle")}
 }
 
 /* ---------- server state -> the Match shape the table screen already draws ---------- */

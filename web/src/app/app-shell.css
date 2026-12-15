@@ -798,3 +798,11 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-light .rx-track li b,.rx-light .rx-season-head strong{color:#8A5A12}
 .rx-light .rx-track li.big{background:#FFF1D6}
 .rx-light .rx-track li.got{background:#E3F2EA;border-color:#7DBF9F}
+/* Safety: deleted-items list, blocked players list (AccountSection) */
+.ax-gone{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:rgba(255,248,234,.82)}
+.ax-empty{text-align:center;opacity:.75;padding:8px 0}
+.ax-blocked{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:40svh;overflow-y:auto}
+.ax-blocked li{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid rgba(233,196,106,.18)}
+.ax-blocked b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.ax-bl-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#E9C46A;color:#2A1605;font-weight:900}
+.ax-pill{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:1.5px solid #E9C46A;background:none;color:#FFE29A;font:800 13.5px 'Baloo 2',sans-serif;cursor:pointer}

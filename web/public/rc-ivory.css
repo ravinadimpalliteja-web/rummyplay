@@ -346,3 +346,6 @@
 :root.rc-ivory #wHome .wh-ri{background:#8A1E30}
 :root.rc-ivory #wHome .wh-go{color:#8A1E30}
 :root.rc-ivory .wh-top .coin{background:rgba(0,0,0,.42);color:#FFF8EA}.wh-top>*{position:relative;z-index:3}
+:root.rc-ivory .ax-gone{color:var(--iv-muted)}
+:root.rc-ivory .ax-blocked li{border-top-color:var(--iv-line)}
+:root.rc-ivory .ax-pill{border-color:var(--iv-maroon);color:var(--iv-maroon)}

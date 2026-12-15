@@ -1,3 +1,4 @@
+import {supabase} from "./lib/supabase";
 import {Suspense,lazy,useEffect,useMemo,useRef,useState} from "react";
 import { GameBar, IconButton, ScoresIcon, TurnTimer } from "./ui/GameBar";
 import {type GameId,type PlayMode} from "./domain/game";
@@ -35,6 +36,8 @@ const[turnCode,setTurnCode]=useState<string|undefined>(undefined);
 /* Opened from a friend's invite link (?join=ludo&room=K7QM&pass=4821): go straight to that game's room screen with the code and passcode filled in. */
 /* App: fetch the Ludo and Snakes code once Home is idle, so they open at once instead of on a loading screen */
 useEffect(()=>{if(!NATIVE)return;const w=window as unknown as {requestIdleCallback?:(f:()=>void,o?:{timeout:number})=>number};const go=()=>{void import("./ludo/LudoGame");void import("./snakes/SnakesGame")};const t=window.setTimeout(()=>w.requestIdleCallback?w.requestIdleCallback(go,{timeout:4000}):go(),2500);return()=>window.clearTimeout(t)},[]);
+useEffect(()=>{const c=supabase;if(!c)return;const sync=()=>{(window as unknown as {rcSafety?:{sync:()=>Promise<unknown>}}).rcSafety?.sync().catch(()=>{})};const{data}=c.auth.onAuthStateChange((e,s)=>{if(s&&!s.user.is_anonymous&&(e==="SIGNED_IN"||e==="INITIAL_SESSION"))window.setTimeout(sync,1500)});return()=>data.subscription.unsubscribe()},[]);   // blocked players follow the account (rc-chat.js)
+useEffect(()=>{const q=new URLSearchParams(window.location.search);if(q.get("open")!=="profile")return;try{const u=new URL(window.location.href);u.searchParams.delete("open");window.history.replaceState(null,"",u.pathname+u.search+u.hash)}catch{/* keep the address */}setScreen("profile")},[]);   // /?open=profile (the delete-account page links here)
 useEffect(()=>{const j=takeJoinLink();if(j){setJoinCode(j.code);setJoinPass(j.pass||undefined);setScreen(j.game)}},[]);
 const go=(u:string)=>{const w=window as unknown as {rcNavigate?:(u:string)=>void};if(w.rcNavigate)w.rcNavigate(pageHref(u));else window.location.href=pageHref(u)};
 const openTurn=(g:{code:string;game:"chess"|"ludo"})=>{if(g.game==="chess"){go(`/chess/?turn=${g.code}`);return}setJoinCode(undefined);setTurnCode(g.code);setScreen("ludo")};

@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import StatsPanel from "./StatsPanel";
 import "../room/room.css";
 import { supabase } from "../lib/supabase";
+import { buildMyData, saveMyData } from "./myData";
 import { isUsernameAccount, openAuth, pendingEmail, recoveryEmail, setRecoveryEmail, useAccount } from "./account";
 
 /** The player's own account page: who you are, change password, sign out, delete account. */
@@ -46,6 +47,7 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
     <div className="rs-panel">
       <button className="ghost-button rs-wide" onClick={() => void c.auth.signOut()}>Sign out</button>
     </div>
+    <DataPanel />
     <DeletePanel username={username} onDone={onBack} />
   </>);
 }
@@ -91,7 +93,7 @@ function DeletePanel({ username, onDone }: { username: string | null; onDone: ()
   return <div className="rs-panel pf-danger">
     <h2>Delete account</h2>
     {!open ? <>
-      <p className="rs-note">Permanently delete your Ambaro account, username and saved games. This can't be undone.</p>
+      <p className="rs-note">Permanently delete your Ambaro account straight away: username, avatar, coins, shop items, badges, stats, leaderboard places, word progress, friends, blocks and saved games. This can't be undone.</p>
       <button className="ghost-button rs-wide pf-danger-btn" onClick={() => setOpen(true)}>Delete my account…</button>
     </> : <>
       <p className="rs-note">Type <b>{word}</b> to confirm. Your username becomes free for someone else to take.</p>
@@ -133,6 +135,26 @@ function RecoveryPanel() {
           </div>
         </form>
       : <button className="ghost-button rs-wide" onClick={() => { setEditing(true); setSent(""); }}>{current || waiting ? "Change email" : "Add recovery email"}</button>}
+    {err && <p className="room-msg rs-msg" role="alert">{err}</p>}
+  </div>;
+}
+
+function DataPanel() {
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState("");
+  const go = async () => {
+    setBusy(true); setMsg(""); setErr("");
+    const f = await buildMyData();
+    if (!f) { setBusy(false); setErr("Could not get your data. Please try again."); return; }
+    const r = await saveMyData(f);
+    setBusy(false);
+    if (r === "failed") setErr("Could not save the file. Please try again.");
+    else setMsg(r === "copied" ? "Copied to your clipboard." : `Saved ${f.name}.`);
+  };
+  return <div className="rs-panel">
+    <h2>Download my data</h2>
+    <p className="rs-note">One file with your profile, coins history, game stats, friends, word progress and saved games.</p>
+    <button className="ghost-button rs-wide" disabled={busy} onClick={() => void go()}>{busy ? "Preparing…" : "Download my data"}</button>
+    {msg && <p className="rs-note pf-ok" role="status">{msg}</p>}
     {err && <p className="room-msg rs-msg" role="alert">{err}</p>}
   </div>;
 }

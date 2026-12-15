@@ -114,6 +114,8 @@ const simple = (f: (w: R.Wallet, now: number) => { w: R.Wallet; coins: number })
 };
 export const claimDaily = simple(R.claimDaily);
 export const claimChest = simple(R.claimChest);
+export const claimEvent = simple(R.claimEvent);
+export const claimSeason = simple(R.claimSeason);
 export function claimMission(id: string): number {
   const r = R.claimMission(wallet, id, Date.now());
   if (r.coins) commit(r.w);

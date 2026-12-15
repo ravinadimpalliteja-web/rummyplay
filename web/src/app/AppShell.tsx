@@ -13,7 +13,7 @@ import { supabase } from "../lib/supabase";
 import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "../home/GameArt";
 import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
 import * as R from "../economy/rules";
-import { claimAchievement, claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
+import { claimAchievement, claimChest, claimDaily, claimEvent, claimMission, claimSeason, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
 import { BGS, isCream, setBg, shellVars, useBg } from "./theme";
 import Glider, { GliderDots } from "./Glider";
 import { Avatar, AvatarPicker, FRAMES, Framed, GENDERS, setMyFrame, useMyFrame, GenderChips, NO_AVATAR, avatarList, myGender, setMyAvatar, setMyGender, sortPeople, useMyAvatar, useMyGender, type Gender } from "./avatar";
@@ -431,6 +431,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
         <span className="rx-slim-text"><strong>Back to your room</strong><small>{tile.name} · Room {room.code}</small></span>
         <Icon name="chevron" size={18} />
       </button>}
+      <EventBanner onOpen={onOpen} />
       <PlayAgainRow onOpen={onOpen} />
       <MissionsRow onOpen={() => onTab("rewards")} />
       <button type="button" className="rx-slim" onClick={() => onTab("leaderboard")}>
@@ -466,6 +467,50 @@ function PlayAgainRow({ onOpen }: { onOpen: (id: GameId) => void }) {
     <span className="rx-slim-text"><strong>Play again</strong><small>{name} · {AGAIN[g]}</small></span>
     <Icon name="chevron" size={18} />
   </button>;
+}
+
+/* The week's event on Home: one game in the spotlight, double coins on its wins, 5 wins for the badge. */
+function EventBanner({ onOpen }: { onOpen: (id: GameId) => void }) {
+  const w = useWallet(), now = useNow(60_000);
+  const e = R.eventView(w, now);
+  if (!isListed(e.g as GameId)) return null;
+  const days = Math.ceil(e.endsIn / 86_400_000);
+  const ends = days <= 1 ? "Ends tonight" : `${days} days left`;
+  return <section className="rx-event" aria-label={`${e.name} Week`}>
+    <span className="rx-event-art" aria-hidden="true">{ART[e.g as GameId]?.()}</span>
+    <div className="rx-event-text">
+      <strong>{e.name} Week</strong>
+      <p>{e.claimed ? "You're this week's champion!" : <><b>2× coins</b> on every win · win {e.goal} for a badge</>}</p>
+      <div className="rx-event-bar"><span className="rx-xpbar" aria-hidden="true"><span style={{ width: `${(e.wins / e.goal) * 100}%` }} /></span><b>{e.wins} of {e.goal}</b></div>
+      <small className="rx-event-ends">{e.claimed ? "A new game comes on Monday" : ends}</small>
+    </div>
+    {e.done && !e.claimed
+      ? <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => { uiSfx("gift"); earn(claimEvent(), `${e.name} Week`); }}><Coin size={18} />{e.coins}</button>
+      : !e.claimed && <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => onOpen(e.g as GameId)}>PLAY</button>}
+  </section>;
+}
+
+/* The month's free season pass in Rewards: 30 levels, filled by the XP of any game. */
+function SeasonCard() {
+  const w = useWallet(), now = useNow(60_000);
+  const s = R.seasonView(w, now);
+  const from = Math.max(1, Math.min(R.SEASON_LEVELS - 4, s.level - 1));
+  const track = Array.from({ length: 5 }, (_, i) => from + i);
+  const nextBig = Array.from({ length: R.SEASON_LEVELS }, (_, i) => i + 1).find(l => l > s.level && l % 5 === 0);
+  return <section className="rx-card-box rx-season" aria-label={s.name}>
+    <div className="rx-season-head"><strong>{s.name}</strong><small>{s.daysLeft} day{s.daysLeft > 1 ? "s" : ""} left</small></div>
+    <p className="rx-season-lvl"><b>Level {s.level} of {R.SEASON_LEVELS}</b>{s.level < R.SEASON_LEVELS && <span> · {s.into} of {R.SEASON_XP} XP to level {s.level + 1}</span>}</p>
+    <span className="rx-xpbar big" aria-hidden="true"><span style={{ width: `${Math.round((s.into / R.SEASON_XP) * 100)}%` }} /></span>
+    <ol className="rx-track">
+      {track.map(l => <li key={l} className={`${s.got.includes(l) ? "got" : l <= s.level ? "ready" : ""}${l % 5 === 0 ? " big" : ""}`}>
+        <span>{s.got.includes(l) ? <Icon name="check" size={18} /> : <Coin size={l % 5 === 0 ? 24 : 18} />}</span>
+        <b>{R.seasonReward(l)}</b><small>Level {l}</small>
+      </li>)}
+    </ol>
+    {s.ready.length > 0
+      ? <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { uiSfx("gift"); earn(claimSeason(), "season pass"); }}>COLLECT {fmtCoins(s.readyCoins)}</button>
+      : <p className="rx-small">{nextBig ? `Level ${nextBig} gives ${R.seasonReward(nextBig)} coins. ` : ""}Every game fills the bar: a win gives the most. Free for everyone; it starts again on the 1st.</p>}
+  </section>;
 }
 
 /* Today's three missions on Home: how many are done, the next one to do, and coins waiting to be collected in Rewards. */
@@ -598,6 +643,9 @@ function RewardsTab() {
           : <button type="button" className="rx-btn rx-saffron rx-sm" disabled={!m.bonusReady} onClick={() => earn(claimMission("bonus"), "mission bonus")}><Coin size={18} />{R.MISSION_BONUS}</button>}
       </div>
     </section>
+
+    <h2 className="rx-kicker">SEASON PASS</h2>
+    <SeasonCard />
 
     <h2 className="rx-kicker">SPEND COINS</h2>
     <LookPicker />

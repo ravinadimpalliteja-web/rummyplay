@@ -764,3 +764,37 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-empty.small strong{font-size:17px}
 .rx-empty.small p{font-size:14px;max-width:none}
 .rx-empty.small .rx-wide{width:auto;height:42px;margin-top:6px;padding:0 18px;font-size:14px}
+/* weekly event banner on Home (step 8) */
+.rx-event{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;width:calc(100% - 28px);margin:0 auto;padding:10px 12px;border-radius:18px;
+  background:linear-gradient(135deg,#7A1E2C,#B93E2E);border:1.5px solid #E9C46A;color:#FFF4E6;box-shadow:0 6px 16px rgba(60,8,16,.3)}
+.rx-event-art{width:52px;height:52px;border-radius:14px;overflow:hidden;display:block;box-shadow:inset 0 0 0 2px rgba(233,196,106,.6)}
+.rx-event-art > *{width:100%;height:100%;display:block}
+.rx-event-text{min-width:0;display:grid;gap:2px}
+.rx-event-text strong{font-family:"Baloo 2",system-ui,sans-serif;font-size:18px;line-height:1.1}
+.rx-event-text p{margin:0;font-size:13.5px;line-height:1.35;opacity:.95}
+.rx-event-text p b{color:#FCE9B8}
+.rx-event-bar{display:flex;align-items:center;gap:8px;margin-top:4px}
+.rx-event-bar .rx-xpbar{flex:1;background:rgba(40,4,10,.45)}
+.rx-event-bar .rx-xpbar > span{background:#FCE9B8}
+.rx-event-bar b{font-size:12.5px;white-space:nowrap}
+.rx-event-ends{font-size:12px;opacity:.85}
+.rx-event .rx-btn{align-self:center}
+@media (max-width:360px){.rx-event{grid-template-columns:48px 1fr}.rx-event-art{width:48px;height:48px}.rx-event .rx-btn{grid-column:1/-1}}
+/* season pass in Rewards */
+.rx-season-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rx-season-head strong{font-family:"Baloo 2",system-ui,sans-serif;font-size:20px;color:var(--rx-gold)}
+.rx-season-head small{font-weight:700;opacity:.8;white-space:nowrap}
+.rx-season-lvl{margin:4px 0 8px;font-size:14px}
+.rx-season-lvl span{opacity:.8}
+.rx-track{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rx-track li{display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:12px;border:1px solid rgba(233,196,106,.25);background:rgba(255,255,255,.04);text-align:center}
+.rx-track li b{font-size:14px;color:var(--rx-gold)}
+.rx-track li small{font-size:11px;opacity:.75}
+.rx-track li span{display:grid;place-items:center;height:26px}
+.rx-track li.big{border-color:rgba(233,196,106,.6);background:rgba(233,196,106,.1)}
+.rx-track li.ready{border:2px solid var(--rx-gold);box-shadow:0 0 0 3px rgba(233,196,106,.2)}
+.rx-track li.got{background:rgba(27,107,80,.55);border-color:#5FB08F}
+.rx-light .rx-track li{background:#FFF9EE;border-color:#E6D3A8}
+.rx-light .rx-track li b,.rx-light .rx-season-head strong{color:#8A5A12}
+.rx-light .rx-track li.big{background:#FFF1D6}
+.rx-light .rx-track li.got{background:#E3F2EA;border-color:#7DBF9F}

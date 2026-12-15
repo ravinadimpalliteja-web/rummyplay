@@ -501,7 +501,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
         const r = rejoining.current;
         if (r) {                                   // trying to get back into a room after a dropped connection
           rejoining.current = null; clearLastRoom("ludo");
-          setRoomMsg(`Room ${r} has ended (everyone left, or the server restarted). Create a new room to play again.`);
+          setRoomMsg(m.closed ? String(m.msg) : `Room ${r} has ended (everyone left, or the server restarted). Create a new room to play again.`);
         } else setRoomMsg(String(m.msg ?? "Something went wrong."));
         onRoomAuthError(m);
       }

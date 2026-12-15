@@ -305,7 +305,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         const r = rejoining.current;
         if (r) {                                   // trying to get back into a room after a dropped connection
           rejoining.current = null; clearLastRoom("snakes");
-          setRoomMsg(`Room ${r} has ended (everyone left, or the server restarted). Create a new room to play again.`);
+          setRoomMsg(m.closed ? String(m.msg) : `Room ${r} has ended (everyone left, or the server restarted). Create a new room to play again.`);
         } else setRoomMsg(String(m.msg ?? "Something went wrong."));
         onRoomAuthError(m);
       }

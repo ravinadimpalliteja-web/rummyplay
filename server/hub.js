@@ -260,20 +260,61 @@ function takeChanged() {
   dirty.clear();
   return out;
 }
+/* Rooms that could not be loaded after an update (persist.CannotLoad): their players get a clear message instead of
+   "not found". Kept for 6 hours. */
+const closedForUpdate = new Map();
+const CLOSED_KEEP_MS = 6 * 3600e3;
+const closedMsg = (code) => 'Room ' + code + ' was closed for an update. Create a new room to play again.';
 /** Rooms saved before a restart; each player is offline until their game says hello again. */
-function restore(texts) {
+function restore(texts, now = Date.now()) {
   let n = 0;
   for (const text of texts) {
     try {
-      const room = persist.load(text, makeRoom);
+      const room = persist.load(text, makeRoom, now);
       if (!room.code || rooms.has(room.code) || room.dead) continue;
       rooms.set(room.code, track(room));
+      if (!room.turns) holdAfterRestore(room, now);
       if (typeof room.resume === 'function') room.resume();
       if (room.turns && room.game) room.schedule();      // by turns: deadlines keep running with nobody online
       n++;
-    } catch (e) { console.error('restore room', e); }
+    } catch (e) {
+      const code = (e && e.code) || persist.codeOf(text);
+      console.error('restore room', code, e && e.message);
+      if (code && !rooms.has(code)) { closedForUpdate.set(code, now); dirty.add(code); }   // dirty: its old save is removed
+    }
   }
   return n;
+}
+/* After a restart every player reconnects within a few seconds, not all at once. So that nobody is played for (an
+   offline player's turn is auto-played after 1.5-3 s) or loses clock time while their phone reconnects, a restored
+   live room waits up to RESTORE_GRACE_MS for the players who were online when it was saved; the time it waited is
+   then given back to clocks and pauses (persist.giveBackTime). */
+const RESTORE_GRACE_MS = 20000;
+function holdAfterRestore(room, now) {
+  if (typeof room.schedule !== 'function' || !room.game) return;
+  const own = room.schedule;
+  const waiting = () => room.seats.some((s) => s && !s.bot && s.back && !s.connected);
+  const until = now + RESTORE_GRACE_MS;
+  let heldFrom = 0;
+  room.restoring = true;
+  room.schedule = function () {
+    if (Date.now() < until && waiting()) {
+      if (!heldFrom) heldFrom = Date.now();
+      if (typeof this.clearTimer === 'function') this.clearTimer(); else if (this.timer) clearTimeout(this.timer);
+      this.timer = setTimeout(() => { this.timer = null; this.schedule(); }, Math.max(0, until - Date.now()) + 20);
+      return this.broadcast();
+    }
+    delete this.schedule; delete this.restoring;                  // back to the room's own schedule for good
+    for (const s of this.seats) if (s) delete s.back;
+    if (heldFrom) persist.giveBackTime(this, Date.now() - heldFrom);
+    return own.call(this);
+  };
+}
+function wasClosed(code, now = Date.now()) {
+  const at = closedForUpdate.get(code);
+  if (at === undefined) return false;
+  if (now - at > CLOSED_KEEP_MS) { closedForUpdate.delete(code); return false; }
+  return true;
 }
 const gameKind = (m) => (m && (m.game === 'snakes' || m.game === 'ludo' || m.game === 'ekah' || m.game === 'sudoku' || m.game === 'chess') ? m.game : 'spades');
 const GAME_NAME = { spades: 'Spades', snakes: 'Snakes & Ladders', ludo: 'Ludo', ekah: 'EKAH', sudoku: 'Sudoku', chess: 'Chess' };
@@ -288,7 +329,8 @@ function attach(ws, room, seat, av) {
   ws.ctx = { room, seat };
   room.lastActive = Date.now();
   if (room.chatLog && room.chatLog.length) send(ws, { t: 'sayLog', items: room.chatLog });
-  if (room.onAttach) room.onAttach(seat);
+  if (room.restoring) room.schedule();                     // just after a restart: maybe everyone is back now
+  else if (room.onAttach) room.onAttach(seat);
   else if (room.game && !room.timer && room.game.phase !== 'gameEnd') room.schedule(); else room.broadcast();
 }
 
@@ -316,7 +358,7 @@ function handle(ws, m) {
     case 'hello': {
       const room = rooms.get(String(m.code || '').toUpperCase());
       const seat = room && room.kind === gameKind(m) && tokenOk(m.token) ? room.seatOf(m.token) : -1;
-      if (seat < 0) return send(ws, { t: 'none' });
+      if (seat < 0) return send(ws, wasClosed(String(m.code || '').toUpperCase()) ? { t: 'none', closed: 'update' } : { t: 'none' });
       return attach(ws, room, seat, m.av);
     }
     case 'create': {
@@ -338,7 +380,7 @@ function handle(ws, m) {
       const room = rooms.get(String(m.code || '').toUpperCase().trim());
       const who = m._player;
       const seat = room && room.turns && who ? room.seats.findIndex((s) => s && s.uid === who.id) : -1;
-      if (seat < 0) return send(ws, { t: 'err', msg: 'That game was not found. It may have finished a while ago.', gone: true });
+      if (seat < 0) return send(ws, { t: 'err', msg: !room && wasClosed(String(m.code || '').toUpperCase().trim()) ? 'That game was closed for an update. Start a new one any time.' : 'That game was not found. It may have finished a while ago.', gone: true });
       if (ws.ctx && ws.ctx.room !== room) detach(ws);
       retoken(room, seat, m.token);               // this device can now reconnect with hello, like any room
       room.seats[seat].name = who.username || room.seats[seat].name;
@@ -347,7 +389,9 @@ function handle(ws, m) {
     case 'join': {
       if (ws.ctx) throw new Error('You are already in a room');
       if (!tokenOk(m.token)) throw new Error('Bad session');
-      const room = rooms.get(String(m.code || '').toUpperCase().trim());
+      const jc = String(m.code || '').toUpperCase().trim();
+      const room = rooms.get(jc);
+      if (!room && wasClosed(jc)) return send(ws, { t: 'err', msg: closedMsg(jc), closed: 'update' });
       if (!room || !sameSecret(room.passcode, m.passcode)) return failJoin('Room not found, or the passcode is wrong');
       if (room.kind !== gameKind(m)) throw new Error(`That room code is for a ${GAME_NAME[room.kind]} game`);
       const who = m._player;

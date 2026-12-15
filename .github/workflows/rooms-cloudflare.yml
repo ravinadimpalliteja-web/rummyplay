@@ -2,8 +2,12 @@ name: Room server on Cloudflare
 
 # Deploys the room server (server/) to Cloudflare Workers + Durable Objects (server/cloudflare/).
 # - Pull requests: runs the room tests and builds the Worker without deploying (checks it bundles).
-# - main: deploys when the CLOUDFLARE_API_TOKEN secret exists (and CLOUDFLARE_ACCOUNT_ID, if the token can see
-#   more than one account). Until then it only builds.
+# - main (after a merge): runs the tests and builds, but does NOT deploy. Players in live rooms are not disturbed.
+# - Every night at 3:00 AM India time (21:30 UTC), the quiet hour: deploys main, but only when server/ changed since
+#   the last deploy (the tag `rooms-deployed` marks the deployed commit).
+# - "Run workflow" (Actions tab): deploys right away, for an urgent fix.
+# Deploying needs the CLOUDFLARE_API_TOKEN secret (and CLOUDFLARE_ACCOUNT_ID, if the token can see more than one
+# account). Until then it only builds.
 # The Render server keeps running from render.yaml; the games use whichever address VITE_ROOM_SERVER_URL holds.
 
 on:
@@ -16,6 +20,8 @@ on:
     paths:
       - "server/**"
       - ".github/workflows/rooms-cloudflare.yml"
+  schedule:
+    - cron: "30 21 * * *"   # 3:00 AM India time
   workflow_dispatch:
 
 concurrency:
@@ -25,6 +31,8 @@ concurrency:
 jobs:
   rooms:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # to move the `rooms-deployed` tag after a deploy
     defaults:
       run:
         working-directory: server
@@ -32,6 +40,27 @@ jobs:
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # the tag `rooms-deployed` and history, to see if server/ changed since the last deploy
+
+      - name: Anything new to deploy?
+        id: plan
+        working-directory: .
+        run: |
+          DEPLOY=false
+          case "${{ github.event_name }}" in
+            workflow_dispatch) DEPLOY=true; WHY="started by hand (urgent deploy)" ;;
+            schedule)
+              if ! git rev-parse -q --verify refs/tags/rooms-deployed >/dev/null; then DEPLOY=true; WHY="first night deploy"
+              elif git diff --quiet rooms-deployed HEAD -- server/; then WHY="nothing changed in server/ since the last deploy"
+              else DEPLOY=true; WHY="server/ changed since $(git rev-parse --short rooms-deployed)"; fi ;;
+            push) WHY="merged: waits for the 3:00 AM India time deploy (or Run workflow for an urgent one)" ;;
+            *) WHY="pull request: tests and build only" ;;
+          esac
+          echo "deploy=$DEPLOY" >> "$GITHUB_OUTPUT"
+          echo "Deploy: $DEPLOY ($WHY)"
+          echo "### Room server: deploy $DEPLOY" >> "$GITHUB_STEP_SUMMARY"
+          echo "$WHY" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-node@v5
         with:
@@ -45,7 +74,7 @@ jobs:
         run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/worker"
 
       - name: Deploy to Cloudflare
-        if: github.event_name != 'pull_request' && env.HAS_TOKEN == 'true'
+        if: steps.plan.outputs.deploy == 'true' && env.HAS_TOKEN == 'true'
         working-directory: server/cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -60,3 +89,10 @@ jobs:
             echo "Address for the games: \`$WSS\`" >> "$GITHUB_STEP_SUMMARY"
             echo "Try it on the test site: \`https://test.royalclubgames.com/?server=$WSS\`" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Mark the deployed commit
+        if: steps.plan.outputs.deploy == 'true' && env.HAS_TOKEN == 'true'
+        working-directory: .
+        run: |
+          git tag -f rooms-deployed HEAD
+          git push -f origin refs/tags/rooms-deployed

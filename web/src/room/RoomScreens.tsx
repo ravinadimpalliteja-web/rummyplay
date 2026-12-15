@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import "./room.css";
-import { openAuth, useAccount } from "../auth/account";
+import { guestJoinAccount, openAuth, savedGuestName, useAccount } from "../auth/account";
 import { copyText, shareOnWhatsApp } from "../lib/share";
 import { isAppView } from "../lib/native";
 import AppLobby from "../app/AppLobby";
@@ -59,6 +59,36 @@ export function RoomAccountLine() {
   if (a.session && !a.guest && a.username) return <p className="rs-note rs-account"><span>Playing as <b>{a.username}</b></span></p>;
   return <p className="rs-note rs-account"><span>{a.session && !a.guest ? "Pick a username to play with friends." : "Sign in with your username to play with friends."}</span>
     <button type="button" className="text-button" onClick={() => openAuth(a.session && !a.guest ? "username" : "rooms")}>{a.session && !a.guest ? "Pick username" : "Sign in"}</button></p>;
+}
+
+/** Opened from a friend's invite without an account: "Join as guest" with just a name, or sign in. Guests play the
+    room game; their wins are not saved until they make a username (the save-progress prompt offers it afterwards). */
+export function GuestJoinSheet({ game, code, onJoin, onClose }: { game: string; code: string; onJoin: (me: { token: string; username: string }) => void; onClose: () => void }) {
+  const [name, setName] = useState(() => savedGuestName() || savedName());
+  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { input.current?.focus(); }, []);
+  const go = async () => {
+    setBusy(true); setErr("");
+    try { const me = await guestJoinAccount(name); onJoin(me); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Could not join. Please try again."); setBusy(false); }
+  };
+  return <div className="rs-guest-scrim al-sheet-scrim" role="presentation" onClick={onClose}>
+    <div className="rs-guest" role="dialog" aria-modal="true" aria-labelledby="rs-guest-t" onClick={e => e.stopPropagation()}>
+      <small className="rs-guest-eyebrow">{game.toUpperCase()} · ROOM {code}</small>
+      <h2 id="rs-guest-t">Join your friend's game</h2>
+      <p>No account needed. Type the name your friends will see.</p>
+      <form onSubmit={e => { e.preventDefault(); if (!busy) void go(); }}>
+        <label className="rs-guest-field">Your name
+          <input ref={input} value={name} maxLength={16} autoComplete="nickname" enterKeyHint="go" placeholder="e.g. Pinky" onChange={e => setName(e.target.value)} />
+        </label>
+        {err && <p className="rs-guest-err" role="alert">{err}</p>}
+        <button type="submit" className="gold-button rs-wide" disabled={busy || name.trim().length < 2}>{busy ? "Joining…" : "Join as guest"}</button>
+      </form>
+      <button type="button" className="text-button rs-guest-signin" onClick={() => { onClose(); openAuth("rooms"); }}>I have an account · <b>Sign in</b></button>
+      <p className="rs-guest-note">Guest wins aren't saved. Make a free username after the game to keep your coins.</p>
+    </div>
+  </div>;
 }
 
 /** The top row used by Chess and Sudoku: a square ← button, then the Royal Club badge and the game's name. */
@@ -257,7 +287,7 @@ export function RoomEye({ code, pass, game }: { code: string; pass: string; game
 
 /** The room chip under the game's name in the top bar ("ROOM K7QM ▾"): tap it for the room code and passcode, with
     Copy and WhatsApp. Gold on dark, so it reads on every game's theme. Replaces the old eye button. */
-export function RoomChip({ code, pass, game }: { code: string; pass: string; game: string }) {
+export function RoomChip({ code, pass, game, invite: given }: { code: string; pass: string; game: string; invite?: string }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -267,7 +297,7 @@ export function RoomChip({ code, pass, game }: { code: string; pass: string; gam
     window.addEventListener("pointerdown", off);
     return () => window.removeEventListener("pointerdown", off);
   }, [open]);
-  const invite = `Join my ${game} room on Ambaro. Room code ${code}, passcode ${pass}.`;
+  const invite = given ?? `Join my Ambaro ${game} room!\nRoom code: ${code}\nPasscode: ${pass}`;
   return <span className="rs-chip-wrap" ref={box}>
     <button type="button" className="rc-chip rs-chip" aria-expanded={open} aria-label={`Room ${code}. ${open ? "Hide" : "Show"} the code and passcode`} onClick={() => setOpen(v => !v)}>ROOM {code} <span aria-hidden="true">▾</span></button>
     {open && <div className="rs-eye-pop rs-chip-pop" role="dialog" aria-label="Room details">

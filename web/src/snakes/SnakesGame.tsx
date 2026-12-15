@@ -17,10 +17,10 @@ import { SHOP } from "../economy/rules";
 import "../app/app-lobby.css";
 import { GameBar, IconButton, MoreMenu, TurnTimer } from "../ui/GameBar";
 import { isAppView } from "../lib/native";
-import { ClubBar, PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
+import { ClubBar, GuestJoinSheet, PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { Avatar, useMyAvatar } from "../app/avatar";
 import { characterAvatar, characterSays, pickCharacters, type CharMoment } from "../lib/characters";
-import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
+import { ROOM_SIGNIN_MSG, joinAccount, markPlayed, onRoomAuthError, rejoinAccount, roomAccount, useSeatLabel } from "../auth/account";
 import { DEFAULT_PIECES, PIECE_IDS, pieceById, pieceImage, pieceUrl, type PieceId } from "./tokens";
 import { gaitOf, rungPose, stepPose, voiceOf, type Gait } from "./motion";
 import { motionReduced, setMotionReduced } from "../lib/motion";
@@ -152,6 +152,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const [net, setNet] = useState<NetStatus>("idle");
   const label = useSeatLabel();
   const [roomCode, setRoomCode] = useState(joinCode ?? ""), [roomPass, setRoomPass] = useState(joinPass ?? "");
+  const [guestAsk, setGuestAsk] = useState(false);
   const [roomMsg, setRoomMsg] = useState("");
   const [animating, setAnimating] = useState(false);
   /** While a roll is being shown, the player who rolled stays highlighted (the game has already moved the turn on). */
@@ -317,7 +318,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
           if (last && rejoining.current === null) {
             rejoining.current = last.code;
             setRoomMsg(`Reconnecting to room ${last.code}…`);
-            void roomAccount().then(me => {
+            void rejoinAccount().then(me => {
               if (!me) { rejoining.current = null; setRoomMsg(ROOM_SIGNIN_MSG); return; }
               openRoom({ t: "join", game: "snakes", token: deviceToken(), name: me.username, code: last.code, passcode: last.pass, auth: me.token });
             });
@@ -347,10 +348,20 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const joinRoom = async () => {
     if (roomCode.length !== 4 || roomPass.length !== 4) { setRoomMsg("Enter the 4-letter room code and the 4-digit passcode."); return; }
     setRoomMsg("");
-    const me = await roomAccount();
+    const me = await joinAccount();
+    if (me === "guest") { setGuestAsk(true); return; }       // no account: offer "Join as guest"
     if (!me) { setRoomMsg(ROOM_SIGNIN_MSG); return; }
+    joinAs(me);
+  };
+  const joinAs = (me: { token: string; username: string }) => {
+    setGuestAsk(false);
     openRoom({ t: "join", game: "snakes", token: deviceToken(), name: me.username, code: roomCode, passcode: roomPass, auth: me.token });
   };
+  /* Opened from a friend's invite link with the code and passcode: join straight away (or ask for a guest name). */
+  useEffect(() => {
+    if (joinCode && joinPass && joinCode.length === 4 && joinPass.length === 4 && !savedRoom(ROOM_KEY) && serverUrl()) void joinRoom();
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const guestSheet = guestAsk ? <GuestJoinSheet game="Snakes & Ladders" code={roomCode} onJoin={joinAs} onClose={() => setGuestAsk(false)} /> : null;
 
   /* ---------- practice ---------- */
   /** Practice: choose tokens first (every player, any collection, all different), then start. */
@@ -966,7 +977,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         <button className="gold-button rs-wide" onClick={() => resumePractice(pending)}>Continue →</button></div> : undefined}
     after={isAppView() ? undefined : <div className="rs-panel"><RuleChoice quick={quick} onQuick={setQuick} /></div>}
     rules={<ul><li>Classic: roll a 6 to enter the board. Quick game: any roll enters.</li><li>A 6 rolls again.</li><li>Three 6s in a row cancel the turn.</li><li>Land exactly on 100. Play goes on for 1st, 2nd and 3rd.</li></ul>} />;
-  if (sub === "lobby" || (sub === "room" && !view)) return startScreen;
+  if (sub === "lobby" || (sub === "room" && !view)) return <>{guestSheet}{startScreen}</>;
 
   if (sub === "tokens" && isAppView()) return <section className="al-page sl-mode sl-tokens-app">
     <div className="al-scroll">
@@ -1037,7 +1048,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const mine = table.order.includes(table.you), others = mine ? table.order.filter(s => s !== table.you) : table.order;
   const where = online && view ? `Room ${view.code}` : "You vs Comp";
   return <section className={`sl-screen table-${tableColour} ${view3d === "flat" ? "flat" : ""}`}>
-    <GameBar game="Snakes & Ladders" chip={online && view ? <RoomChip code={view.code} pass={view.passcode} game="Snakes & Ladders" /> : <span className="rc-chip plain">VS COMPUTER</span>}
+    <GameBar game="Snakes & Ladders" chip={online && view ? <RoomChip code={view.code} pass={view.passcode} game="Snakes & Ladders" invite={inviteText("Snakes & Ladders", "snakes", view.code, view.passcode)} /> : <span className="rc-chip plain">VS COMPUTER</span>}
       onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} dark className="sl-head">
       <IconButton label={sound ? "Turn sound off" : "Turn sound on"} pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></IconButton>
       <MoreMenu items={[

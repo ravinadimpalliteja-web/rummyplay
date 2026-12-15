@@ -420,7 +420,7 @@ function message(ws, raw) {
     if (ws.checking) return;
     ws.checking = true;
     (m.t === 'turnOpen' ? playerForToken(m.auth) : playerFor(m))
-      .then((who) => { m._player = who; handle(ws, m); })
+      .then((who) => { m._player = who && who.guest ? null : who; handle(ws, m); })   // a guest plays under the name they typed, unrecorded
       .catch((e) => send(ws, { t: 'err', msg: e instanceof AuthError ? e.message : (e && e.message) || 'Error', ...(e instanceof AuthError ? { auth: true } : {}) }))
       .finally(() => { ws.checking = false; });
     return;

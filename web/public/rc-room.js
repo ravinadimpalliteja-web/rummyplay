@@ -98,7 +98,7 @@
     const btn = document.createElement('button'); btn.type = 'button';
     const pop = document.createElement('div'); pop.className = 'rc-eye-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Room details');
     wrap.appendChild(btn); wrap.appendChild(pop); parent.appendChild(wrap);
-    const text = (i) => 'Join my ' + i.game + ' room on Ambaro. Room code ' + i.code + ', passcode ' + i.pass + '.';
+    const text = (i) => 'Join my Ambaro ' + i.game + ' room!\nRoom code: ' + i.code + '\nPasscode: ' + i.pass + (i.path ? '\nTap to join: ' + siteUrl() + i.path + '?room=' + encodeURIComponent(i.code) + '&pass=' + encodeURIComponent(i.pass) : '');
     const paint = () => {
       const i = getInfo();
       wrap.hidden = !i;

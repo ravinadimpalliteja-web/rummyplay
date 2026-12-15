@@ -177,6 +177,55 @@ export async function roomAccount(): Promise<{ token: string; username: string }
   return { token: s.access_token, username };
 }
 
+/**
+ * Joining a friend's room: the account when signed in with a username; "guest" when signed out or a guest, so the
+ * game can offer "Join as guest" (no dialog is opened); null when an account still needs a username (the username
+ * dialog opens).
+ */
+export async function joinAccount(): Promise<{ token: string; username: string } | "guest" | null> {
+  const c = supabase;
+  if (!c) { openAuth("rooms"); return null; }
+  const { data } = await c.auth.getSession();
+  const s = data.session;
+  if (!s || s.user.is_anonymous) return "guest";
+  const username = (state.session?.user.id === s.user.id && state.username) || await loadUsername(s);
+  if (!username) { openAuth("username"); return null; }
+  return { token: s.access_token, username };
+}
+
+/** Getting back into a room after a dropped connection: the account, or the guest with the name used before. */
+export async function rejoinAccount(): Promise<{ token: string; username: string } | null> {
+  const me = await joinAccount();
+  if (me !== "guest") return me;
+  const name = savedGuestName();
+  if (!name) { openAuth("rooms"); return null; }
+  try { return await guestJoinAccount(name); } catch { return null; }
+}
+
+const GUEST_NAME_KEY = "rc-guest-name";
+export const savedGuestName = () => { try { return window.localStorage.getItem(GUEST_NAME_KEY) || ""; } catch { return ""; } };
+/** A guest joining a room from an invite: signs in as a guest on this device if needed, and returns the token and
+    the name they typed (the room server shows that name; guest results are not recorded). Throws a friendly message. */
+export async function guestJoinAccount(name: string): Promise<{ token: string; username: string }> {
+  const c = supabase;
+  if (!c) throw new Error("Accounts are not set up in this version.");
+  const clean = name.trim().replace(/\s+/g, " ");
+  if (clean.length < 2) throw new Error("Type a name of at least 2 letters.");
+  if (rudeName(clean)) throw new Error("Please pick a different name.");
+  let { data: { session } } = await c.auth.getSession();
+  if (!session) {
+    try {
+      const r = await c.auth.signInAnonymously();
+      if (r.error || !r.data.session) throw new Error(r.error?.message || "no session");
+      session = r.data.session;
+    } catch (e) {
+      throw new Error(isNetworkError(e instanceof Error ? e.message : String(e)) ? "No internet connection. Check your Wi-Fi or mobile data." : "Could not join as a guest. Please try again.");
+    }
+  }
+  try { window.localStorage.setItem(GUEST_NAME_KEY, clean); } catch { /* storage off */ }
+  return { token: session.access_token, username: clean };
+}
+
 /** The server turned the sign-in down (expired, guest, no username): show the dialog again. */
 export function onRoomAuthError(m: Record<string, unknown>) {
   if (m.t === "err" && m.auth) openAuth(state.session && !state.guest && !state.username ? "username" : "rooms");

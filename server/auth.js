@@ -4,7 +4,8 @@
  *
  * The website sends the player's Supabase access token with `create` / `join`. We ask Supabase who it belongs to,
  * then read that player's Ambaro username (row-level security lets a player read only their own profile).
- * Guests (anonymous sign-ins) and accounts without a username are turned away.
+ * Guests (anonymous sign-ins) may JOIN a friend's room from an invite link (their results are not recorded);
+ * creating rooms and games by turns need an account with a username.
  *
  * Settings (environment):
  *   ROOM_AUTH=off              turn the check off (used by the automated tests)
@@ -35,7 +36,7 @@ async function getJson(url, token) {
 async function supabaseVerify(token) {
   const user = await getJson(`${SUPABASE_URL}/auth/v1/user`, token);
   if (!user || !user.id) throw new AuthError('Your sign-in has expired. Please sign in again.');
-  if (user.is_anonymous) throw new AuthError('Create a Ambaro username to play with friends.');
+  if (user.is_anonymous) return { id: user.id, username: '', guest: true };
   const rows = await getJson(`${SUPABASE_URL}/rest/v1/player_profiles?select=username&user_id=eq.${encodeURIComponent(user.id)}`, token);
   const username = Array.isArray(rows) && rows[0] && rows[0].username;
   if (!username) throw new AuthError('Pick your Ambaro username to play with friends.');
@@ -46,15 +47,23 @@ let verifier = supabaseVerify;
 /** Tests can swap in a fake verifier. */
 function setVerifier(fn) { verifier = fn || supabaseVerify; cache.clear(); }
 
-/** Returns the signed-in player for a create/join message, or null when the check is turned off. */
-async function playerFor(m) {
-  if (!required()) return null;
-  const token = typeof m.auth === 'string' ? m.auth.trim() : '';
-  if (!token || token.length > 4096) throw new AuthError('Sign in with your Ambaro username to play with friends.');
+const GUEST_MSG = 'Create a Ambaro username to play with friends.';
+/** Asks the verifier (or the 5-minute cache) who a token belongs to. */
+async function check(token) {
   const hit = cache.get(token);
   if (hit && hit.until > Date.now()) return hit.user;
   const user = await verifier(token);
   cache.set(token, { user, until: Date.now() + CACHE_MS });
+  return user;
+}
+
+/** Returns the signed-in player for a create/join message ({ guest: true } for a guest joining by link), or null when the check is turned off. */
+async function playerFor(m) {
+  if (!required()) return null;
+  const token = typeof m.auth === 'string' ? m.auth.trim() : '';
+  if (!token || token.length > 4096) throw new AuthError('Sign in with your Ambaro username to play with friends.');
+  const user = await check(token);
+  if (user.guest && m.t !== 'join') throw new AuthError(GUEST_MSG);
   if (cache.size > 2000) { const now = Date.now(); for (const [k, v] of cache) if (v.until <= now) cache.delete(k); }
   return user;
 }
@@ -63,10 +72,8 @@ async function playerFor(m) {
 async function playerForToken(token) {
   token = String(token || '').trim();
   if (!token || token.length > 4096) throw new AuthError('Sign in with your Ambaro username to play with friends.');
-  const hit = cache.get(token);
-  if (hit && hit.until > Date.now()) return hit.user;
-  const user = await verifier(token);
-  cache.set(token, { user, until: Date.now() + CACHE_MS });
+  const user = await check(token);
+  if (user.guest) throw new AuthError(GUEST_MSG);
   return user;
 }
 

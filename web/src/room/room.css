@@ -165,3 +165,21 @@
 .rc-dock>.rc-pill{flex:1;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;border:1.5px solid rgba(233,196,106,.55);background:rgba(0,0,0,.3);color:#FFE29A;font:800 15px "Baloo 2",system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent}
 .rc-dock>.rc-pill:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
 .rc-dock>.rc-pill svg{width:20px;height:20px;flex:none}
+
+/* "Join as guest" sheet (opened from a friend's invite link without an account) */
+.rs-guest-scrim{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,12,9,.62)}
+.rs-guest{width:min(100%,520px);box-sizing:border-box;padding:20px 20px calc(18px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;
+  color:#F6EBD2;background:linear-gradient(180deg,#0B3B2D,#072A20);border:2px solid #D9B45A;border-bottom:0;animation:rs-guest-up .2s ease-out;text-align:center}
+.rs-guest-eyebrow{display:block;font:700 12px/1.2 'Baloo 2',sans-serif;letter-spacing:.12em;color:#D9B45A}
+.rs-guest h2{margin:6px 0 4px;font:700 22px/1.2 'Cinzel',Georgia,serif;color:#F0D99D}
+.rs-guest p{margin:0 0 12px;font-size:15px;line-height:1.45;color:#E8DCC0}
+.rs-guest-field{display:grid;gap:6px;text-align:left;font-weight:700;font-size:14px;color:#F0D99D;margin-bottom:12px}
+.rs-guest-field input{box-sizing:border-box;width:100%;min-height:50px;padding:0 14px;border-radius:14px;border:2px solid rgba(217,180,90,.6);background:#FFF9EC;color:#2B1A0E;font:600 18px/1 'Baloo 2',sans-serif}
+.rs-guest-field input:focus{outline:3px solid #F0D99D;outline-offset:1px}
+.rs-guest .gold-button{min-height:52px;font-size:18px}
+.rs-guest-err{color:#FFB4A8!important;font-weight:700}
+.rs-guest .rs-guest-signin{margin:12px auto 6px;display:block;color:#E8DCC0!important;background:none!important;border:0!important;font-size:15px;min-height:44px}
+.rs-guest .rs-guest-signin b{color:#F0D99D!important;text-decoration:underline}
+.rs-guest-note{font-size:13px!important;color:#BFB49A!important;margin:0!important}
+@keyframes rs-guest-up{from{transform:translateY(40px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.rs-guest{animation:none}}

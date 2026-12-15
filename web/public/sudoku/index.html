@@ -922,7 +922,7 @@ html body .brand .rc-el + span strong{display:none}
   $('startRace').addEventListener('click', () => { $('lobbyErr').textContent = ''; rc && rc.send({ t: 'start' }); });
   $('leaveRoom').addEventListener('click', leaveRoom);
   $('copyInvite').addEventListener('click', () => {
-    const text = `Race me at Sudoku on Ambaro! Room code ${room.code}, passcode ${room.passcode} — ${location.origin}/sudoku/?room=${room.code}`;
+    const text = `Race me at Sudoku on Ambaro!\nRoom code: ${room.code}\nPasscode: ${room.passcode}\nTap to join: ${(String(window.RC_PUBLIC_SITE_URL || '').replace(/\/+$/, '') || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() || /\/\/localhost(:\d+)?$/.test(location.origin) || !/^https?:/.test(location.origin) ? 'https://test.royalclubgames.com' : location.origin))}/sudoku/?room=${room.code}&pass=${room.passcode}`;
     const done = () => { $('lobbyErr').textContent = ''; $('copyInvite').textContent = 'Copied ✓'; setTimeout(() => { $('copyInvite').textContent = 'Copy invite'; }, 1800); };
     try { navigator.clipboard.writeText(text).then(done, () => { $('lobbyErr').textContent = text; }); } catch { $('lobbyErr').textContent = text; }
   });
@@ -1031,7 +1031,7 @@ html body .brand .rc-el + span strong{display:none}
   const q = new URLSearchParams(location.search);
   showMenu();
   if (serverUrl() && raw.get(ROOM_KEY)) rc = connect(null);       // a refresh or dropped connection takes back the same seat
-  if (q.get('room')) { $('joinCode').value = q.get('room').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if (!$('raceCard').hidden) { $('raceCard').scrollIntoView({ block: 'center' }); $('joinPass').focus(); } }
+  if (q.get('room')) { $('joinCode').value = q.get('room').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if (q.get('pass')) $('joinPass').value = q.get('pass').replace(/\D/g, '').slice(0, 4); if (!$('raceCard').hidden) { $('raceCard').scrollIntoView({ block: 'center' }); $('joinPass').focus(); } }
   else if (q.get('daily') && stats().dailyDone[S.dateKey()] == null) $('dailyBtn').click();
   else if (q.get('level') && S.LEVELS[q.get('level')]) newGame(q.get('level'));
 })();

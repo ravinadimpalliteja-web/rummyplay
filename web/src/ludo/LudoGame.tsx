@@ -22,12 +22,12 @@ import { inviteText } from "../lib/share";
 import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./ludo.css";
 import { LudoArt } from "../home/GameArt";
-import { PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
+import { GuestJoinSheet, PlayStart, RoomChip, WaitingRoom, useRoomChat } from "../room/RoomScreens";
 import { characterAvatar, characterSays, pickCharacters, type CharMoment } from "../lib/characters";
 import { Avatar, useMyAvatar } from "../app/avatar";
 import { arrival, victory } from "../lib/fanfare";
 import { coach } from "../lib/coach";
-import { ROOM_SIGNIN_MSG, markPlayed, onRoomAuthError, roomAccount, useSeatLabel } from "../auth/account";
+import { ROOM_SIGNIN_MSG, joinAccount, markPlayed, onRoomAuthError, rejoinAccount, roomAccount, useSeatLabel } from "../auth/account";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 import { timeLeft } from "../lib/turns";
 
@@ -372,6 +372,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   const [net, setNet] = useState<NetStatus>("idle");
   const label = useSeatLabel();
   const [roomCode, setRoomCode] = useState(joinCode ?? ""), [roomPass, setRoomPass] = useState(joinPass ?? "");
+  const [guestAsk, setGuestAsk] = useState(false);
   const [roomMsg, setRoomMsg] = useState("");
   const [disp, setDisp] = useState<Record<number, Tok[]> | null>(null);
   const [animating, setAnimating] = useState(false);
@@ -515,7 +516,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
           if (last && rejoining.current === null) {
             rejoining.current = last.code;
             setRoomMsg(`Reconnecting to room ${last.code}…`);
-            void roomAccount().then(me => {
+            void rejoinAccount().then(me => {
               if (!me) { rejoining.current = null; setRoomMsg(ROOM_SIGNIN_MSG); return; }
               openRoom({ t: "join", game: "ludo", token: deviceToken(), name: me.username, code: last.code, passcode: last.pass, auth: me.token });
             });
@@ -557,10 +558,20 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   const joinRoom = async () => {
     if (roomCode.length !== 4 || roomPass.length !== 4) { setRoomMsg("Enter the 4-letter room code and the 4-digit passcode."); return; }
     setRoomMsg("");
-    const me = await roomAccount();
+    const me = await joinAccount();
+    if (me === "guest") { setGuestAsk(true); return; }       // no account: offer "Join as guest"
     if (!me) { setRoomMsg(ROOM_SIGNIN_MSG); return; }
+    joinAs(me);
+  };
+  const joinAs = (me: { token: string; username: string }) => {
+    setGuestAsk(false);
     openRoom({ t: "join", game: "ludo", token: deviceToken(), name: me.username, code: roomCode, passcode: roomPass, auth: me.token });
   };
+  /* Opened from a friend's invite link with the code and passcode: join straight away (or ask for a guest name). */
+  useEffect(() => {
+    if (joinCode && joinPass && joinCode.length === 4 && joinPass.length === 4 && !savedRoom(ROOM_KEY) && serverUrl()) void joinRoom();
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const guestSheet = guestAsk ? <GuestJoinSheet game="Ludo" code={roomCode} onJoin={joinAs} onClose={() => setGuestAsk(false)} /> : null;
 
   /* ---------- games on this device ---------- */
   const startLocal = (mode: "practice" | "pass") => {
@@ -813,7 +824,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
       {roomMsg ? <><p>{roomMsg}</p><button className="gold-button" onClick={leaveTurn}>Back to My games</button></> : <p>Opening your game…</p>}
     </div>
   </section>;
-  if (sub === "lobby" || (sub === "room" && !view)) return <PlayStart className="ld-mode" game="Ludo" tagline="Race your tokens home. Cut, block and roll sixes."
+  if (sub === "lobby" || (sub === "room" && !view)) return <>{guestSheet}<PlayStart className="ld-mode" game="Ludo" tagline="Race your tokens home. Cut, block and roll sixes."
     art={<LudoArt />} meta="2–4 players" passStart={() => startLocal("pass")}
     variant={{ label: "Game", value: quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "4 tokens" }, { id: "quick", name: "Quick", sub: "2 tokens" }], onChange: v => setQuick(v === "quick") }}
     look={{
@@ -846,7 +857,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
       </div>
     </>}
     after={<details className="ld-style-box rs-panel"><summary>Board, token and dice style</summary><PieceDefs /><StylePicker tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} /></details>}
-    rules={<ul><li>A 6 brings a token out.</li><li>A 6, a cut or reaching home rolls again; three 6s in a row end the turn.</li><li>Starred and start squares are safe. You need the exact roll to finish.</li></ul>} />;
+    rules={<ul><li>A 6 brings a token out.</li><li>A 6, a cut or reaching home rolls again; three 6s in a row end the turn.</li><li>Starred and start squares are safe. You need the exact roll to finish.</li></ul>} /></>;
 
   if (sub === "room" && view) {
     const inLobby = view.phase === "lobby";
@@ -920,7 +931,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     : holdsTurn && t.stage === "move" && !animating ? "Tap a glowing token" : animating ? "Moving…" : `${turnName}'s turn`;
   return <section className="ld-screen">
     <PieceDefs />
-    <GameBar game="Ludo" chip={byTurns ? <span className="rc-chip plain">BY TURNS</span> : online && view ? <RoomChip code={view.code} pass={view.passcode} game="Ludo" /> : <span className="rc-chip plain">{t.mode === "pass" ? "PASS & PLAY" : "VS COMPUTER"}</span>}
+    <GameBar game="Ludo" chip={byTurns ? <span className="rc-chip plain">BY TURNS</span> : online && view ? <RoomChip code={view.code} pass={view.passcode} game="Ludo" invite={inviteText("Ludo", "ludo", view.code, view.passcode)} /> : <span className="rc-chip plain">{t.mode === "pass" ? "PASS & PLAY" : "VS COMPUTER"}</span>}
       onBack={byTurns ? leaveTurn : () => setSub(online ? "room" : "lobby")} backLabel={byTurns ? "Back to My games" : online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
       <IconButton label={sound ? "Sound on" : "Sound off"} pressed={sound} onClick={() => { const v = !sound; setSound(v); try { window.localStorage.setItem("rc-ludo-sound", v ? "on" : "off"); } catch { /* ignore */ } }}><SoundIcon on={sound} /></IconButton>
       <MoreMenu items={[

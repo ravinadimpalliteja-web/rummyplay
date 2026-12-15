@@ -1199,7 +1199,7 @@
 
   const RCR = window.RCRoom || null;   // shared helpers (rc-room.js): last room for auto-rejoin, the 👁 room details button
   let eyeRoom = null;
-  const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-name'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH' } : null)) : { refresh() {} };
+  const eye = RCR && RCR.mountEye ? RCR.mountEye(document.querySelector('#game .topbar .rc-bar-name'), () => (eyeRoom ? { code: eyeRoom.code, pass: eyeRoom.passcode, game: 'EKAH', path: '/ekah/' } : null)) : { refresh() {} };
   /* Chat and Stickers at the bottom of the table: in a room they go to the other players; against the computer they
      show at your seat, and one of the computer players answers in their own way (rc-characters.js reply). */
   const PHRASES = ['Nice move!', 'Hurry up!', 'Good game', 'EKAH is coming 😎', 'Take two! 😈', 'Oops!', 'Not again! 😩', 'Watch out!'];

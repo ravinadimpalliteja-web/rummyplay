@@ -1429,7 +1429,7 @@ html body .club-back{flex:none}
     // messages appear as a bubble beside the sender's name bar (above or below the board)
     anchor: (seat) => { if (!roomView || !roomView.colors) return null; const c = roomView.colors.w === seat ? 'w' : 'b'; return document.querySelector('.bar[data-color="' + c + '"]'); } }) : null;
   if (chat) chat.setVisible(false);
-  const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.lead-group'), () => (roomView && room && !roomView.turns ? { code: roomView.code, pass: roomView.passcode, game: 'Chess' } : null)) : { refresh() {} };
+  const eye = RC && RC.mountEye ? RC.mountEye(document.querySelector('.lead-group'), () => (roomView && room && !roomView.turns ? { code: roomView.code, pass: roomView.passcode, game: 'Chess', path: '/chess/' } : null)) : { refresh() {} };
   function onRoomState(v) {
     roomView = v;
     $('mpCode').value = ''; $('mpPass').value = '';   // never keep an old room's code and passcode in the join boxes

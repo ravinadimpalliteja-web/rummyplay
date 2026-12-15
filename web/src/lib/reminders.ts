@@ -1,6 +1,6 @@
 /* Reminder notifications (app only): the phone schedules them itself, so they need no server and work offline.
    - Daily gift: at the player's chosen hour (default 7 PM), only on days the gift isn't collected yet.
-   - Streak saver: 9 PM, only when a streak of 3+ days would end tonight.
+   - Ladder saver: 9 PM, only when a gift ladder of 3+ steps would slip back a step tonight.
    - Daily puzzles: 8 AM (Sudoku, Chess, Word of the day); a day the app was already opened before 8 AM skips it.
    Everything is rescheduled whenever the app opens or the wallet changes, so collecting the gift cancels the
    rest of that day's gift and streak reminders. The player is asked once, right after collecting a daily gift. */
@@ -73,12 +73,12 @@ async function doReschedule(w: R.Wallet) {
   }
   if (p.streak) {
     // today: the streak (3+ days) ends tonight unless today's gift is collected
-    if (!daily.done && daily.streak - 1 >= 3) add(200, at(now, 0, STREAK_HOUR), `Keep your ${daily.streak - 1}-day streak`,
-      `Collect today's gift before midnight. Today's is ${daily.coins} coins.`, "gift", "gift");
+    if (!daily.done && !daily.missed && daily.streak - 1 >= 3) add(200, at(now, 0, STREAK_HOUR), `Don't slip back a step`,
+      `Collect day ${daily.index + 1} of your gift ladder before midnight: ${daily.coins} coins.`, "gift", "gift");
     // tomorrow: after today's gift, a 3+ day streak needs tomorrow's too
     if (daily.done && w.streak >= 3) {
       const next = R.DAILY_REWARDS[(daily.index + 1) % R.DAILY_REWARDS.length];
-      add(201, at(now, 1, STREAK_HOUR), `Keep your ${w.streak}-day streak`, `Collect today's gift before midnight. It's ${next} coins.`, "gift", "gift");
+      add(201, at(now, 1, STREAK_HOUR), `Don't slip back a step`, `Collect today's gift before midnight. It's ${next} coins.`, "gift", "gift");
     }
   }
   if (list.length) await LocalNotifications.schedule({ notifications: list });

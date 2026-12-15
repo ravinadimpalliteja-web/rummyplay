@@ -700,6 +700,9 @@ html:not(.rc-app) .theme-ivory:not(:has(.sl-screen, .ld-screen)) .tp-preview fig
 .auth-option.auth-email{border-color:#0f4d3a;background:#e8efe9;color:#0f4d3a}
 .auth-error,.auth-message{margin:12px 0 0;padding:10px 12px;border-radius:9px;font-size:12px;overflow-wrap:anywhere}
 .auth-error{border:1px solid #e7b5ad;background:#fff0ed;color:#9a3025}
+.auth-fix{display:grid;gap:2px;margin:2px 0 0;padding:10px 12px;border-radius:10px;border:1px solid #e7b5ad;background:#fff0ed;color:#8a2d2a;font-size:13px;line-height:1.35}
+.auth-fix b{font-size:14px}
+.auth-fix.warn{border-color:#e5b65a;background:#fff1d6;color:#6a4708}
 .auth-message,.auth-toast{border:1px solid #b8d6c3;background:#edf8f0;color:#235b37}
 .auth-footnote{display:block;margin-top:16px;color:#827a69;font-size:10px;line-height:1.5}
 .auth-toast{position:fixed;z-index:40;right:18px;bottom:18px;padding:10px 14px;border-radius:10px;font-size:12px;box-shadow:0 5px 20px #0002}

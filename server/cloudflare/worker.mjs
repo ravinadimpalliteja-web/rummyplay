@@ -118,7 +118,7 @@ export class Rooms extends DurableObject {
           body: JSON.stringify({ message: {
             token, notification: { title: msg.title, body: msg.body },
             data: { code: String(msg.code || ""), game: String(msg.game || ""), url: msg.code ? `/?turn=${msg.code}&game=${msg.game}` : "/" },
-            android: { priority: "high", notification: { channel_id: "turns", tag: msg.code ? "turn-" + msg.code : undefined } },
+            android: { priority: "high", notification: { channel_id: msg.kind === "remind" ? "reminders" : "turns", tag: msg.code ? "turn-" + msg.code : undefined } },
           } }),
         });
         if (res.status === 404 || res.status === 400) gone.push(token);      // the app was removed or the token changed

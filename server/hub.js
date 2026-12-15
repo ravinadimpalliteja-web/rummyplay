@@ -420,7 +420,7 @@ function message(ws, raw) {
     if (ws.checking) return;
     ws.checking = true;
     (m.t === 'turnOpen' ? playerForToken(m.auth) : playerFor(m))
-      .then((who) => { m._player = who; handle(ws, m); })
+      .then((who) => { m._player = who && who.guest ? null : who; handle(ws, m); })   // a guest plays under the name they typed, unrecorded
       .catch((e) => send(ws, { t: 'err', msg: e instanceof AuthError ? e.message : (e && e.message) || 'Error', ...(e instanceof AuthError ? { auth: true } : {}) }))
       .finally(() => { ws.checking = false; });
     return;
@@ -573,7 +573,7 @@ async function turnsApi(method, path, body, token) {
       const g = r.game, flag = r.kind === 'chess' ? g : r;
       if (flag.nudged) throw new TurnsError('Already nudged. You can nudge again after their move.');
       flag.nudged = true;
-      notify(t.uid, { title: `${who.username} nudged you 👋`, body: `Your ${r.kind === 'chess' ? 'Chess' : 'Ludo'} move is waiting.`, code: r.code, game: r.kind });
+      notify(t.uid, { title: `${who.username} nudged you 👋`, body: `Your ${r.kind === 'chess' ? 'Chess' : 'Ludo'} move is waiting.`, code: r.code, game: r.kind, kind: 'remind' });
       changed(r.code);
       return [200, { ok: true }];
     }

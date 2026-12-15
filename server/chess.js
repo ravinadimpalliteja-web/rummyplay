@@ -145,7 +145,7 @@ class ChessRoom {
       g.reminded = true;
       const s = this.seats[g.colors[g.chess.turn()]], o = this.seats[g.colors[g.chess.turn() === 'w' ? 'b' : 'w']];
       const left = Math.max(1, Math.round((g.due - now) / 3600e3));
-      if (s && o) notify(s.uid, { title: `${left} hour${left === 1 ? '' : 's'} left ⏳`, body: `Make your Chess move vs ${o.name} before time runs out.`, code: this.code, game: 'chess' });
+      if (s && o) notify(s.uid, { title: `${left} hour${left === 1 ? '' : 's'} left ⏳`, body: `Make your Chess move vs ${o.name} before time runs out.`, code: this.code, game: 'chess', kind: 'remind' });
       this.broadcast();
     }
     this.schedule();

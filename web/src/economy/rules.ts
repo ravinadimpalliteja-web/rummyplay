@@ -19,13 +19,16 @@ export interface Wallet {
   coins: number;
   xp: number;
   owned: string[];                      // unlocked looks, e.g. "bg-purple"
-  streak: number;                       // days in a row the daily reward was collected
+  streak: number;                       // steps climbed on the 7-day gift ladder (a missed day costs one step, see dailyStatus)
   lastDaily: string | null;             // day the daily reward was last collected
   shieldWeek: string | null;            // week the free streak shield was last used
   chestAt: number;                      // the chest timer runs from here (ms)
   today: DayLog;
   life: { played: number; wins: number; games: Record<string, GameStats> };
   ach?: string[];                       // achievements whose coins were collected (see ACHIEVEMENTS)
+  ev?: WeekEvent;                       // this week's game in the spotlight (see eventFor)
+  evDone?: string[];                    // weeks whose event was completed and collected (badges)
+  season?: Season;                      // this month's free season pass (see seasonView)
   updatedAt: number;
 }
 
@@ -68,6 +71,10 @@ export const SHOP: ShopItem[] = [
   { id: "ekah-folk", name: "Madhubani EKAH cards", price: 1500, level: 999 },
   { id: "ekah-mayura", name: "Mayura EKAH cards", price: 2500, level: 999 },
   { id: "snakes-inlay", name: "Palace Inlay Snakes board", price: 1000, level: 999 },
+  // avatar frames: a ring around your own avatar on Home and Profile (src/app/avatar.tsx FRAMES)
+  { id: "frame-gold", name: "Gold ring avatar frame", price: 400, level: 999 },
+  { id: "frame-lotus", name: "Lotus ring avatar frame", price: 900, level: 999 },
+  { id: "frame-peacock", name: "Peacock ring avatar frame", price: 1800, level: 999 },
 ];
 /** Which game a shop look belongs to (its id's prefix); "bg" looks are the app's own colours. */
 export const lookGame = (id: string) => id.split("-")[0];
@@ -76,7 +83,7 @@ export const lookGame = (id: string) => id.split("-")[0];
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dayKey = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const prevDay = (day: string) => { const [y, m, d] = day.split("-").map(Number); return dayKey(new Date(y, m - 1, d - 1).getTime()); };
-const weekKey = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };
+export const weekKey = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };
 const emptyDay = (day: string): DayLog => ({ day, played: {}, wins: {}, total: 0, totalWins: 0, rewarded: 0, claimed: [] });
 
 export function newWallet(now: number): Wallet {
@@ -110,23 +117,25 @@ export function levelOf(xp: number) {
   return { level, into: xp - from, need: to - from, pct: Math.min(1, (xp - from) / (to - from)) };
 }
 
-/* ---------- daily calendar ---------- */
+/* ---------- daily gift: a 7-day ladder ----------
+   Each day's gift is one step up; day 7 is the chest, then the ladder starts again at day 1. Missing a day (or
+   several) costs one step, not the whole ladder: you get the step you last collected again (after the chest, day 1). */
 export function dailyStatus(w: Wallet, now: number) {
   const today = dayKey(now), yesterday = prevDay(today);
   const done = w.lastDaily === today;
-  let next: number, shield = false;
+  let next: number, missed = false;
   if (done) next = w.streak;
+  else if (!w.lastDaily || w.streak < 1) next = 1;
   else if (w.lastDaily === yesterday) next = w.streak + 1;
-  else if (w.lastDaily && w.lastDaily === prevDay(yesterday) && w.shieldWeek !== weekKey(now)) { next = w.streak + 1; shield = true; }   // missed one day: the weekly shield keeps the streak
-  else next = 1;
-  const index = (next - 1) % DAILY_REWARDS.length;            // which calendar day is today's (0–6)
-  return { done, streak: next, index, coins: DAILY_REWARDS[index], shield };
+  else { missed = true; next = (w.streak - 1) % DAILY_REWARDS.length === DAILY_REWARDS.length - 1 ? w.streak + 1 : w.streak; }
+  const index = (next - 1) % DAILY_REWARDS.length;            // which ladder day is today's (0–6)
+  return { done, streak: next, index, coins: DAILY_REWARDS[index], missed, chest: index === DAILY_REWARDS.length - 1 };
 }
 export function claimDaily(w: Wallet, now: number): { w: Wallet; coins: number } {
   w = newDay(w, now);
   const s = dailyStatus(w, now);
   if (s.done) return { w, coins: 0 };
-  return { w: touch({ ...w, coins: w.coins + s.coins, streak: s.streak, lastDaily: dayKey(now), shieldWeek: s.shield ? weekKey(now) : w.shieldWeek }, now), coins: s.coins };
+  return { w: touch({ ...w, coins: w.coins + s.coins, streak: s.streak, lastDaily: dayKey(now) }, now), coins: s.coins };
 }
 
 /* ---------- free chest ---------- */
@@ -168,6 +177,9 @@ export function applyGames(w: Wallet, events: GameEvent[], now: number): { w: Wa
   let coins = 0, xp = 0, games = 0, wins = 0, spent = 0, bonus = 0;
   const today = { ...w.today, played: { ...w.today.played }, wins: { ...w.today.wins } };
   const life = { ...w.life, games: { ...w.life.games } };
+  const evNow = eventFor(now), mNow = monthKey(now);
+  let ev: WeekEvent = w.ev && w.ev.wk === evNow.wk && w.ev.g === evNow.g ? { ...w.ev } : { wk: evNow.wk, g: evNow.g, wins: 0 };
+  const season: Season = w.season && w.season.m === mNow ? { ...w.season, got: [...w.season.got] } : { m: mNow, xp: 0, got: [] };
   for (const e of events) {
     if (e.r === "spend") {                                     // coins a game took for a hint; never more than the wallet holds
       if (GAMES.includes(e.g) && e.at <= now + 60_000 && now - e.at <= 7 * 86_400_000) spent += Math.max(0, Math.min(MAX_SPEND, Math.floor(Number(e.c) || 0)));
@@ -186,8 +198,10 @@ export function applyGames(w: Wallet, events: GameEvent[], now: number): { w: Wa
       today.played[e.g] = (today.played[e.g] ?? 0) + 1;
       today.total++;
       if (win) { today.wins[e.g] = (today.wins[e.g] ?? 0) + 1; today.totalWins++; }
-      if (today.rewarded < DAILY_GAME_CAP) { today.rewarded++; coins += pay.coins; }
+      if (today.rewarded < DAILY_GAME_CAP) { today.rewarded++; coins += pay.coins; if (win && e.g === ev.g && weekKey(e.at) === ev.wk) coins += pay.coins; }
     } else coins += pay.coins;
+    if (win && e.g === ev.g && weekKey(e.at) === ev.wk) ev = { ...ev, wins: ev.wins + 1 };   // the week's event
+    if (monthKey(e.at) === season.m) season.xp += pay.xp;                                    // the month's season pass
     const g: GameStats = { ...(life.games[e.g] ?? { p: 0, w: 0 }) };
     g.p++;
     if (win) { g.w++; g.s = (g.s ?? 0) + 1; g.bs = Math.max(g.bs ?? 0, g.s); }
@@ -203,7 +217,55 @@ export function applyGames(w: Wallet, events: GameEvent[], now: number): { w: Wa
   if (!games && !spent && !bonus) return { w, coins: 0, xp: 0, games: 0, wins: 0, spent: 0, bonus: 0 };
   coins += bonus;
   const balance = Math.max(0, w.coins + coins - spent);
-  return { w: touch(games ? { ...w, coins: balance, xp: w.xp + xp, today, life } : { ...w, coins: balance }, now), coins, xp, games, wins, spent, bonus };
+  return { w: touch(games ? { ...w, coins: balance, xp: w.xp + xp, today, life, ev, season } : { ...w, coins: balance }, now), coins, xp, games, wins, spent, bonus };
+}
+
+/* ---------- weekly event: one game in the spotlight each week (Monday to Sunday), the same for everyone ----------
+   Double coins on every win in that game (only while the daily cap still pays), and 5 wins earn the week's badge
+   plus EVENT_COINS. Gameplay never changes. */
+export interface WeekEvent { wk: string; g: string; wins: number }
+export const EVENT_GAMES = ["ludo", "snakes", "ekah", "chess", "sudoku", "words"];
+export const EVENT_NAMES: Record<string, string> = { ludo: "Ludo", snakes: "Snakes", ekah: "EKAH", chess: "Chess", sudoku: "Sudoku", words: "Word Puzzle" };
+export const EVENT_GOAL = 5, EVENT_COINS = 200;
+export function eventFor(now: number): { wk: string; g: string; name: string; endsIn: number } {
+  const wk = weekKey(now);
+  const [y, m, d] = wk.split("-").map(Number);
+  const start = new Date(y, m - 1, d).getTime();
+  const n = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 0, 5)) / (7 * 86_400_000));   // 5 Jan 2026 was a Monday
+  const g = EVENT_GAMES[((n % EVENT_GAMES.length) + EVENT_GAMES.length) % EVENT_GAMES.length];
+  return { wk, g, name: EVENT_NAMES[g], endsIn: start + 7 * 86_400_000 - now };
+}
+export function eventView(w: Wallet, now: number) {
+  const e = eventFor(now);
+  const wins = w.ev && w.ev.wk === e.wk && w.ev.g === e.g ? w.ev.wins : 0;
+  const claimed = (w.evDone ?? []).includes(e.wk);
+  return { ...e, wins: Math.min(wins, EVENT_GOAL), goal: EVENT_GOAL, coins: EVENT_COINS, done: wins >= EVENT_GOAL, claimed, badges: (w.evDone ?? []).length };
+}
+export function claimEvent(w: Wallet, now: number): { w: Wallet; coins: number } {
+  const v = eventView(w, now);
+  if (!v.done || v.claimed) return { w, coins: 0 };
+  return { w: touch({ ...w, coins: w.coins + EVENT_COINS, evDone: [...(w.evDone ?? []), v.wk].slice(-60) }, now), coins: EVENT_COINS };
+}
+
+/* ---------- free season pass: 30 levels a month, filled by the XP of any game ---------- */
+export interface Season { m: string; xp: number; got: number[] }
+export const SEASON_LEVELS = 30, SEASON_XP = 120;              // XP per level (a win is 50, a loss 20)
+const SEASON_NAMES = ["Kite", "Jasmine", "Rangoli", "Mango", "Tiger", "Monsoon", "Peacock", "Banyan", "Elephant", "Marigold", "Diya", "Lotus"];   // January … December
+export const monthKey = (t: number) => dayKey(t).slice(0, 7);
+export const seasonReward = (level: number) => level % 10 === 0 ? 300 : level % 5 === 0 ? 150 : 40;
+export function seasonView(w: Wallet, now: number) {
+  const m = monthKey(now);
+  const s = w.season && w.season.m === m ? w.season : { m, xp: 0, got: [] };
+  const level = Math.min(SEASON_LEVELS, Math.floor(s.xp / SEASON_XP));
+  const d = new Date(now), end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+  const ready = Array.from({ length: level }, (_, i) => i + 1).filter(l => !s.got.includes(l));
+  return { m, name: "Season of " + SEASON_NAMES[d.getMonth()], xp: s.xp, level, into: level >= SEASON_LEVELS ? SEASON_XP : s.xp - level * SEASON_XP,
+    got: s.got, ready, readyCoins: ready.reduce((a, l) => a + seasonReward(l), 0), daysLeft: Math.max(1, Math.ceil((end - now) / 86_400_000)) };
+}
+export function claimSeason(w: Wallet, now: number): { w: Wallet; coins: number } {
+  const v = seasonView(w, now);
+  if (!v.ready.length) return { w, coins: 0 };
+  return { w: touch({ ...w, coins: w.coins + v.readyCoins, season: { m: v.m, xp: v.xp, got: [...v.got, ...v.ready] } }, now), coins: v.readyCoins };
 }
 
 /* ---------- daily missions: three a day, the same for everyone that day ---------- */
@@ -279,7 +341,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "games-100", name: "Regular", text: "Play 100 games", goal: 100, coins: 200, tier: 2, progress: w => w.life.played },
   { id: "streak-5", name: "On fire", text: "Win 5 games in a row in one game", goal: 5, coins: 150, tier: 2, progress: w => Math.max(0, ...Object.values(w.life.games).map(s => s.bs ?? 0)) },
   { id: "level-10", name: "Royal rank", text: "Reach level 10", goal: 10, coins: 200, tier: 2, progress: w => levelOf(w.xp).level },
-  { id: "gift-7", name: "Loyal guest", text: "Collect the daily gift 7 days in a row", goal: 7, coins: 150, tier: 2, progress: w => w.streak },
+  { id: "gift-7", name: "Loyal guest", text: "Climb the daily gift ladder to the day 7 chest", goal: 7, coins: 150, tier: 2, progress: w => w.streak },
   { id: "ludo-10", name: "Ludo raja", text: "Win 10 games of Ludo", goal: 10, coins: 150, tier: 2, game: "ludo", progress: w => gs(w, "ludo").w },
   { id: "ludo-50", name: "Ludo maharaja", text: "Win 50 games of Ludo", goal: 50, coins: 400, tier: 1, game: "ludo", progress: w => gs(w, "ludo").w },
   { id: "snakes-10", name: "Ladder climber", text: "Win 10 games of Snakes & Ladders", goal: 10, coins: 150, tier: 2, game: "snakes", progress: w => gs(w, "snakes").w },
@@ -287,6 +349,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "chess-10", name: "Grandmaster in making", text: "Win 10 games of Chess", goal: 10, coins: 200, tier: 2, game: "chess", progress: w => gs(w, "chess").w },
   { id: "sudoku-25", name: "Number sage", text: "Solve 25 Sudoku puzzles", goal: 25, coins: 200, tier: 2, game: "sudoku", progress: w => gs(w, "sudoku").w },
   { id: "daily-7", name: "Daily devotee", text: "Solve 7 daily puzzles (Sudoku or Word Puzzle)", goal: 7, coins: 150, tier: 3, progress: w => (gs(w, "sudoku").dl ?? 0) + (gs(w, "words").dl ?? 0) },
+  { id: "event-1", name: "Week champion", text: "Finish a weekly event (5 wins in the game of the week)", goal: 1, coins: 100, tier: 2, progress: w => (w.evDone ?? []).length },
   { id: "words-50", name: "Word wizard", text: "Clear 50 Word Puzzle levels", goal: 50, coins: 250, tier: 2, game: "words", progress: w => gs(w, "words").w },
 ];
 export function achievementView(w: Wallet) {

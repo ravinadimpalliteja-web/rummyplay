@@ -6,7 +6,8 @@ const { server, rooms } = require('../server');
 const hub = require('../hub');
 const auth = require('../auth');
 const persist = require('../persist');
-const { sent } = require('../notify');
+const { sent, policy } = require('../notify');
+policy.on = false;   // reminder limits are checked in notify.test.js
 
 const U = { a: '11111111-1111-4111-8111-111111111111', b: '22222222-2222-4222-8222-222222222222', c: '33333333-3333-4333-8333-333333333333', x: '44444444-4444-4444-8444-444444444444' };
 const NAME = { [U.a]: 'Priya', [U.b]: 'Ravi', [U.c]: 'Anu', [U.x]: 'Stranger' };

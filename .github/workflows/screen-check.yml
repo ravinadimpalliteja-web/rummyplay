@@ -49,7 +49,7 @@ jobs:
       - name: Install the browser
         run: |
           npm install --no-save playwright@1.52.0
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
 
       - name: Take the pictures
         run: |
@@ -58,6 +58,9 @@ jobs:
           sleep 2
           node tools/screens.cjs http://localhost:5180 "$RUNNER_TEMP/screens-pr"
           if [ -d "$RUNNER_TEMP/base-dist" ]; then node tools/screens.cjs http://localhost:5181 "$RUNNER_TEMP/screens-base"; else mkdir -p "$RUNNER_TEMP/screens-base"; fi
+          # the same screens on iPhone (Safari's engine), two sizes
+          ENGINE=webkit node tools/screens.cjs http://localhost:5180 "$RUNNER_TEMP/screens-pr"
+          if [ -d "$RUNNER_TEMP/base-dist" ]; then ENGINE=webkit node tools/screens.cjs http://localhost:5181 "$RUNNER_TEMP/screens-base"; fi
 
       - name: Compare with main
         run: |

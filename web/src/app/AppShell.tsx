@@ -13,10 +13,10 @@ import { supabase } from "../lib/supabase";
 import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "../home/GameArt";
 import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
 import * as R from "../economy/rules";
-import { claimAchievement, claimChest, claimDaily, claimMission, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
+import { claimAchievement, claimChest, claimDaily, claimEvent, claimMission, claimSeason, collectGames, refreshDay, unlockLook, useWallet, useWalletReady, type Earned } from "../economy/wallet";
 import { BGS, isCream, setBg, shellVars, useBg } from "./theme";
 import Glider, { GliderDots } from "./Glider";
-import { Avatar, AvatarPicker, GENDERS, GenderChips, NO_AVATAR, avatarList, myGender, setMyAvatar, setMyGender, sortPeople, useMyAvatar, useMyGender, type Gender } from "./avatar";
+import { Avatar, AvatarPicker, FRAMES, Framed, GENDERS, setMyFrame, useMyFrame, GenderChips, NO_AVATAR, avatarList, myGender, setMyAvatar, setMyGender, sortPeople, useMyAvatar, useMyGender, type Gender } from "./avatar";
 import Leaderboard, { useMyRankLine, useWordLine } from "./Leaderboard";
 import "./app-shell.css";
 import { Coin } from "../ui/Coin";
@@ -25,7 +25,7 @@ import { REMINDER_HOURS, askPermission, cancelAll, hourLabel, markAsked, permiss
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 import { FriendsChoice, MyGames, NewTurnSheet, YourTurnCard } from "./TurnsUI";
 import { useTurns, type TurnGame, type TurnGameKind } from "../lib/turns";
-import { setupPush } from "../lib/push";
+import { alertsOn, pushAvailable, setAlertsOn, setupPush } from "../lib/push";
 
 /* The app layout (Android app, and iPhones / iPads in a browser), "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
    a player bar (level, XP, coins, settings), the Game Stage home (swipe the big game card or tap a medallion),
@@ -184,7 +184,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShel
     if (!ready) return;
     const m = (window as unknown as { rcMoment?: (k: string, o: object) => number }).rcMoment;
     const prev = lastStreak.current; lastStreak.current = w.streak;
-    if (m && prev != null && w.streak > prev && w.streak % 7 === 0) m("streak", { days: 7, banner: `${w.streak}-DAY STREAK` });
+    if (m && prev != null && w.streak > prev && w.streak % 7 === 0) m("streak", { days: 7, banner: "DAY 7 CHEST" });
     let seen: string[] | null = null;
     try { const raw = window.localStorage.getItem("rc-badges-seen"); seen = raw ? JSON.parse(raw) : null; } catch { /* storage off */ }
     const done = R.achievementView(w).filter(a => a.done);
@@ -374,12 +374,12 @@ function RewardsDot() {
 function Hud({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => void }) {
   const w = useWallet();
   const { username, guest, session } = useAccount();
-  const av = useMyAvatar();
+  const av = useMyAvatar(), frame = useMyFrame();
   const lv = R.levelOf(w.xp);
   const name = username ?? (session && !guest ? "Player" : "Guest");
   return <header className="rx-hud">
     <button type="button" className="rx-me" onClick={onAvatar} aria-label={`${name}, level ${lv.level}. ${session && !guest ? "Your account" : "Sign in or create an account"}`}>
-      <span className="rx-avatar"><Avatar id={av} size={44} name={name} /><b>{lv.level}</b>{!(session && !guest) && <i className="ax-tag">Sign in</i>}</span>
+      <span className="rx-avatar"><Framed frame={frame} owned={w.owned}><Avatar id={av} size={44} name={name} /></Framed><b>{lv.level}</b>{!(session && !guest) && <i className="ax-tag">Sign in</i>}</span>
     </button>
     <h1 className="rx-logo"><img src="/brand/ambaro-logo.webp" alt="Ambaro" width={960} height={326} /></h1>
     <div className="rx-hud-end">
@@ -431,6 +431,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
         <span className="rx-slim-text"><strong>Back to your room</strong><small>{tile.name} · Room {room.code}</small></span>
         <Icon name="chevron" size={18} />
       </button>}
+      <EventBanner onOpen={onOpen} />
       <PlayAgainRow onOpen={onOpen} />
       <MissionsRow onOpen={() => onTab("rewards")} />
       <button type="button" className="rx-slim" onClick={() => onTab("leaderboard")}>
@@ -466,6 +467,50 @@ function PlayAgainRow({ onOpen }: { onOpen: (id: GameId) => void }) {
     <span className="rx-slim-text"><strong>Play again</strong><small>{name} · {AGAIN[g]}</small></span>
     <Icon name="chevron" size={18} />
   </button>;
+}
+
+/* The week's event on Home: one game in the spotlight, double coins on its wins, 5 wins for the badge. */
+function EventBanner({ onOpen }: { onOpen: (id: GameId) => void }) {
+  const w = useWallet(), now = useNow(60_000);
+  const e = R.eventView(w, now);
+  if (!isListed(e.g as GameId)) return null;
+  const days = Math.ceil(e.endsIn / 86_400_000);
+  const ends = days <= 1 ? "Ends tonight" : `${days} days left`;
+  return <section className="rx-event" aria-label={`${e.name} Week`}>
+    <span className="rx-event-art" aria-hidden="true">{ART[e.g as GameId]?.()}</span>
+    <div className="rx-event-text">
+      <strong>{e.name} Week</strong>
+      <p>{e.claimed ? "You're this week's champion!" : <><b>2× coins</b> on every win · win {e.goal} for a badge</>}</p>
+      <div className="rx-event-bar"><span className="rx-xpbar" aria-hidden="true"><span style={{ width: `${(e.wins / e.goal) * 100}%` }} /></span><b>{e.wins} of {e.goal}</b></div>
+      <small className="rx-event-ends">{e.claimed ? "A new game comes on Monday" : ends}</small>
+    </div>
+    {e.done && !e.claimed
+      ? <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => { uiSfx("gift"); earn(claimEvent(), `${e.name} Week`); }}><Coin size={18} />{e.coins}</button>
+      : !e.claimed && <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => onOpen(e.g as GameId)}>PLAY</button>}
+  </section>;
+}
+
+/* The month's free season pass in Rewards: 30 levels, filled by the XP of any game. */
+function SeasonCard() {
+  const w = useWallet(), now = useNow(60_000);
+  const s = R.seasonView(w, now);
+  const from = Math.max(1, Math.min(R.SEASON_LEVELS - 4, s.level - 1));
+  const track = Array.from({ length: 5 }, (_, i) => from + i);
+  const nextBig = Array.from({ length: R.SEASON_LEVELS }, (_, i) => i + 1).find(l => l > s.level && l % 5 === 0);
+  return <section className="rx-card-box rx-season" aria-label={s.name}>
+    <div className="rx-season-head"><strong>{s.name}</strong><small>{s.daysLeft} day{s.daysLeft > 1 ? "s" : ""} left</small></div>
+    <p className="rx-season-lvl"><b>Level {s.level} of {R.SEASON_LEVELS}</b>{s.level < R.SEASON_LEVELS && <span> · {s.into} of {R.SEASON_XP} XP to level {s.level + 1}</span>}</p>
+    <span className="rx-xpbar big" aria-hidden="true"><span style={{ width: `${Math.round((s.into / R.SEASON_XP) * 100)}%` }} /></span>
+    <ol className="rx-track">
+      {track.map(l => <li key={l} className={`${s.got.includes(l) ? "got" : l <= s.level ? "ready" : ""}${l % 5 === 0 ? " big" : ""}`}>
+        <span>{s.got.includes(l) ? <Icon name="check" size={18} /> : <Coin size={l % 5 === 0 ? 24 : 18} />}</span>
+        <b>{R.seasonReward(l)}</b><small>Level {l}</small>
+      </li>)}
+    </ol>
+    {s.ready.length > 0
+      ? <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { uiSfx("gift"); earn(claimSeason(), "season pass"); }}>COLLECT {fmtCoins(s.readyCoins)}</button>
+      : <p className="rx-small">{nextBig ? `Level ${nextBig} gives ${R.seasonReward(nextBig)} coins. ` : ""}Every game fills the bar: a win gives the most. Free for everyone; it starts again on the 1st.</p>}
+  </section>;
 }
 
 /* Today's three missions on Home: how many are done, the next one to do, and coins waiting to be collected in Rewards. */
@@ -561,19 +606,20 @@ function RewardsTab() {
     </section>
 
     <h2 className="rx-kicker">DAILY GIFT</h2>
-    <section className="rx-card-box" aria-label="Daily gift">
+    <section className="rx-card-box rx-ladder" aria-label="Daily gift ladder">
+      <p className="rx-ladder-head"><b>Day {daily.index + 1} of 7</b>{daily.done && <span> · come back tomorrow for {R.DAILY_REWARDS[(daily.index + 1) % R.DAILY_REWARDS.length]}</span>}</p>
       <ol className="rx-cal">
         {R.DAILY_REWARDS.map((c, k) => {
-          const got = daily.done ? k <= daily.index : k < daily.index, today = k === daily.index;
-          return <li key={k} className={`${got ? "got" : ""}${today && !daily.done ? " today" : ""}${k === 6 ? " big" : ""}`}>
-            <small>Day {k + 1}</small>{got ? <Icon name="check" size={22} /> : <Coin size={k === 6 ? 30 : 24} />}<b>{c}</b>
+          const got = daily.done ? k <= daily.index : k < daily.index, today = k === daily.index, last = k === R.DAILY_REWARDS.length - 1;
+          return <li key={k} className={`${got ? "got" : ""}${today ? (daily.done ? " now" : " today") : ""}${last ? " big chest" : ""}`}>
+            <small>{today && !daily.done ? "Today" : `Day ${k + 1}`}</small>
+            {got ? <Icon name="check" size={22} /> : last ? <Icon name="gift" size={30} /> : <Coin size={24} />}
+            <b>{last ? <>Chest · {c}</> : c}</b>
           </li>;
         })}
       </ol>
-      {daily.done
-        ? <p className="rx-small">Collected today. Streak: {w.streak} day{w.streak === 1 ? "" : "s"}. Come back tomorrow!</p>
-        : <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { uiSfx("gift"); earn(claimDaily(), `day ${daily.index + 1} gift`); }}>COLLECT DAY {daily.index + 1} · {daily.coins}</button>}
-      {daily.shield && !daily.done && <p className="rx-small">You missed a day, but your weekly streak shield keeps your streak.</p>}
+      {!daily.done && <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { uiSfx("gift"); earn(claimDaily(), daily.chest ? "day 7 chest" : `day ${daily.index + 1} gift`); }}>{daily.chest ? `OPEN THE CHEST · ${daily.coins}` : `COLLECT ${daily.coins}`}</button>}
+      <p className="rx-small">{daily.missed && !daily.done ? "You missed a day, so you slipped back one step. Keep climbing!" : "Miss a day? You go back one step, not to Day 1."}</p>
     </section>
 
     <h2 className="rx-kicker">FREE GIFT</h2>
@@ -597,6 +643,9 @@ function RewardsTab() {
           : <button type="button" className="rx-btn rx-saffron rx-sm" disabled={!m.bonusReady} onClick={() => earn(claimMission("bonus"), "mission bonus")}><Coin size={18} />{R.MISSION_BONUS}</button>}
       </div>
     </section>
+
+    <h2 className="rx-kicker">SEASON PASS</h2>
+    <SeasonCard />
 
     <h2 className="rx-kicker">SPEND COINS</h2>
     <LookPicker />
@@ -663,20 +712,36 @@ function LookPicker() {
 /* Looks for the games, bought with coins: Ludo tokens, Chess pieces, EKAH cards, a Snakes board (rules.ts SHOP). */
 const LOOK_GAME: Record<string, { name: string; art: () => ReactNode }> = {
   ludo: { name: "Ludo", art: ART.ludo }, chess: { name: "Chess", art: ART.chess }, ekah: { name: "EKAH", art: ART.ekah }, snakes: { name: "Snakes & Ladders", art: ART.snakes },
+  frame: { name: "Avatar frame", art: () => <span className="rx-frame-art" /> },
 };
+/* Shop shelves: one row of tabs, then that shelf's looks. */
+const SHELVES: { id: string; name: string; has: (id: string) => boolean }[] = [
+  { id: "all", name: "All", has: () => true },
+  { id: "tokens", name: "Ludo tokens", has: id => id.startsWith("ludo-") },
+  { id: "chess", name: "Chess", has: id => id.startsWith("chess-") },
+  { id: "cards", name: "Card styles", has: id => id.startsWith("ekah-") },
+  { id: "boards", name: "Boards", has: id => id.startsWith("snakes-") || id === "chess-board-marble" },
+  { id: "frames", name: "Avatar frames", has: id => id.startsWith("frame-") },
+];
 function GameLooks() {
-  const w = useWallet();
+  const w = useWallet(), frame = useMyFrame(), av = useMyAvatar();
   const [ask, setAsk] = useState<R.ShopItem | null>(null);
-  const items = R.SHOP.filter(x => LOOK_GAME[R.lookGame(x.id)]);
-  return <section className="rx-card-box" aria-label="Game looks">
-    <strong className="rx-box-title">Game looks</strong>
+  const [shelf, setShelf] = useState("all");
+  const on = SHELVES.find(s => s.id === shelf) ?? SHELVES[0];
+  const items = R.SHOP.filter(x => LOOK_GAME[R.lookGame(x.id)] && on.has(x.id));
+  return <section className="rx-card-box" aria-label="Shop">
+    <strong className="rx-box-title">Shop</strong>
+    <div className="rx-shelves" role="tablist" aria-label="Shop shelves">
+      {SHELVES.map(s => <button key={s.id} type="button" role="tab" aria-selected={shelf === s.id} className={shelf === s.id ? "on" : ""} onClick={() => setShelf(s.id)}>{s.name}</button>)}
+    </div>
     <ul className="rx-looks">
       {items.map(x => {
-        const g = LOOK_GAME[R.lookGame(x.id)], own = w.owned.includes(x.id);
+        const g = LOOK_GAME[R.lookGame(x.id)], own = w.owned.includes(x.id), isFrame = x.id.startsWith("frame-");
         return <li key={x.id}>
-          <span className="rx-looks-art" aria-hidden="true">{g.art()}</span>
-          <span className="rx-looks-txt"><strong>{x.name.replace(/ (chess pieces|chess board|EKAH cards|Snakes board)$/, "")}</strong><small>{g.name}{/pieces$/.test(x.name) ? " · pieces" : /cards$/.test(x.name) ? " · cards" : /board$/.test(x.name) ? " · board" : " · tokens"}</small></span>
-          {own ? <span className="rx-looks-own"><Icon name="check" size={16} />Yours</span>
+          <span className="rx-looks-art" aria-hidden="true">{isFrame ? <span className={`av-framed ${x.id}`}><Avatar id={av} size={40} /></span> : g.art()}</span>
+          <span className="rx-looks-txt"><strong>{isFrame ? FRAMES.find(f => f.id === x.id)?.name : x.name.replace(/ (chess pieces|chess board|EKAH cards|Snakes board)$/, "")}</strong><small>{g.name}{isFrame ? " · Home and Profile" : /pieces$/.test(x.name) ? " · pieces" : /cards$/.test(x.name) ? " · cards" : /board$/.test(x.name) ? " · board" : " · tokens"}</small></span>
+          {own && isFrame ? <button type="button" className={`rx-btn rx-sm ${frame === x.id ? "rx-off" : "rx-saffron"}`} onClick={() => setMyFrame(frame === x.id ? "" : x.id)}>{frame === x.id ? "Take off" : "Wear"}</button>
+            : own ? <span className="rx-looks-own"><Icon name="check" size={16} />Yours</span>
             : <button type="button" className="rx-btn rx-saffron rx-sm" onClick={() => setAsk(x)}><Coin size={16} />{fmtCoins(x.price)}</button>}
         </li>;
       })}
@@ -687,7 +752,7 @@ function GameLooks() {
         text={afford ? `It costs ${fmtCoins(ask.price)} coins. You have ${fmtCoins(w.coins)}. It's yours for good, and you can pick it in the game.` : `It costs ${fmtCoins(ask.price)} coins and you have ${fmtCoins(w.coins)}. Play games, finish missions and collect the daily gift to earn more.`}
         yes={afford ? `UNLOCK · ${fmtCoins(ask.price)}` : "OK"} no="Not now"
         onNo={() => setAsk(null)}
-        onYes={() => { if (afford && unlockLook(ask.id)) toast(`${ask.name} unlocked`); setAsk(null); }} />;
+        onYes={() => { if (afford && unlockLook(ask.id)) { toast(`${ask.name} unlocked`); if (ask.id.startsWith("frame-")) setMyFrame(ask.id); } setAsk(null); }} />;
     })()}
   </section>;
 }
@@ -781,13 +846,13 @@ function ProfileTab({ onTab, onAvatar, onGender }: { onTab: (t: AppTab) => void;
   const gender = useMyGender();
   const w = useWallet();
   const lv = R.levelOf(w.xp);
-  const av = useMyAvatar();
+  const av = useMyAvatar(), frame = useMyFrame(), wl = useWallet();
   const { username, session, guest } = useAccount();
   const signedIn = !!session && !guest;
   return <div className="rx-page rx-profile">
     <h1 className="rx-title">Profile</h1>
     <button type="button" className="rx-me-card" onClick={onAvatar}>
-      <Avatar id={av} size={64} name={username ?? "Guest"} />
+      <Framed frame={frame} owned={wl.owned}><Avatar id={av} size={64} name={username ?? "Guest"} /></Framed>
       <span><strong>{signedIn ? username ?? "Player" : "Guest"}</strong><small className="ax-meta">{signedIn ? `${joined(session.user.created_at)}Saved ✓` : "Progress saved on this phone only"}</small><small>Tap to change your avatar</small></span>
       <Icon name="chevron" size={18} />
     </button>
@@ -959,7 +1024,12 @@ function ReminderSettings() {
     if (!next.gift && !next.streak && !next.puzzles) void cancelAll(); else void reschedule(w);
   };
   const shown = (v: boolean) => on && v;
+  const [alerts, setAlerts] = useState(alertsOn);
+  if (!remindersAvailable()) return <section className="rx-card-box rx-list" aria-label="Alerts">
+    <Switch label="Game alerts" sub="Your move in games by turns, and when time is running out" on={alerts} onChange={v => { setAlerts(v); void setAlertsOn(v); }} />
+  </section>;
   return <section className="rx-card-box rx-list" aria-label="Reminders">
+    {pushAvailable() && <Switch label="Game alerts" sub="Your move in games by turns, and when time is running out" on={alerts} onChange={v => { setAlerts(v); void setAlertsOn(v); }} />}
     {perm === "denied" && <p className="rx-small rx-remind-off">Notifications are turned off for Ambaro. Turn them on in your phone's Settings → Apps → Ambaro → Notifications.</p>}
     <Switch label="Daily gift" sub="When today's gift is ready and you haven't collected it" on={shown(p.gift)} onChange={v => { void save({ ...p, gift: v }); }} />
     <Switch label="Streak saver" sub="A 9 PM nudge if a 3+ day streak is about to end" on={shown(p.streak)} onChange={v => { void save({ ...p, streak: v }); }} />
@@ -985,7 +1055,7 @@ function SettingsTab() {
     <h1 className="rx-title">Settings</h1>
     <h2 className="rx-kicker">LOOK</h2>
     <LookPicker />
-    {remindersAvailable() && <><h2 className="rx-kicker">REMINDERS</h2><ReminderSettings /></>}
+    {(remindersAvailable() || pushAvailable()) && <><h2 className="rx-kicker">ALERTS AND REMINDERS</h2><ReminderSettings /></>}
     <h2 className="rx-kicker">GAME</h2>
     <section className="rx-card-box rx-list" aria-label="Game settings">
       <Switch label="Sound" sub="Game sounds in every game (each game's speaker button still works)" on={sound} onChange={v => { setSound(v); writeSound(v); }} />

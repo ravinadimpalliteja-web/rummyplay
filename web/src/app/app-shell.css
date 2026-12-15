@@ -149,6 +149,12 @@
 .rx-cal li.got{background:rgba(63,163,77,.25);border-color:rgba(63,163,77,.6);color:#BFF0C6}
 .rx-cal li.today{border-color:var(--rx-gold);background:rgba(242,140,40,.25);box-shadow:0 0 14px rgba(242,140,40,.5)}
 .rx-cal li.big{grid-column:span 1}
+/* the 7-day gift ladder: the day 7 chest takes two cells, gold */
+.rx-ladder-head{margin:0 0 10px;font-size:15px}
+.rx-ladder-head b{color:var(--rx-gold)}
+.rx-cal li.chest{grid-column:span 2;background:linear-gradient(160deg,rgba(233,196,106,.28),rgba(176,122,30,.22));border-color:var(--rx-gold);color:var(--rx-gold)}
+.rx-cal li.chest b{font-size:14px}
+.rx-cal li.now{border-color:#6CC07A;box-shadow:0 0 0 2px rgba(108,192,122,.45)}
 .rx-chest{display:flex;align-items:center;gap:12px}
 .rx-chest>div{flex:1;min-width:0;display:flex;flex-direction:column}
 .rx-chest small{font-size:13px;color:rgba(255,248,234,.75)}
@@ -347,6 +353,9 @@
 .rx-light .rx-chip-ico{box-shadow:0 2px 0 rgba(74,10,20,.2)}
 .rx-light .rx-cal li.got{background:#E6F6E8;border-color:#6CC07A;color:#1E6B2E}
 .rx-light .rx-cal li.today{background:#FFF0DC;border-color:#E39B2E;box-shadow:0 0 12px rgba(242,140,40,.35)}
+.rx-light .rx-cal li.chest{background:linear-gradient(160deg,#FFF4D6,#F6E2B0);border-color:#C9962E;color:#7A4A0E}
+.rx-light .rx-cal li.chest.got{background:#E6F6E8;border-color:#6CC07A;color:#1E6B2E}
+.rx-light .rx-ladder-head b{color:#8A1C2B}
 .rx-light .rx-done{color:#1E7B34}
 .rx-light .rx-xpbar{background:rgba(74,10,20,.12)}
 .rx-light .rx-mission+.rx-mission,.rx-light .rx-row+.rx-row,.rx-light .rx-bygame>div+div{border-top-color:rgba(122,20,38,.12)}
@@ -447,6 +456,10 @@ button.rx-row{width:100%;border:0;background:none;font:inherit;text-align:left;c
 .rx-select{flex:1;min-width:140px}
 .rx-select select{width:100%;height:36px;border-radius:12px;border:1.5px solid var(--rx-line);background:rgba(0,0,0,.28);color:inherit;font:700 14px 'Baloo 2',sans-serif;padding:0 10px}
 .rx-lb-msg{text-align:center;opacity:.8;margin:28px 0}
+.rx-lb-week{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:2px 2px 10px;font-size:14px}
+.rx-lb-week span{opacity:.85}
+.rx-lb-week b{color:var(--rx-gold)}
+.rx-light .rx-lb-week b{color:#8A1C2B}
 .rx-podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:22px 0 10px}
 .rx-pd{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:31%;max-width:130px;text-align:center}
 .rx-pd .av{border-radius:50%;box-shadow:0 0 0 3px #c0c7d0}
@@ -637,6 +650,18 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-wl-plain .rx-wl-sub{margin:2px 0 18px;font-size:14px;opacity:.85}
 
 /* ---------- games by turns (TurnsUI.tsx) ---------- */
+/* Home: Continue card */
+.tx-continue{display:grid;gap:8px;margin:2px 0 12px}
+.tx-ct-main{padding:12px;border-radius:18px;border:1.5px solid var(--rx-line);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.18));box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.tx-ct-main.hot{border:2px solid var(--rx-gold);background:linear-gradient(180deg,rgba(233,196,106,.16),rgba(0,0,0,.18))}
+.tx-ct-top{display:flex;align-items:center;gap:10px}
+.rx-btn.tx-ct-go{width:100%;height:46px;margin-top:10px;font-size:17px}
+.tx-ct-main:not(.hot) .rx-btn.tx-ct-go{filter:saturate(.6)}
+.tx-pill{flex:none;font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;background:var(--rx-saffron);color:#fff;white-space:nowrap}
+.tx-pill.wait{background:transparent;border:1px solid var(--rx-line);color:inherit;opacity:.8}
+.tx-ct-row{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border-radius:14px;border:1px solid var(--rx-line);background:rgba(0,0,0,.14);color:inherit;font:inherit;text-align:left}
+.tx-chev{flex:none;font-size:22px;opacity:.6}
+.tx-ct-all{border:0;background:none;color:var(--rx-gold);font:inherit;font-weight:800;font-size:14px;min-height:44px;justify-self:end}
 .tx-yourturn{margin:2px 0 12px;padding:12px 12px 6px;border-radius:20px;border:2px solid var(--rx-saffron);background:linear-gradient(180deg,rgba(242,140,40,.16),rgba(0,0,0,.18));box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .tx-yt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .tx-yt-head strong{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--rx-gold)}
@@ -692,6 +717,8 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .tx-ghost{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--rx-gold);background:transparent;color:var(--rx-gold);font:inherit;font-weight:800;font-size:15px}
 .tx-ghost:disabled{opacity:.5}
 .tx-nudged{font-size:13.5px;opacity:.8}
+.rx-light .tx-ct-main,.rx-light .tx-ct-row{background:#FFFFFF;box-shadow:0 3px 10px rgba(74,10,20,.08)}
+.rx-light .tx-ct-main.hot{background:#FFF4E2}
 .rx-light .tx-row,.rx-light .tx-yourturn{background:#FFFFFF;box-shadow:0 3px 10px rgba(74,10,20,.08)}
 .rx-light .tx-row.hot,.rx-light .tx-yourturn{background:#FFF4E2}
 .rx-light .tx-red{color:#B3261E}
@@ -701,3 +728,73 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-light .tx-opt{background:#FFFFFF;border-color:rgba(176,122,30,.35)}
 .rx-light .tx-opt.on{background:#FFF4E2;border-color:#F28C28}
 .rx-light .tx-x{background:rgba(74,10,20,.06)}
+
+/* shop shelves */
+.rx-shelves{display:flex;gap:6px;overflow-x:auto;margin:8px -2px 2px;padding:2px;scrollbar-width:none}
+.rx-shelves::-webkit-scrollbar{display:none}
+.rx-shelves button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(233,196,106,.4);background:transparent;color:inherit;font:700 14px 'Baloo 2',sans-serif}
+.rx-shelves button.on{background:var(--rx-gold);border-color:var(--rx-gold);color:#2B1A0E}
+.rx-btn.rx-off{background:transparent;border:1.5px solid rgba(233,196,106,.6);color:inherit;box-shadow:none}
+.rx-light .rx-shelves button{border-color:rgba(138,28,43,.3);color:#4A0A14}
+.rx-light .rx-shelves button.on{background:#8A1C2B;border-color:#8A1C2B;color:#FFF6E6}
+.rx-looks-art:has(.av-framed){display:grid;place-items:center;overflow:visible}
+/* avatar frames (your own avatar on Home and Profile) */
+.av-framed{position:relative;display:inline-grid;place-items:center;border-radius:50%;padding:3px;line-height:0}
+.av-framed.frame-gold{background:conic-gradient(#F7E08A,#B9822A,#FFF1B8,#9A6A1E,#F7E08A);box-shadow:0 0 0 1px rgba(90,55,10,.6)}
+.av-framed.frame-lotus{background:conic-gradient(#F6A6C1,#D9467A,#FFD3E2,#B4305F,#F6A6C1);box-shadow:0 0 0 1px rgba(120,20,60,.5),0 0 8px rgba(246,166,193,.6)}
+.av-framed.frame-peacock{padding:4px;background:conic-gradient(#1FA3A3,#1E4FB4,#2FB36B,#E9C46A,#1E4FB4,#1FA3A3);box-shadow:0 0 0 1px rgba(10,40,60,.6),0 0 10px rgba(31,163,163,.55)}
+.rx-avatar .av-framed{margin:-3px}
+.rx-light .rx-looks li{background:#FFF9EE;border:1px solid rgba(176,122,30,.25)}
+/* friendly empty lists (step 7): picture, one line, one clear button */
+.rx-empty{display:grid;justify-items:center;text-align:center;gap:4px;padding:16px 6px 6px}
+.rx-empty-art{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;margin-bottom:6px;color:var(--rx-gold);
+  background:rgba(233,196,106,.1);border:2px dashed rgba(233,196,106,.7)}
+.rx-empty strong{font-family:"Baloo 2",system-ui,sans-serif;font-size:19px;line-height:1.2}
+.rx-empty p{margin:0 0 2px;font-size:14.5px;line-height:1.45;opacity:.85;max-width:30ch}
+.rx-empty .rx-wide{margin-top:10px}
+.rx-wa{--edge:#0E7A3D;background:linear-gradient(180deg,#4BE08A,#25D366 55%,#1DB354);color:#06331A;box-shadow:0 5px 0 var(--edge),inset 0 3px 0 rgba(255,255,255,.25)}
+.rx-light .rx-empty-art{color:#8A5A12;background:#FFF4E2;border-color:#D9B45A}
+/* loading placeholders in the shape of what's coming */
+.tx-chip-skel{display:inline-block;width:96px;height:44px;border-radius:22px}
+.tx-row-skel{display:block;height:64px;margin-top:8px}
+.rx-light .rc-shimmer{background:linear-gradient(100deg,#F3E8D2 30%,#FBF3E2 50%,#F3E8D2 70%) 0 0/300% 100%}
+.rx-empty.small{grid-template-columns:auto 1fr;justify-items:start;text-align:left;column-gap:14px;padding:6px 0}
+.rx-empty.small .rx-empty-art{grid-row:span 3;width:56px;height:56px;margin:0;align-self:start}
+.rx-empty.small .rx-empty-art svg{width:30px;height:30px}
+.rx-empty.small strong{font-size:17px}
+.rx-empty.small p{font-size:14px;max-width:none}
+.rx-empty.small .rx-wide{width:auto;height:42px;margin-top:6px;padding:0 18px;font-size:14px}
+/* weekly event banner on Home (step 8) */
+.rx-event{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;width:calc(100% - 28px);margin:0 auto;padding:10px 12px;border-radius:18px;
+  background:linear-gradient(135deg,#7A1E2C,#B93E2E);border:1.5px solid #E9C46A;color:#FFF4E6;box-shadow:0 6px 16px rgba(60,8,16,.3)}
+.rx-event-art{width:52px;height:52px;border-radius:14px;overflow:hidden;display:block;box-shadow:inset 0 0 0 2px rgba(233,196,106,.6)}
+.rx-event-art > *{width:100%;height:100%;display:block}
+.rx-event-text{min-width:0;display:grid;gap:2px}
+.rx-event-text strong{font-family:"Baloo 2",system-ui,sans-serif;font-size:18px;line-height:1.1}
+.rx-event-text p{margin:0;font-size:13.5px;line-height:1.35;opacity:.95}
+.rx-event-text p b{color:#FCE9B8}
+.rx-event-bar{display:flex;align-items:center;gap:8px;margin-top:4px}
+.rx-event-bar .rx-xpbar{flex:1;background:rgba(40,4,10,.45)}
+.rx-event-bar .rx-xpbar > span{background:#FCE9B8}
+.rx-event-bar b{font-size:12.5px;white-space:nowrap}
+.rx-event-ends{font-size:12px;opacity:.85}
+.rx-event .rx-btn{align-self:center}
+@media (max-width:360px){.rx-event{grid-template-columns:48px 1fr}.rx-event-art{width:48px;height:48px}.rx-event .rx-btn{grid-column:1/-1}}
+/* season pass in Rewards */
+.rx-season-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rx-season-head strong{font-family:"Baloo 2",system-ui,sans-serif;font-size:20px;color:var(--rx-gold)}
+.rx-season-head small{font-weight:700;opacity:.8;white-space:nowrap}
+.rx-season-lvl{margin:4px 0 8px;font-size:14px}
+.rx-season-lvl span{opacity:.8}
+.rx-track{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rx-track li{display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:12px;border:1px solid rgba(233,196,106,.25);background:rgba(255,255,255,.04);text-align:center}
+.rx-track li b{font-size:14px;color:var(--rx-gold)}
+.rx-track li small{font-size:11px;opacity:.75}
+.rx-track li span{display:grid;place-items:center;height:26px}
+.rx-track li.big{border-color:rgba(233,196,106,.6);background:rgba(233,196,106,.1)}
+.rx-track li.ready{border:2px solid var(--rx-gold);box-shadow:0 0 0 3px rgba(233,196,106,.2)}
+.rx-track li.got{background:rgba(27,107,80,.55);border-color:#5FB08F}
+.rx-light .rx-track li{background:#FFF9EE;border-color:#E6D3A8}
+.rx-light .rx-track li b,.rx-light .rx-season-head strong{color:#8A5A12}
+.rx-light .rx-track li.big{background:#FFF1D6}
+.rx-light .rx-track li.got{background:#E3F2EA;border-color:#7DBF9F}

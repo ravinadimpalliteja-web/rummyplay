@@ -1,6 +1,7 @@
 'use strict';
-// Rooms require a signed-in Royal Club account: no token / guest / no username are refused, the username is used
-// as the seat name, and the same account on a second device takes back its own seat.
+// Rooms require a sign-in: no token is refused, a guest cannot create a room but can join one from an invite link
+// (under the name they typed), the username is used as an account's seat name, and the same account on a second
+// device takes back its own seat.
 process.env.SPEED = '200';
 delete process.env.ROOM_AUTH;
 const assert = require('assert');
@@ -12,7 +13,7 @@ const ACCOUNTS = {
   'tok-sita': { id: 'u-sita', username: 'Sita_7' },
 };
 setVerifier(async (token) => {
-  if (token === 'tok-guest') throw new AuthError('Create a Royal Club username to play with friends.');
+  if (token === 'tok-guest') return { id: 'u-guest', username: '', guest: true };
   if (ACCOUNTS[token]) return ACCOUNTS[token];
   throw new AuthError('Your sign-in has expired. Please sign in again.');
 });
@@ -57,11 +58,6 @@ server.listen(0, async () => {
     assert.strictEqual(a.state.seats[0].name, 'RaviKing');
     const code = a.state.code;
 
-    // guest cannot join
-    g.send({ t: 'join', game: 'ludo', token: tok(), name: 'Guest', code, passcode: '1234', auth: 'tok-guest' });
-    await g.until(() => g.errs.length > 1);
-    assert(!g.state);
-
     // a second account joins under its username
     b.send({ t: 'join', game: 'ludo', token: tok(), name: 'whatever', code, passcode: '1234', auth: 'tok-sita' });
     await b.until(() => b.state);
@@ -72,6 +68,11 @@ server.listen(0, async () => {
     await b2.until(() => b2.state);
     assert.strictEqual(b2.state.you, b.state.you);
     assert.strictEqual(b2.state.seats.filter(Boolean).length, 2);
+
+    // a guest joins from the invite link under the name they typed
+    g.send({ t: 'join', game: 'ludo', token: tok(), name: 'Pinky', code, passcode: '1234', auth: 'tok-guest' });
+    await g.until(() => g.state);
+    assert.deepStrictEqual(g.state.seats.filter(Boolean).map((s) => s.name), ['RaviKing', 'Sita_7', 'Pinky']);
 
     // reconnecting with the device token (hello) still works without sending the sign-in again
     const c2 = await open(port);

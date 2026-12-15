@@ -1,6 +1,7 @@
 /* Avatars in the React app. The drawings live in /rc-avatars.js (shared with the EKAH and Chess pages), loaded by
    index.html before the app starts. */
 import { useEffect, useState } from "react";
+import type React from "react";
 
 type AvatarApi = {
   list: { id: string; name: string; kind: "male" | "female" | "animal"; animal?: string }[];
@@ -57,6 +58,26 @@ export function useMyAvatar(): string {
     return () => window.removeEventListener("rc-avatar", on);
   }, []);
   return id;
+}
+
+/* Avatar frames bought in the shop (rules.ts SHOP "frame-…"): the one worn is kept on this device. */
+export const FRAMES = [{ id: "frame-gold", name: "Gold ring" }, { id: "frame-lotus", name: "Lotus ring" }, { id: "frame-peacock", name: "Peacock ring" }] as const;
+const FRAME_KEY = "rc-frame";
+export const myFrame = () => { try { return window.localStorage.getItem(FRAME_KEY) || ""; } catch { return ""; } };
+export function setMyFrame(id: string) {
+  try { if (id) window.localStorage.setItem(FRAME_KEY, id); else window.localStorage.removeItem(FRAME_KEY); } catch { /* storage off */ }
+  window.dispatchEvent(new CustomEvent("rc-frame", { detail: id }));
+}
+/** The frame this player wears ("" for none); updates when it changes. */
+export function useMyFrame(): string {
+  const [f, setF] = useState(myFrame);
+  useEffect(() => { const on = () => setF(myFrame()); window.addEventListener("rc-frame", on); return () => window.removeEventListener("rc-frame", on); }, []);
+  return f;
+}
+/** Your own avatar with the frame you wear (owned frames only). */
+export function Framed({ frame, owned, children }: { frame: string; owned: string[]; children: React.ReactNode }) {
+  if (!frame || !owned.includes(frame)) return <>{children}</>;
+  return <span className={`av-framed ${frame}`}>{children}</span>;
 }
 
 /** A round avatar badge. Falls back to the first letter of `name` if the drawings didn't load. */

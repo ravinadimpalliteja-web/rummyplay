@@ -64,8 +64,13 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           # With Firebase: crash reports, and phone alerts for games by turns (src/lib/push.ts does nothing without the push plugin).
-          if [ "$HAS_FIREBASE" = "true" ]; then npm install --no-save @capacitor-firebase/crashlytics@^8 @capacitor/push-notifications@^8; fi
+          # Installed into package.json on the build machine only (Capacitor adds a native plugin only when package.json lists it).
+          if [ "$HAS_FIREBASE" = "true" ]; then npm install @capacitor-firebase/crashlytics@^8 @capacitor/push-notifications@^8; fi
           npx cap add android
+          if [ "$HAS_FIREBASE" = "true" ]; then
+            grep -q "push-notifications" android/app/src/main/assets/capacitor.plugins.json || { echo "the phone alerts plugin is missing from the app"; exit 1; }
+            grep -q "crashlytics" android/app/src/main/assets/capacitor.plugins.json || { echo "the crash reports plugin is missing from the app"; exit 1; }
+          fi
           # Dark night-green behind the status and navigation bars (the app keeps every screen between them),
           # instead of the default white window. Ambaro green for Android 12+'s own launch screen, which some phones
           # (OnePlus) otherwise tint from the wallpaper.

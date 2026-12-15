@@ -19,7 +19,7 @@ export interface Wallet {
   coins: number;
   xp: number;
   owned: string[];                      // unlocked looks, e.g. "bg-purple"
-  streak: number;                       // days in a row the daily reward was collected
+  streak: number;                       // steps climbed on the 7-day gift ladder (a missed day costs one step, see dailyStatus)
   lastDaily: string | null;             // day the daily reward was last collected
   shieldWeek: string | null;            // week the free streak shield was last used
   chestAt: number;                      // the chest timer runs from here (ms)
@@ -76,7 +76,7 @@ export const lookGame = (id: string) => id.split("-")[0];
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dayKey = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const prevDay = (day: string) => { const [y, m, d] = day.split("-").map(Number); return dayKey(new Date(y, m - 1, d - 1).getTime()); };
-const weekKey = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };
+export const weekKey = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };
 const emptyDay = (day: string): DayLog => ({ day, played: {}, wins: {}, total: 0, totalWins: 0, rewarded: 0, claimed: [] });
 
 export function newWallet(now: number): Wallet {
@@ -110,23 +110,25 @@ export function levelOf(xp: number) {
   return { level, into: xp - from, need: to - from, pct: Math.min(1, (xp - from) / (to - from)) };
 }
 
-/* ---------- daily calendar ---------- */
+/* ---------- daily gift: a 7-day ladder ----------
+   Each day's gift is one step up; day 7 is the chest, then the ladder starts again at day 1. Missing a day (or
+   several) costs one step, not the whole ladder: you get the step you last collected again (after the chest, day 1). */
 export function dailyStatus(w: Wallet, now: number) {
   const today = dayKey(now), yesterday = prevDay(today);
   const done = w.lastDaily === today;
-  let next: number, shield = false;
+  let next: number, missed = false;
   if (done) next = w.streak;
+  else if (!w.lastDaily || w.streak < 1) next = 1;
   else if (w.lastDaily === yesterday) next = w.streak + 1;
-  else if (w.lastDaily && w.lastDaily === prevDay(yesterday) && w.shieldWeek !== weekKey(now)) { next = w.streak + 1; shield = true; }   // missed one day: the weekly shield keeps the streak
-  else next = 1;
-  const index = (next - 1) % DAILY_REWARDS.length;            // which calendar day is today's (0–6)
-  return { done, streak: next, index, coins: DAILY_REWARDS[index], shield };
+  else { missed = true; next = (w.streak - 1) % DAILY_REWARDS.length === DAILY_REWARDS.length - 1 ? w.streak + 1 : w.streak; }
+  const index = (next - 1) % DAILY_REWARDS.length;            // which ladder day is today's (0–6)
+  return { done, streak: next, index, coins: DAILY_REWARDS[index], missed, chest: index === DAILY_REWARDS.length - 1 };
 }
 export function claimDaily(w: Wallet, now: number): { w: Wallet; coins: number } {
   w = newDay(w, now);
   const s = dailyStatus(w, now);
   if (s.done) return { w, coins: 0 };
-  return { w: touch({ ...w, coins: w.coins + s.coins, streak: s.streak, lastDaily: dayKey(now), shieldWeek: s.shield ? weekKey(now) : w.shieldWeek }, now), coins: s.coins };
+  return { w: touch({ ...w, coins: w.coins + s.coins, streak: s.streak, lastDaily: dayKey(now) }, now), coins: s.coins };
 }
 
 /* ---------- free chest ---------- */
@@ -279,7 +281,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "games-100", name: "Regular", text: "Play 100 games", goal: 100, coins: 200, tier: 2, progress: w => w.life.played },
   { id: "streak-5", name: "On fire", text: "Win 5 games in a row in one game", goal: 5, coins: 150, tier: 2, progress: w => Math.max(0, ...Object.values(w.life.games).map(s => s.bs ?? 0)) },
   { id: "level-10", name: "Royal rank", text: "Reach level 10", goal: 10, coins: 200, tier: 2, progress: w => levelOf(w.xp).level },
-  { id: "gift-7", name: "Loyal guest", text: "Collect the daily gift 7 days in a row", goal: 7, coins: 150, tier: 2, progress: w => w.streak },
+  { id: "gift-7", name: "Loyal guest", text: "Climb the daily gift ladder to the day 7 chest", goal: 7, coins: 150, tier: 2, progress: w => w.streak },
   { id: "ludo-10", name: "Ludo raja", text: "Win 10 games of Ludo", goal: 10, coins: 150, tier: 2, game: "ludo", progress: w => gs(w, "ludo").w },
   { id: "ludo-50", name: "Ludo maharaja", text: "Win 50 games of Ludo", goal: 50, coins: 400, tier: 1, game: "ludo", progress: w => gs(w, "ludo").w },
   { id: "snakes-10", name: "Ladder climber", text: "Win 10 games of Snakes & Ladders", goal: 10, coins: 150, tier: 2, game: "snakes", progress: w => gs(w, "snakes").w },

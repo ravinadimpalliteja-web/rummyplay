@@ -149,6 +149,12 @@
 .rx-cal li.got{background:rgba(63,163,77,.25);border-color:rgba(63,163,77,.6);color:#BFF0C6}
 .rx-cal li.today{border-color:var(--rx-gold);background:rgba(242,140,40,.25);box-shadow:0 0 14px rgba(242,140,40,.5)}
 .rx-cal li.big{grid-column:span 1}
+/* the 7-day gift ladder: the day 7 chest takes two cells, gold */
+.rx-ladder-head{margin:0 0 10px;font-size:15px}
+.rx-ladder-head b{color:var(--rx-gold)}
+.rx-cal li.chest{grid-column:span 2;background:linear-gradient(160deg,rgba(233,196,106,.28),rgba(176,122,30,.22));border-color:var(--rx-gold);color:var(--rx-gold)}
+.rx-cal li.chest b{font-size:14px}
+.rx-cal li.now{border-color:#6CC07A;box-shadow:0 0 0 2px rgba(108,192,122,.45)}
 .rx-chest{display:flex;align-items:center;gap:12px}
 .rx-chest>div{flex:1;min-width:0;display:flex;flex-direction:column}
 .rx-chest small{font-size:13px;color:rgba(255,248,234,.75)}
@@ -347,6 +353,9 @@
 .rx-light .rx-chip-ico{box-shadow:0 2px 0 rgba(74,10,20,.2)}
 .rx-light .rx-cal li.got{background:#E6F6E8;border-color:#6CC07A;color:#1E6B2E}
 .rx-light .rx-cal li.today{background:#FFF0DC;border-color:#E39B2E;box-shadow:0 0 12px rgba(242,140,40,.35)}
+.rx-light .rx-cal li.chest{background:linear-gradient(160deg,#FFF4D6,#F6E2B0);border-color:#C9962E;color:#7A4A0E}
+.rx-light .rx-cal li.chest.got{background:#E6F6E8;border-color:#6CC07A;color:#1E6B2E}
+.rx-light .rx-ladder-head b{color:#8A1C2B}
 .rx-light .rx-done{color:#1E7B34}
 .rx-light .rx-xpbar{background:rgba(74,10,20,.12)}
 .rx-light .rx-mission+.rx-mission,.rx-light .rx-row+.rx-row,.rx-light .rx-bygame>div+div{border-top-color:rgba(122,20,38,.12)}

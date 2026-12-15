@@ -184,7 +184,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShel
     if (!ready) return;
     const m = (window as unknown as { rcMoment?: (k: string, o: object) => number }).rcMoment;
     const prev = lastStreak.current; lastStreak.current = w.streak;
-    if (m && prev != null && w.streak > prev && w.streak % 7 === 0) m("streak", { days: 7, banner: `${w.streak}-DAY STREAK` });
+    if (m && prev != null && w.streak > prev && w.streak % 7 === 0) m("streak", { days: 7, banner: "DAY 7 CHEST" });
     let seen: string[] | null = null;
     try { const raw = window.localStorage.getItem("rc-badges-seen"); seen = raw ? JSON.parse(raw) : null; } catch { /* storage off */ }
     const done = R.achievementView(w).filter(a => a.done);
@@ -561,19 +561,20 @@ function RewardsTab() {
     </section>
 
     <h2 className="rx-kicker">DAILY GIFT</h2>
-    <section className="rx-card-box" aria-label="Daily gift">
+    <section className="rx-card-box rx-ladder" aria-label="Daily gift ladder">
+      <p className="rx-ladder-head"><b>Day {daily.index + 1} of 7</b>{daily.done && <span> · come back tomorrow for {R.DAILY_REWARDS[(daily.index + 1) % R.DAILY_REWARDS.length]}</span>}</p>
       <ol className="rx-cal">
         {R.DAILY_REWARDS.map((c, k) => {
-          const got = daily.done ? k <= daily.index : k < daily.index, today = k === daily.index;
-          return <li key={k} className={`${got ? "got" : ""}${today && !daily.done ? " today" : ""}${k === 6 ? " big" : ""}`}>
-            <small>Day {k + 1}</small>{got ? <Icon name="check" size={22} /> : <Coin size={k === 6 ? 30 : 24} />}<b>{c}</b>
+          const got = daily.done ? k <= daily.index : k < daily.index, today = k === daily.index, last = k === R.DAILY_REWARDS.length - 1;
+          return <li key={k} className={`${got ? "got" : ""}${today ? (daily.done ? " now" : " today") : ""}${last ? " big chest" : ""}`}>
+            <small>{today && !daily.done ? "Today" : `Day ${k + 1}`}</small>
+            {got ? <Icon name="check" size={22} /> : last ? <Icon name="gift" size={30} /> : <Coin size={24} />}
+            <b>{last ? <>Chest · {c}</> : c}</b>
           </li>;
         })}
       </ol>
-      {daily.done
-        ? <p className="rx-small">Collected today. Streak: {w.streak} day{w.streak === 1 ? "" : "s"}. Come back tomorrow!</p>
-        : <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { uiSfx("gift"); earn(claimDaily(), `day ${daily.index + 1} gift`); }}>COLLECT DAY {daily.index + 1} · {daily.coins}</button>}
-      {daily.shield && !daily.done && <p className="rx-small">You missed a day, but your weekly streak shield keeps your streak.</p>}
+      {!daily.done && <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { uiSfx("gift"); earn(claimDaily(), daily.chest ? "day 7 chest" : `day ${daily.index + 1} gift`); }}>{daily.chest ? `OPEN THE CHEST · ${daily.coins}` : `COLLECT ${daily.coins}`}</button>}
+      <p className="rx-small">{daily.missed && !daily.done ? "You missed a day, so you slipped back one step. Keep climbing!" : "Miss a day? You go back one step, not to Day 1."}</p>
     </section>
 
     <h2 className="rx-kicker">FREE GIFT</h2>

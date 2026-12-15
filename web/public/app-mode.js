@@ -139,6 +139,42 @@ window.rcStats = function (game) {
     return { played: st.played, wins: st.wins, streak: st.day >= today - 1 ? st.streak : 0 };
   } catch (e) { return { played: 0, wins: 0, streak: 0 }; }
 };
+/* Daily puzzles: keep this player's time for today's puzzle (record) and read today's times from them and their friends
+   (friends). Signed-in accounts only; never throws. friends() resolves to [{ name, av, ms|null, me }] or null. */
+window.rcDaily = (function () {
+  var url = '', key = '', store = '';
+  function setup() {   // read when first used: the page sets RC_SUPABASE_URL / KEY after this script
+    url = String(window.RC_SUPABASE_URL || ''); key = String(window.RC_SUPABASE_KEY || '');
+    store = url ? 'sb-' + url.replace(/^https:\/\//, '').split('.')[0] + '-auth-token' : '';
+  }
+  function token() {
+    var x; try { x = JSON.parse(window.localStorage.getItem(store) || 'null'); } catch (e) { x = null; }
+    if (!x || !x.access_token || (x.user && x.user.is_anonymous)) return Promise.resolve(null);
+    if (x.expires_at && x.expires_at * 1000 > Date.now() + 60000) return Promise.resolve(x.access_token);
+    return fetch(url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: x.refresh_token }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (n) {
+        if (!n || !n.access_token) return null;
+        if (!n.expires_at && n.expires_in) n.expires_at = Math.floor(Date.now() / 1000) + n.expires_in;
+        try { window.localStorage.setItem(store, JSON.stringify(n)); } catch (e) { /* storage off */ }
+        return n.access_token;
+      }).catch(function () { return null; });
+  }
+  function rpc(name, args) {
+    setup();
+    if (!url || !key) return Promise.resolve(null);
+    return token().then(function (t) {
+      if (!t) return null;
+      return fetch(url + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
+        .then(function (r) { return r.ok ? r.json().catch(function () { return true; }) : null; });
+    }).catch(function () { return null; });
+  }
+  return {
+    record: function (game, day, ms) { return rpc('record_daily_time', { p_game: game, p_day: day, p_time_ms: Math.round(ms) }); },
+    friends: function (game, day) { return rpc('friends_daily_times', { p_game: game, p_day: day }).then(function (l) { return Array.isArray(l) ? l : null; }); },
+    fmt: function (ms) { var s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
+  };
+})();
 /* Practice stats (same rules as src/lib/report.ts for the React games). Never throws; quietly skips when signed out. */
 window.rcPractice = function (game, result, info) {
   info = info || {};

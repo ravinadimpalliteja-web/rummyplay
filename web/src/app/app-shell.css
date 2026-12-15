@@ -637,6 +637,18 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-wl-plain .rx-wl-sub{margin:2px 0 18px;font-size:14px;opacity:.85}
 
 /* ---------- games by turns (TurnsUI.tsx) ---------- */
+/* Home: Continue card */
+.tx-continue{display:grid;gap:8px;margin:2px 0 12px}
+.tx-ct-main{padding:12px;border-radius:18px;border:1.5px solid var(--rx-line);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.18));box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.tx-ct-main.hot{border:2px solid var(--rx-gold);background:linear-gradient(180deg,rgba(233,196,106,.16),rgba(0,0,0,.18))}
+.tx-ct-top{display:flex;align-items:center;gap:10px}
+.rx-btn.tx-ct-go{width:100%;height:46px;margin-top:10px;font-size:17px}
+.tx-ct-main:not(.hot) .rx-btn.tx-ct-go{filter:saturate(.6)}
+.tx-pill{flex:none;font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;background:var(--rx-saffron);color:#fff;white-space:nowrap}
+.tx-pill.wait{background:transparent;border:1px solid var(--rx-line);color:inherit;opacity:.8}
+.tx-ct-row{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;border-radius:14px;border:1px solid var(--rx-line);background:rgba(0,0,0,.14);color:inherit;font:inherit;text-align:left}
+.tx-chev{flex:none;font-size:22px;opacity:.6}
+.tx-ct-all{border:0;background:none;color:var(--rx-gold);font:inherit;font-weight:800;font-size:14px;min-height:44px;justify-self:end}
 .tx-yourturn{margin:2px 0 12px;padding:12px 12px 6px;border-radius:20px;border:2px solid var(--rx-saffron);background:linear-gradient(180deg,rgba(242,140,40,.16),rgba(0,0,0,.18));box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .tx-yt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .tx-yt-head strong{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--rx-gold)}
@@ -692,6 +704,8 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .tx-ghost{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--rx-gold);background:transparent;color:var(--rx-gold);font:inherit;font-weight:800;font-size:15px}
 .tx-ghost:disabled{opacity:.5}
 .tx-nudged{font-size:13.5px;opacity:.8}
+.rx-light .tx-ct-main,.rx-light .tx-ct-row{background:#FFFFFF;box-shadow:0 3px 10px rgba(74,10,20,.08)}
+.rx-light .tx-ct-main.hot{background:#FFF4E2}
 .rx-light .tx-row,.rx-light .tx-yourturn{background:#FFFFFF;box-shadow:0 3px 10px rgba(74,10,20,.08)}
 .rx-light .tx-row.hot,.rx-light .tx-yourturn{background:#FFF4E2}
 .rx-light .tx-red{color:#B3261E}

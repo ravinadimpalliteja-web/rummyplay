@@ -25,7 +25,7 @@ import { REMINDER_HOURS, askPermission, cancelAll, hourLabel, markAsked, permiss
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 import { FriendsChoice, MyGames, NewTurnSheet, YourTurnCard } from "./TurnsUI";
 import { useTurns, type TurnGame, type TurnGameKind } from "../lib/turns";
-import { setupPush } from "../lib/push";
+import { alertsOn, pushAvailable, setAlertsOn, setupPush } from "../lib/push";
 
 /* The app layout (Android app, and iPhones / iPads in a browser), "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
    a player bar (level, XP, coins, settings), the Game Stage home (swipe the big game card or tap a medallion),
@@ -959,7 +959,12 @@ function ReminderSettings() {
     if (!next.gift && !next.streak && !next.puzzles) void cancelAll(); else void reschedule(w);
   };
   const shown = (v: boolean) => on && v;
+  const [alerts, setAlerts] = useState(alertsOn);
+  if (!remindersAvailable()) return <section className="rx-card-box rx-list" aria-label="Alerts">
+    <Switch label="Game alerts" sub="Your move in games by turns, and when time is running out" on={alerts} onChange={v => { setAlerts(v); void setAlertsOn(v); }} />
+  </section>;
   return <section className="rx-card-box rx-list" aria-label="Reminders">
+    {pushAvailable() && <Switch label="Game alerts" sub="Your move in games by turns, and when time is running out" on={alerts} onChange={v => { setAlerts(v); void setAlertsOn(v); }} />}
     {perm === "denied" && <p className="rx-small rx-remind-off">Notifications are turned off for Ambaro. Turn them on in your phone's Settings → Apps → Ambaro → Notifications.</p>}
     <Switch label="Daily gift" sub="When today's gift is ready and you haven't collected it" on={shown(p.gift)} onChange={v => { void save({ ...p, gift: v }); }} />
     <Switch label="Streak saver" sub="A 9 PM nudge if a 3+ day streak is about to end" on={shown(p.streak)} onChange={v => { void save({ ...p, streak: v }); }} />
@@ -985,7 +990,7 @@ function SettingsTab() {
     <h1 className="rx-title">Settings</h1>
     <h2 className="rx-kicker">LOOK</h2>
     <LookPicker />
-    {remindersAvailable() && <><h2 className="rx-kicker">REMINDERS</h2><ReminderSettings /></>}
+    {(remindersAvailable() || pushAvailable()) && <><h2 className="rx-kicker">ALERTS AND REMINDERS</h2><ReminderSettings /></>}
     <h2 className="rx-kicker">GAME</h2>
     <section className="rx-card-box rx-list" aria-label="Game settings">
       <Switch label="Sound" sub="Game sounds in every game (each game's speaker button still works)" on={sound} onChange={v => { setSound(v); writeSound(v); }} />

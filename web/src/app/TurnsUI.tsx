@@ -27,20 +27,34 @@ function Faces({ g }: { g: TurnGame }) {
   return <span className={`tx-faces n${o.length}`} aria-hidden="true">{o.map(p => <span key={p.seat}><Avatar id={p.av} size={o.length > 1 ? 30 : 40} name={p.name} /></span>)}</span>;
 }
 
-/* ---------- Home: "Your turn in N games" (only when someone is waiting for you) ---------- */
+/* ---------- Home: the Continue card. The game waiting on you comes first, large, with one Continue button;
+   up to two more games (yours or waiting for a friend) sit under it as small rows. ---------- */
+const withWho = (g: TurnGame) => { const o = opponents(g); return `${NAME[g.game]} with ${o.length ? o.map(p => p.name).join(", ") : "friends"}`; };
+const lastLine = (g: TurnGame) => g.last === "New game" ? (g.yourTurn ? "You go first" : "New game") : g.last;
 export function YourTurnCard({ onPlay, onAll }: { onPlay: (g: TurnGame) => void; onAll: () => void }) {
   const { games } = useTurns();
-  const mine = games.filter(g => g.yourTurn && g.phase === "playing");
-  if (!mine.length) return null;
-  return <section className="tx-yourturn" aria-label="Your turn">
-    <div className="tx-yt-head"><strong><i aria-hidden="true" />Your turn in {mine.length} game{mine.length > 1 ? "s" : ""}</strong>
-      <button type="button" onClick={onAll}>See all ›</button></div>
-    {mine.slice(0, 2).map(g => <div key={g.code} className="tx-yt-row">
+  const live = games.filter(g => g.phase === "playing").sort((a, b) => Number(b.yourTurn) - Number(a.yourTurn) || (a.due ?? Infinity) - (b.due ?? Infinity));
+  if (!live.length) return null;
+  const [top, ...rest] = live;
+  const more = rest.slice(0, 2);
+  const left = (g: TurnGame) => timeLeft(g.due);
+  return <section className="tx-continue" aria-label="Continue your games">
+    <div className={`tx-ct-main${top.yourTurn ? " hot" : ""}`}>
+      <div className="tx-ct-top">
+        <Faces g={top} />
+        <span className="tx-yt-text"><b>{withWho(top)}</b>
+          <small>{lastLine(top)}{left(top) ? ` · ${left(top)}` : ` · ${ago(top.at)}`}</small></span>
+        {top.yourTurn ? <span className="tx-pill">Your turn</span> : <span className="tx-pill wait">Waiting</span>}
+      </div>
+      <button type="button" className="rx-btn rx-saffron tx-ct-go" onClick={() => onPlay(top)}>{top.yourTurn ? "Continue" : "Open game"}</button>
+    </div>
+    {more.map(g => <button key={g.code} type="button" className="tx-ct-row" onClick={() => onPlay(g)}>
       <Faces g={g} />
-      <span className="tx-yt-text"><b>{ytTitle(g)}</b>
-        <small>{g.last === "New game" ? "You go first" : g.last} · {ago(g.at)}</small></span>
-      <button type="button" className="rx-btn rx-saffron tx-play" onClick={() => onPlay(g)}>Play</button>
-    </div>)}
+      <span className="tx-yt-text"><b>{withWho(g)}</b>
+        <small>{g.yourTurn ? `Your turn${left(g) ? " · " + left(g) : ""}` : `Waiting for ${g.turnName ?? "your friend"}`}</small></span>
+      {g.yourTurn ? <span className="tx-pill">Play</span> : <span className="tx-chev" aria-hidden="true">›</span>}
+    </button>)}
+    {live.length > 3 && <button type="button" className="tx-ct-all" onClick={onAll}>See all {live.length} games ›</button>}
   </section>;
 }
 

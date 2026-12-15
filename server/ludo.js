@@ -363,7 +363,7 @@ class LudoRoom {
     if (this.turnDue && !this.reminded && now >= this.turnDue - this.turns.hours * 1800e3) {
       this.reminded = true;
       const left = Math.max(1, Math.round((this.turnDue - now) / 3600e3));
-      if (s) notify(s.uid, { title: `${left} hour${left === 1 ? '' : 's'} left ⏳`, body: 'Your Ludo turn is waiting. Roll before your turn is skipped.', code: this.code, game: 'ludo' });
+      if (s) notify(s.uid, { title: `${left} hour${left === 1 ? '' : 's'} left ⏳`, body: 'Your Ludo turn is waiting. Roll before your turn is skipped.', code: this.code, game: 'ludo', kind: 'remind' });
     }
     this.schedule();
   }
@@ -374,7 +374,7 @@ class LudoRoom {
     g.last = { n: ++g.n, kind: 'skip', seat };
     if (s.skips >= SKIPS_TO_BOT) {
       s.bot = true; s.tookOver = true;
-      notify(s.uid, { title: 'A computer player took your seat', body: 'You missed 3 Ludo turns in a row, so the computer is playing for you.', code: this.code, game: 'ludo' });
+      notify(s.uid, { title: 'A computer player took your seat', body: 'You missed 3 Ludo turns in a row, so the computer is playing for you.', code: this.code, game: 'ludo', kind: 'remind' });
     }
     advance(g);
     this.turnSeat = null;

@@ -20,7 +20,15 @@ interface PushPlugin {
   addListener(ev: "pushNotificationActionPerformed", f: (a: { notification: { data?: Record<string, string> } }) => void): Promise<Listener>;
 }
 const Push = registerPlugin<PushPlugin>("PushNotifications");
-const ASKED_KEY = "rc-push-asked";
+const ASKED_KEY = "rc-push-asked", OFF_KEY = "rc-push-off";
+
+/** Settings → Game alerts. Off: this phone is taken off the alert list on the room server. */
+export const alertsOn = (): boolean => { try { return window.localStorage.getItem(OFF_KEY) !== "1"; } catch { return true; } };
+export async function setAlertsOn(on: boolean): Promise<void> {
+  try { if (on) window.localStorage.removeItem(OFF_KEY); else window.localStorage.setItem(OFF_KEY, "1"); } catch { /* storage off */ }
+  if (!on) { if (token) { try { await registerDevice(token, true); } catch { /* try again next time */ } } sentFor = ""; return; }
+  if (current) await setupPush(current);
+}
 
 export const pushAvailable = (): boolean => { try { return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("PushNotifications"); } catch { return false; } };
 
@@ -28,10 +36,13 @@ let started = false, token = "", sentFor = "";
 /** Call once the player is signed in and has at least one game by turns. Safe to call often. */
 export async function setupPush(uid: string): Promise<void> {
   if (!pushAvailable() || !uid) return;
+  current = uid;
+  if (!alertsOn()) return;
   if (!started) {
     started = true;
     try {
       await Push.createChannel({ id: "turns", name: "Your turn", description: "When a friend has moved in a game by turns", importance: 4, vibration: true });
+      await Push.createChannel({ id: "reminders", name: "Reminders", description: "Time running out, nudges from friends, daily gift and streak (at most 3 a day, never at night)", importance: 3, vibration: false });
       await Push.addListener("registration", t => { token = t.value; void send(); });
       await Push.addListener("registrationError", e => console.error("push registration", e));
       await Push.addListener("pushNotificationReceived", () => { void refreshTurns(); });
@@ -57,6 +68,7 @@ export async function setupPush(uid: string): Promise<void> {
 }
 let current = "";
 async function send() {
+  if (!alertsOn()) return;
   if (!token || !current || sentFor === current + token) return;
   try { await registerDevice(token); sentFor = current + token; } catch { /* try again next time */ }
 }

@@ -573,7 +573,7 @@ async function turnsApi(method, path, body, token) {
       const g = r.game, flag = r.kind === 'chess' ? g : r;
       if (flag.nudged) throw new TurnsError('Already nudged. You can nudge again after their move.');
       flag.nudged = true;
-      notify(t.uid, { title: `${who.username} nudged you 👋`, body: `Your ${r.kind === 'chess' ? 'Chess' : 'Ludo'} move is waiting.`, code: r.code, game: r.kind });
+      notify(t.uid, { title: `${who.username} nudged you 👋`, body: `Your ${r.kind === 'chess' ? 'Chess' : 'Ludo'} move is waiting.`, code: r.code, game: r.kind, kind: 'remind' });
       changed(r.code);
       return [200, { ok: true }];
     }

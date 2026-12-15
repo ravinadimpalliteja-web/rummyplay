@@ -155,7 +155,7 @@
         } else if (m.t === 'err') {
           if (rejoin !== null) {
             const code = rejoin; rejoin = null; clearLast(o.game); live = false; ws.close();
-            o.onError && o.onError('Room ' + code + ' has ended (everyone left, or the server restarted). Create a new room to play again.', true, false);
+            o.onError && o.onError(m.closed ? String(m.msg) : 'Room ' + code + ' has ended (everyone left, or the server restarted). Create a new room to play again.', true, false);
             return;
           }
           if (!joined) { live = false; ws.close(); }

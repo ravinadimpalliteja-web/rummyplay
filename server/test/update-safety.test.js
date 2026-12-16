@@ -145,9 +145,15 @@ const reset = () => { wipe(); hub.takeChanged(); storage.clear(); };
     assert.deepStrictEqual([room.game.tokens, room.game.dice, room.game.phase], [before.tokens, before.dice, before.stage],
       'the player still reconnecting is not auto-played');
     assert.strictEqual(room.view(before.you).turn, before.you, 'still their turn');
+    const hold = last(f, 'hold');
+    assert.ok(hold && !hold.done && hold.code === code && hold.left > 0 && hold.left <= 20000, 'the player who is back is told the room is waiting');
+    assert.deepStrictEqual(hold.names, [room.seats[before.you].name], 'and for whom');
     const sc = sock();
     say(sc, { t: 'hello', game: 'ludo', code, token: second.token }); await tick();
     assert.ok(!room.restoring, 'the wait ends when everyone is back');
+    const done = last(f, 'hold');
+    assert.ok(done && done.done && done.all, "the first player is told everyone's back");
+    assert.ok(!last(sc, 'hold'), 'the player who was reconnecting gets no waiting message');
     assert.ok(last(sc) && last(sc).you === before.you, 'the player is back in their seat');
     say(sc, { t: 'roll' }); await tick(50);
     assert.ok(!last(sc, 'err'), 'and can play their turn');

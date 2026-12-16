@@ -58,10 +58,19 @@ const strip = (v) => (Array.isArray(v) ? v.map(strip) : v && typeof v === 'objec
     const before = strip(last(host.s));
 
     const persist = require('../persist');
-    const gameOf = (r) => JSON.stringify(JSON.parse(persist.save(r)).room.game);
+    // the chess clock's turnStart and Sudoku's race times move forward by the (tiny) time between save and load: that
+    // time is given back (persist.giveBackTime, tested in update-safety.test.js)
+    const TIMES = { chess: ['turnStart'], sudoku: ['startAt', 'firstFinishAt', 'endAt'] }[t.game] || [];
+    const gameOf = (r) => { const g = JSON.parse(persist.save(r)).room.game; if (g) for (const k of TIMES) delete g[k]; return JSON.stringify(g); };
+    const startBefore = t.game === 'chess' ? hub.rooms.get(code).game.turnStart : 0;
     const gameBefore = gameOf(hub.rooms.get(code));
+    const tSave = Date.now();
     const restored = await restart();
     assert.strictEqual(gameOf(hub.rooms.get(code)), gameBefore, t.game + ': the whole game state is the same after the restart');
+    if (t.game === 'chess') {
+      const moved = hub.rooms.get(code).game.turnStart - startBefore;
+      assert.ok(moved >= 0 && moved <= Date.now() - tSave + 5, 'chess: the clock only gets back the time the restart took');
+    }
     assert.ok(restored >= 1, t.game + ': the room was loaded back');
     assert.ok(hub.rooms.has(code), t.game + ': same room code after the restart');
     const back = humans.map((h) => { const s = sock(); say(s, { t: 'hello', game: t.game, code, token: h.token }); return { ...h, s }; });

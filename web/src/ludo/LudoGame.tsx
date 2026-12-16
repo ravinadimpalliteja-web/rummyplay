@@ -30,6 +30,7 @@ import { coach } from "../lib/coach";
 import { ROOM_SIGNIN_MSG, joinAccount, markPlayed, onRoomAuthError, rejoinAccount, roomAccount, useSeatLabel } from "../auth/account";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 import { timeLeft } from "../lib/turns";
+import { isReconnecting, useRcHold } from "../domain/rcHold";
 
 
 const ROOM_KEY = "rc-ludo-room", TURN_KEY = "rc-ludo-turnroom";
@@ -353,6 +354,7 @@ function StylePicker({ tokens, dice, theme, wins, signedIn, onTokens, onDice, on
 }
 
 export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGames }: { onHome: () => void; joinCode?: string; joinPass?: string; turnCode?: string; onMyGames?: () => void }) {
+  useRcHold();   // "Reconnecting" on name cards right after a server update
   /* A game by turns (turnCode) keeps its own saved room on this device, so it never replaces a live room. */
   const RK = turnCode ? TURN_KEY : ROOM_KEY;
   type Sub = "lobby" | "room" | "table";
@@ -906,7 +908,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     </div>;
     const turn = t.stage !== "gameEnd" && (rollingSeat ?? t.turn) === seat, mine = canRoll && seat === t.turn;
     const rank = t.ranks.indexOf(seat), homeN = homeCount(seat), each = t.tokens[seat]?.length ?? 4;
-    const who = t.names[seat] === "You" ? "You" : t.bots[seat] ? "CPU" : t.away[seat] ? "Away" : "Player";
+    const who = t.names[seat] === "You" ? "You" : t.bots[seat] ? "CPU" : isReconnecting(t.names[seat]) ? "Reconnecting" : t.away[seat] ? "Away" : "Player";
     return <div key={ci} className={`ld-seat${turn ? " turn" : ""}${t.away[seat] ? " away" : ""}`} style={{ "--c": `var(--ld-${color})` } as CSSProperties}>
       <span className="ld-seat-av" {...(online && seat === t.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}><Avatar id={avOf(seat)} size={34} name={t.names[seat]} /></span>
       <div className="ld-seat-txt">

@@ -29,6 +29,7 @@ import { inviteText } from "../lib/share";
 import { SAVE_KEYS, loadGame, saveGame, clearGame } from "../lib/localSave";
 import "./snakes.css";
 import { SnakesArt } from "../home/GameArt";
+import { isReconnecting, useRcHold } from "../domain/rcHold";
 
 const ROOM_KEY = "rc-snakes-room", PIECE_KEY = "rc-snakes-piece";
 const MODEL_KEY = "rc-snakes-board", THEME_KEY = "rc-snakes-theme", DICE_KEY = "rc-snakes-dice", VIEW_KEY = "rc-snakes-view", TABLE_KEY = "rc-snakes-table";
@@ -136,6 +137,7 @@ const SoundIcon = ({ on }: { on: boolean }) => <svg viewBox="0 0 24 24" width="1
 const Face = ({ v }: { v: number }) => <>{Array.from({ length: 9 }, (_, i) => <i key={i} className={PIPS[v].includes(i) ? "on" : ""} />)}</>;
 
 export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () => void; joinCode?: string; joinPass?: string }) {
+  useRcHold();   // "Reconnecting" on name cards right after a server update
   type Sub = "lobby" | "tokens" | "room" | "table";
   const [sub, setSub] = useState<Sub>(joinCode ? "room" : "lobby");
   const [bots, setBotsState] = useState(() => { const n = Number(window.localStorage.getItem("rc-snakes-bots")); return n >= 1 && n <= 3 ? n : 1; });
@@ -1032,7 +1034,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         {/* the player's own avatar, small on the token portrait (rooms: their choice; computers: an animal) */}
         <span className="sl-avbadge"><Avatar id={(online && view ? view.seats[s]?.av : null) || (s === table.you ? myAv : characterAvatar(table.names[s]) ?? `a${(s % 5) + 1}`)} size={20} name={table.names[s]} /></span></span>
       <span className="sl-info">
-        <span className="sl-name">{label(table.names[s])}{table.away[s] && <em> · away</em>}</span>
+        <span className="sl-name">{label(table.names[s])}{s !== table.you && isReconnecting(table.names[s]) ? <em> · reconnecting</em> : table.away[s] && <em> · away</em>}</span>
         <span className="sl-sq"><i className="sl-dot" style={{ background: COLORS[s] }} />{r ? <>{MEDAL[r - 1] && <AmbaroIcon name={MEDAL[r - 1]} size={16} />} {PLACE[r - 1]}</> : table.pos[s] ? table.pos[s] : "Start"}</span>
       </span>
       {now && <span className="sl-turn-tag">{s === table.you ? "Your turn" : "Turn"}</span>}

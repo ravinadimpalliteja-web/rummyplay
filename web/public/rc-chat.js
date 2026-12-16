@@ -488,4 +488,59 @@
     };
   }
   window.rcChat = { mount, STICKERS: STICKERS.map((s) => s[0]) };
+
+  /* ---------- after a server update: "Server updated. Waiting for Ravi to reconnect… 12s", then "Everyone's back.
+     Game on!" (the room server's {t:'hold'} messages; Ludo, Snakes, Chess and EKAH rooms) ---------- */
+  const hold = (function () {
+    let el = null, tick = 0, end = 0, names = [], hideT = 0;
+    function css() {
+      if (document.getElementById('rc-hold-css')) return;
+      const st = document.createElement('style'); st.id = 'rc-hold-css';
+      st.textContent = '.rc-hold{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translate(-50%,-8px);width:min(92vw,420px);box-sizing:border-box;z-index:2147483000;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;font:500 13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}'
+        + '.rc-hold.on{opacity:1;transform:translate(-50%,0)}'
+        + '.rc-hold .w{position:relative;display:flex;align-items:center;gap:10px;padding:9px 12px 11px;border-radius:12px;background:#fdf3d6;color:#3b2f0d;box-shadow:0 6px 18px rgba(0,0,0,.28);overflow:hidden}'
+        + '.rc-hold .w b{font-weight:700}.rc-hold .sp{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid #d9b553;border-top-color:#7a5a10;animation:rc-hold-sp 1s linear infinite}'
+        + '.rc-hold .bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#e9d9a8}.rc-hold .bar i{display:block;height:100%;background:#b8902c;transition:width 1s linear}'
+        + '.rc-hold .ok{margin:0 auto;padding:8px 18px;border-radius:20px;background:#1e8a5a;color:#fff;font-weight:600;text-align:center;width:max-content;max-width:100%;box-shadow:0 6px 18px rgba(0,0,0,.28)}'
+        + '@keyframes rc-hold-sp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.rc-hold .sp{animation:none}}';
+      document.head.appendChild(st);
+    }
+    function box() {
+      css();
+      if (!el) { el = document.createElement('div'); el.className = 'rc-hold'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+      return el;
+    }
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const who = (n) => n.length <= 1 ? esc(n[0] || 'a player') : n.length === 2 ? esc(n[0]) + ' and ' + esc(n[1]) : esc(n[0]) + ' and ' + (n.length - 1) + ' others';
+    function fire() { try { window.dispatchEvent(new CustomEvent('rc-hold', { detail: { names: names.slice() } })); } catch (e) { /* old browser */ } }
+    function paint(total) {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      const w = total > 0 ? Math.max(0, Math.min(100, (end - Date.now()) / total * 100)) : 0;
+      box().innerHTML = '<div class="w"><div class="sp"></div><div><b>Server updated.</b> Waiting for ' + who(names) + ' to reconnect\u2026 <b>' + left + 's</b></div><div class="bar"><i style="width:' + w.toFixed(1) + '%"></i></div></div>';
+      if (left <= 0) clear();
+    }
+    function clear() {
+      clearInterval(tick); tick = 0; clearTimeout(hideT); hideT = 0;
+      if (el) { el.classList.remove('on'); const e = el; setTimeout(() => { if (e === el && !e.classList.contains('on')) e.innerHTML = ''; }, 250); }
+      if (names.length) { names = []; fire(); }
+    }
+    function update(m) {
+      if (!m || m.t !== 'hold') return;
+      if (m.done) {
+        clearInterval(tick); tick = 0;
+        if (names.length) { names = []; fire(); }
+        if (!m.all) { clear(); return; }
+        box().innerHTML = '<div class="ok">Everyone\u2019s back. Game on!</div>'; el.classList.add('on');
+        clearTimeout(hideT); hideT = setTimeout(clear, 1500);
+        return;
+      }
+      names = Array.isArray(m.names) ? m.names.map(String).slice(0, 10) : [];
+      const total = Math.max(0, Number(m.left) || 0); end = Date.now() + total;
+      clearTimeout(hideT); hideT = 0;
+      paint(total); box().classList.add('on'); fire();
+      clearInterval(tick); tick = setInterval(() => paint(total), 1000);
+    }
+    return { update, clear, waiting: (name) => names.indexOf(String(name)) >= 0 };
+  })();
+  window.rcHold = hold;
 })();

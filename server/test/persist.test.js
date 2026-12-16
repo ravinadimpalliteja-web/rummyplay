@@ -58,8 +58,10 @@ const strip = (v) => (Array.isArray(v) ? v.map(strip) : v && typeof v === 'objec
     const before = strip(last(host.s));
 
     const persist = require('../persist');
-    // the chess clock's turnStart moves forward by the (tiny) time between save and load: that time is given back
-    const gameOf = (r) => { const g = JSON.parse(persist.save(r)).room.game; if (g && t.game === 'chess') delete g.turnStart; return JSON.stringify(g); };
+    // the chess clock's turnStart and Sudoku's race times move forward by the (tiny) time between save and load: that
+    // time is given back (persist.giveBackTime, tested in update-safety.test.js)
+    const TIMES = { chess: ['turnStart'], sudoku: ['startAt', 'firstFinishAt', 'endAt'] }[t.game] || [];
+    const gameOf = (r) => { const g = JSON.parse(persist.save(r)).room.game; if (g) for (const k of TIMES) delete g[k]; return JSON.stringify(g); };
     const startBefore = t.game === 'chess' ? hub.rooms.get(code).game.turnStart : 0;
     const gameBefore = gameOf(hub.rooms.get(code));
     const tSave = Date.now();

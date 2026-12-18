@@ -190,9 +190,18 @@ jobs:
           npx cap sync android
           (cd android && ./gradlew --no-daemon bundleRelease)
           echo "$UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass "$UPLOAD_STORE_PASSWORD" -keypass "$UPLOAD_KEY_PASSWORD" \
-            -sigalg SHA256withRSA -digestalg SHA-256 \
-            android/app/build/outputs/bundle/release/app-release.aab "$UPLOAD_KEY_ALIAS"
+          ALIAS=$(printf '%s' "${UPLOAD_KEY_ALIAS:-upload}" | tr -d '[:space:]')
+          sign() {
+            jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass "$UPLOAD_STORE_PASSWORD" -keypass "$1" \
+              -sigalg SHA256withRSA -digestalg SHA-256 \
+              android/app/build/outputs/bundle/release/app-release.aab "$ALIAS"
+          }
+          # Keys made by keytool (PKCS12, the default) have one password: the key password IS the store password.
+          # So if the key password secret doesn't open the key, the store password is used instead.
+          if ! sign "$UPLOAD_KEY_PASSWORD"; then
+            echo "The key password secret did not open the key; trying the store password (PKCS12 keys use one password)."
+            sign "$UPLOAD_STORE_PASSWORD"
+          fi
           rm -f "$RUNNER_TEMP/upload.jks"
           jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | tail -1
           cp android/app/build/outputs/bundle/release/app-release.aab ../apk/RoyalClub-play.aab

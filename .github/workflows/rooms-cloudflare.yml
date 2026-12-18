@@ -3,8 +3,9 @@ name: Room server on Cloudflare
 # Deploys the room server (server/) to Cloudflare Workers + Durable Objects (server/cloudflare/).
 # - Pull requests: runs the room tests and builds the Worker without deploying (checks it bundles).
 # - main (after a merge): runs the tests and builds, but does NOT deploy. Players in live rooms are not disturbed.
-# - Every night at 3:00 AM India time (21:30 UTC), the quiet hour: deploys main, but only when server/ changed since
-#   the last deploy (the tag `rooms-deployed` marks the deployed commit).
+# - Every night in the quiet hours, 1:00-5:59 AM India time: deploys main, but only when server/ changed since the last
+#   deploy (the tag `rooms-deployed` marks the deployed commit). GitHub often starts timed runs hours late, so it tries
+#   at 1, 2, 3, 4 and 5 AM; a run that starts outside the quiet hours deploys nothing and waits for the next night.
 # - "Run workflow" (Actions tab): deploys right away, for an urgent fix.
 # Deploying needs the CLOUDFLARE_API_TOKEN secret (and CLOUDFLARE_ACCOUNT_ID, if the token can see more than one
 # account). Until then it only builds.
@@ -21,7 +22,7 @@ on:
       - "server/**"
       - ".github/workflows/rooms-cloudflare.yml"
   schedule:
-    - cron: "30 21 * * *"   # 3:00 AM India time
+    - cron: "30 19-23 * * *"   # 1:00, 2:00, 3:00, 4:00 and 5:00 AM India time (UTC+5:30)
   workflow_dispatch:
 
 concurrency:
@@ -51,10 +52,12 @@ jobs:
           case "${{ github.event_name }}" in
             workflow_dispatch) DEPLOY=true; WHY="started by hand (urgent deploy)" ;;
             schedule)
-              if ! git rev-parse -q --verify refs/tags/rooms-deployed >/dev/null; then DEPLOY=true; WHY="first night deploy"
+              HOUR=$(TZ=Asia/Kolkata date +%-H); NOW=$(TZ=Asia/Kolkata date '+%-I:%M %p')
+              if [ "$HOUR" -lt 1 ] || [ "$HOUR" -gt 5 ]; then WHY="GitHub started this nightly run late ($NOW India time): waits for tonight's quiet hours"
+              elif ! git rev-parse -q --verify refs/tags/rooms-deployed >/dev/null; then DEPLOY=true; WHY="first night deploy"
               elif git diff --quiet rooms-deployed HEAD -- server/; then WHY="nothing changed in server/ since the last deploy"
               else DEPLOY=true; WHY="server/ changed since $(git rev-parse --short rooms-deployed)"; fi ;;
-            push) WHY="merged: waits for the 3:00 AM India time deploy (or Run workflow for an urgent one)" ;;
+            push) WHY="merged: waits for the nightly deploy, 1-5 AM India time (or Run workflow for an urgent one)" ;;
             *) WHY="pull request: tests and build only" ;;
           esac
           echo "deploy=$DEPLOY" >> "$GITHUB_OUTPUT"

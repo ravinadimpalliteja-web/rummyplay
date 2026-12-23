@@ -806,3 +806,35 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .ax-blocked b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 .ax-bl-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#E9C46A;color:#2A1605;font-weight:900}
 .ax-pill{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:1.5px solid #E9C46A;background:none;color:#FFE29A;font:800 13.5px 'Baloo 2',sans-serif;cursor:pointer}
+
+/* Send feedback (Feedback.tsx) */
+.fb-kinds{display:grid;grid-template-columns:repeat(3,1fr)}
+.fb-text{min-height:96px;resize:vertical;border-radius:14px;border:1.5px solid rgba(233,196,106,.55);background:rgba(0,0,0,.3);color:#FFF8EA;padding:10px 12px;font:600 15px/1.4 'Baloo 2',sans-serif;-webkit-user-select:text;user-select:text}
+.fb-text::placeholder{color:rgba(255,248,234,.5)}
+.fb-text:focus{outline:2px solid #FFE29A;outline-offset:1px}
+.fb-photo{position:relative;display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;border:1.5px dashed rgba(233,196,106,.55);cursor:pointer}
+.fb-photo input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.fb-photo img,.fb-thumb{flex:none;width:40px;height:58px;border-radius:8px;object-fit:cover;border:1.5px solid #E9C46A}
+.fb-thumb{display:grid;place-items:center;background:rgba(233,196,106,.14);color:#FFE29A;font-size:22px;font-weight:800}
+.fb-photo>span{display:grid;gap:1px;font-size:14.5px}
+.fb-photo small{font-size:12.5px;color:rgba(255,248,234,.7)}
+.fb-remove{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(233,196,106,.55);background:rgba(0,0,0,.25);color:#FFE29A;font-size:18px;cursor:pointer}
+.ax-sheet p.fb-auto{font-size:12.5px;padding:7px 9px;border-radius:10px;background:rgba(0,0,0,.22);color:rgba(255,248,234,.72)}
+.fb-thanks{position:fixed;z-index:75;left:50%;bottom:calc(84px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);width:min(88vw,360px);display:grid;gap:2px;text-align:center;padding:11px 14px;border-radius:18px;background:#1E8A5A;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35);font:600 14px/1.35 'Baloo 2',sans-serif;animation:rx-fade .2s ease-out}
+.fb-thanks b{font-size:15px}
+:root.rc-ivory .fb-text{background:#fff;color:var(--iv-ink);border-color:var(--iv-line)}
+:root.rc-ivory .fb-text::placeholder{color:var(--iv-muted)}
+:root.rc-ivory .fb-photo{border-color:var(--iv-line)}
+:root.rc-ivory .fb-photo small,:root.rc-ivory .ax-sheet p.fb-auto{color:var(--iv-muted)}
+:root.rc-ivory .ax-sheet p.fb-auto{background:rgba(0,0,0,.04)}
+:root.rc-ivory :is(.fb-thumb,.fb-remove){background:#fff;color:var(--iv-maroon);border-color:var(--iv-line)}
+
+/* "A new version is ready" banner on Home (UpdateBanner, lib/appUpdate.ts) */
+.rx-upd{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 8px 9px 12px;border-radius:16px;background:#FDF3D6;color:#3B2F0D;box-shadow:0 4px 14px rgba(0,0,0,.25);font-family:'Baloo 2',sans-serif}
+.rx-upd.must{border:2px solid #E9C46A}
+.rx-upd-text{flex:1;min-width:0;display:grid;line-height:1.25}
+.rx-upd-text strong{font-size:15px}
+.rx-upd-text small{font-size:12.5px;color:#6B5A2E}
+.rx-upd-go{flex:none;height:36px;padding:0 14px;border:0;border-radius:12px;background:#0F4A37;color:#fff;font:800 14px 'Baloo 2',sans-serif;cursor:pointer}
+.rx-upd-x{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:none;color:#8A7A50;font-size:20px;line-height:1;cursor:pointer}
+:root.rc-ivory .rx-upd-go{background:#7A1E2C}

@@ -125,6 +125,7 @@
     function open() {
       const url = serverUrl();
       if (!url) { o.onError && o.onError('Online rooms are not switched on for this version yet.', true); return; }
+      if (window.rcUpdate && window.rcUpdate.must()) { window.rcUpdate.showMust(); o.onError && o.onError('Please update Ambaro to play in online rooms.', true); return; }
       o.onStatus && o.onStatus(tries ? 'reconnecting' : 'connecting');
       ws = new WebSocket(url);
       ws.onopen = () => {

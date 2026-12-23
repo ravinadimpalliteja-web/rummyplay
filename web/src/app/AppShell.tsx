@@ -26,6 +26,8 @@ import { AmbaroIcon } from "../ui/AmbaroIcon";
 import { FriendsChoice, MyGames, NewTurnSheet, YourTurnCard } from "./TurnsUI";
 import { useTurns, type TurnGame, type TurnGameKind } from "../lib/turns";
 import { alertsOn, pushAvailable, setAlertsOn, setupPush } from "../lib/push";
+import { FeedbackRow, startFeedbackQueue } from "./Feedback";
+import { hideUpdateBanner, openStore, useAppUpdate } from "../lib/appUpdate";
 
 /* The app layout (Android app, and iPhones / iPads in a browser), "Royal Durbar" (design: Royal Club app — screen designs, page "Final choice"):
    a player bar (level, XP, coins, settings), the Game Stage home (swipe the big game card or tap a medallion),
@@ -160,6 +162,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShel
   const ready = useWalletReady();
   const gender = useMyGender();
   const { session: acctSession, guest: acctGuest, username: acctName } = useAccount();
+  useEffect(() => { startFeedbackQueue(); }, []);
   /* phone alerts for games by turns (off until Firebase is set up): asked once the player has a game by turns */
   const hasTurnGames = useTurns().games.length > 0;
   useEffect(() => { if (acctSession && !acctGuest && hasTurnGames) void setupPush(acctSession.user.id); }, [acctSession?.user.id, acctGuest, hasTurnGames]);
@@ -391,6 +394,19 @@ function Hud({ onTab, onAvatar }: { onTab: (t: AppTab) => void; onAvatar: () => 
   </header>;
 }
 
+/* "A new version is ready" (lib/appUpdate.ts): only when a release needs a new app from the Play Store. A build too old
+   for online rooms gets the same banner without the close button (and the full-screen notice from rc-chat.js). */
+function UpdateBanner() {
+  const u = useAppUpdate();
+  if (u.level === "none" || (u.level === "soft" && u.hidden)) return null;
+  const must = u.level === "must";
+  return <div className={`rx-upd${must ? " must" : ""}`} role="status">
+    <span className="rx-upd-text"><strong>{must ? "Update needed for online rooms" : "A new version is ready"}</strong><small>{u.note || (must ? "Games against the computer still work" : "New features and fixes")}</small></span>
+    <button type="button" className="rx-upd-go" onClick={openStore}>Update</button>
+    {!must && <button type="button" className="rx-upd-x" aria-label="Hide for now" onClick={hideUpdateBanner}>×</button>}
+  </div>;
+}
+
 /* ---------- home: the Game Stage ---------- */
 function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
   games: GameId[]; game: GameId; onPick: (id: GameId) => void; onOpen: (id: GameId) => void; onTab: (t: AppTab) => void; onFriends: (g: RoomGame | "chess") => void; onTurn: (g: TurnGame) => void;
@@ -405,6 +421,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
 
   const label = (id: GameId) => TILES.find(t => t.id === id)?.name ?? id;
   return <div className="rx-page rx-home">
+    <UpdateBanner />
     <YourTurnCard onPlay={onTurn} onAll={() => onTab("friends")} />
     <Glider items={games} selected={game} label={label}
       onSelect={id => { onPick(id); buzz(8); }} onOpen={onOpen}
@@ -1050,6 +1067,7 @@ function SettingsTab() {
   const [friendly, setFriendly] = useState(() => { try { return window.localStorage.getItem("rc-friendly") !== "off"; } catch { return true; } });
   const [chatter, setChatter] = useState(chatterMode);
   const [version, setVersion] = useState("");
+  const { username: myName, guest: isGuest } = useAccount();
   useEffect(() => { NativeApp.getInfo().then(i => setVersion(`${i.version} (${i.build})`)).catch(() => {}); }, []);
   return <div className="rx-page rx-settings">
     <h1 className="rx-title">Settings</h1>
@@ -1083,7 +1101,8 @@ function SettingsTab() {
       <Switch label="Less motion" sub="Fewer animations in Ludo, Snakes & Ladders and Chess" on={lessMotion} onChange={v => { setLessMotion(v); setMotionReduced(v); }} />
     </section>
     <h2 className="rx-kicker">ABOUT</h2>
-    <section className="rx-card-box rx-list" aria-label="About">
+    <section className="rx-card-box rx-list ax-list" aria-label="About">
+      <FeedbackRow username={isGuest ? null : myName ?? null} />
       <LinkRow label="About Ambaro" href="/about/" />
       <LinkRow label="Contact us" href="/contact/" />
       <LinkRow label="Privacy Policy" href="/privacy/" />

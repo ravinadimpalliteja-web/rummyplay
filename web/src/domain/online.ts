@@ -56,6 +56,9 @@ export class RoomClient{
   private ws:WebSocket|null=null;private closed=false;private retries=0;private timer=0;
   constructor(private url:string,private first:object,private onMessage:(m:Record<string,unknown>)=>void,private onStatus:(s:NetStatus)=>void,private opts:{roomKey?:string;game?:string}={}){this.connect()}
   private connect(){
+    /* This app is too old for online rooms ("Time to update Ambaro", rc-chat.js): wait for the Play Store update. */
+    const upd=(window as unknown as {rcUpdate?:{must:()=>boolean;showMust:()=>void}}).rcUpdate;
+    if(upd?.must()){upd.showMust();this.closed=true;this.onStatus("idle");return}
     this.onStatus("connecting");
     const ws=new WebSocket(this.url);this.ws=ws;
     ws.onopen=()=>{this.retries=0;this.onStatus("open");const code=savedRoom(this.opts.roomKey);ws.send(JSON.stringify({...(code?{t:"hello",code,token:deviceToken(),...(this.opts.game?{game:this.opts.game}:{})}:this.first),...myAv()}))};

@@ -4,11 +4,13 @@ import App from "./App";
 import "./styles.css";
 import { startLiveUpdates } from "./lib/liveUpdate";
 import { listenForSiteLinks } from "./lib/native";
+import { startUpdateCheck } from "./lib/appUpdate";
 import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
 
 startLiveUpdates();
 listenForSiteLinks();
+startUpdateCheck();
 // crash reports from this page go through /app-mode.js, which reads these (the game pages get them from /ekah/config.js)
 {
   const w = window as unknown as Record<string, string | undefined>;

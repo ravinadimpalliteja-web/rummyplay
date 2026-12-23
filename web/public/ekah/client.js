@@ -1253,6 +1253,9 @@
     let ws = null, live = true, tries = 0, timer = 0, rejoin = null;
     const api = { online: true, isHost: false, room: null };
     function connect() {
+      if (window.rcUpdate && window.rcUpdate.must()) {   // this app is too old for online rooms (rc-chat.js)
+        live = false; window.rcUpdate.showMust(); $('homeErr').textContent = 'Please update Ambaro to play in online rooms.'; goHome(true); return;
+      }
       ws = new WebSocket(serverUrl());
       ws.onopen = () => {
         tries = 0;

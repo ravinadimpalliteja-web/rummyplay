@@ -543,4 +543,57 @@
     return { update, clear, waiting: (name) => names.indexOf(String(name)) >= 0 };
   })();
   window.rcHold = hold;
+
+  /* ---------- "Time to update Ambaro": the must-update screen. src/lib/appUpdate.ts reads web/public/app-version.json
+     (on GitHub) and keeps {latest, minimum, note} in localStorage rc-update, and this app's build number in
+     rc-app-build. When this build is below "minimum", online rooms wait for the update (the room clients call
+     rcUpdate.must() before connecting); games against the computer keep working. ---------- */
+  const update = (function () {
+    const STORE = 'https://play.google.com/store/apps/details?id=com.royalclubgames.app';
+    let el = null;
+    function read() {
+      try {
+        const u = JSON.parse(localStorage.getItem('rc-update') || 'null'), b = Number(localStorage.getItem('rc-app-build')) || 0;
+        return { build: b, minimum: u && Number(u.minimum) || 0 };
+      } catch (x) { return { build: 0, minimum: 0 }; }
+    }
+    function must() { const r = read(); return r.build > 0 && r.build < r.minimum; }
+    function openStore() {
+      // Inside the app the WebView can't open new windows; Capacitor hands an outside address to Android, which opens Play.
+      let top = window; try { if (window.top && window.top.location.href) top = window.top; } catch (x) { /* another origin */ }
+      try { top.location.href = STORE; } catch (x) { window.location.href = STORE; }
+    }
+    function css() {
+      if (document.getElementById('rc-upd-css')) return;
+      const st = document.createElement('style'); st.id = 'rc-upd-css';
+      st.textContent = '.rc-upd{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:linear-gradient(180deg,#0F4A37,#07291F);color:#FFF8EA;text-align:center;font:500 15px/1.5 "Baloo 2",system-ui,sans-serif;animation:rc-upd-in .2s ease-out}'
+        + '@keyframes rc-upd-in{from{opacity:0}to{opacity:1}}'
+        + '.rc-upd .in{width:min(100%,360px);display:grid;justify-items:center;gap:12px}'
+        + '.rc-upd img{width:84px;height:84px;border-radius:22px;box-shadow:0 8px 22px rgba(0,0,0,.4)}'
+        + '.rc-upd h2{margin:6px 0 0;font:800 23px/1.2 "Baloo 2",system-ui,sans-serif;color:#FFE29A}'
+        + '.rc-upd p{margin:0 0 8px;color:rgba(255,248,234,.85)}'
+        + '.rc-upd button{width:100%;height:52px;border-radius:18px;font:800 17px "Baloo 2",system-ui,sans-serif;cursor:pointer}'
+        + '.rc-upd .go{border:0;background:linear-gradient(180deg,#FFE29A,#E9C46A);color:#2A1605;box-shadow:0 4px 0 #9a6c1e}'
+        + '.rc-upd .later{border:0;background:none;color:rgba(255,248,234,.8);text-decoration:underline;height:44px;font-weight:700;font-size:15px}'
+        + ':root.rc-ivory .rc-upd{background:linear-gradient(180deg,#FFFDF8,#F6EEDD);color:#3A1A12}'
+        + ':root.rc-ivory .rc-upd h2{color:#7A1E2C}:root.rc-ivory .rc-upd p,:root.rc-ivory .rc-upd .later{color:#6B5446}';
+      document.head.appendChild(st);
+    }
+    function showMust() {
+      if (el && el.isConnected) return;
+      css();
+      el = document.createElement('div'); el.className = 'rc-upd'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'rc-upd-t');
+      el.innerHTML = '<div class="in"><img src="/brand/icon-192.png" alt="" width="84" height="84">'
+        + '<h2 id="rc-upd-t">Time to update Ambaro</h2>'
+        + '<p>This version is too old for online rooms. The update is free and takes about a minute. Your coins, levels and friends are safe.</p>'
+        + '<button type="button" class="go">Update on Play Store</button>'
+        + '<button type="button" class="later">Play offline games for now</button></div>';
+      el.querySelector('.go').onclick = openStore;
+      el.querySelector('.later').onclick = () => { if (el) el.remove(); el = null; };
+      document.body.appendChild(el);
+      try { el.querySelector('.go').focus(); } catch (x) { /* focus refused */ }
+    }
+    return { must, showMust, openStore, hide: () => { if (el) el.remove(); el = null; } };
+  })();
+  window.rcUpdate = update;
 })();

@@ -85,6 +85,17 @@ def check(level):
     pool = collections.Counter(level["base"])
     for w in words | set(level["bonus"]): assert letters_ok(w, pool) and w in MEAN, ("bad word", level["base"], w)
 
+# Never in a level (grid, bonus or wheel): medical, crude, violent or sad words that don't suit a family game,
+# and words too rare for a casual player. Found by reading every word of worlds 21-35 by hand.
+BAN = set("""
+tumor ulcer groin gland cigar filth swine slain clot sweat roach caste poverty rehab surgery medic
+deaf goner prude inept manic miser posse cruel brute foul spite sneer mourn grave void peril failure smear
+stain taint purge expel trash waste scalp molar serum sinew sty grime germ gore
+tilde trope decal edict overt ombre chard infer glean exalt tepid terse emote lingo onset optic islet nomad
+caper cinch dealt plied preen prone rerun spore spurt splat twang tuber tonic stoic stint singe niche gruel
+brood feral frail lapse parry scour taper teary flop poser satyr penal ardor wrest trite matey vie
+""".split())
+
 def main():
     data = json.load(open(LEVELS))
     data["worlds"] = data["worlds"][:KEEP]
@@ -92,8 +103,38 @@ def main():
     daily_bases = {l["base"] for l in data["daily"]}
     # every 7-letter word is already a level or a daily base: 6-letter wheels come from unused words, and the 7-letter
     # wheels reuse a daily puzzle's letters with a new crossword (never another level's)
-    vocab = sorted(w for w in MEAN if w.isalpha() and w.islower() and 3 <= len(w) <= 7)
+    vocab = sorted(w for w in MEAN if w.isalpha() and w.islower() and 3 <= len(w) <= 7 and w not in BAN)
     rng = random.Random(20261224)
+    # the first 300 levels: banned words only ever sit in the bonus lists, which lose them
+    for w in data["worlds"]:
+        for l in w["levels"]:
+            assert not any(x["w"] in BAN for x in l["words"]), l["base"]
+            l["bonus"] = [x for x in l["bonus"] if x not in BAN]
+    # daily puzzles: drop banned bonus words; a grid with a banned word gets a new crossword on the same letters
+    # (or, when the wheel word itself is banned, on an unused 6-letter word)
+    all_bases = used_bases | daily_bases
+    spare = [b for b in vocab if len(b) == 6 and b not in all_bases]
+    rng.shuffle(spare)
+    for di, l in enumerate(data["daily"]):
+        l["bonus"] = [x for x in l["bonus"] if x not in BAN]
+        if not (l["base"] in BAN or any(x["w"] in BAN for x in l["words"])): continue
+        b, tries = l["base"], 0
+        while True:
+            if b in BAN or tries: b = spare.pop()
+            tries += 1
+            pool = collections.Counter(b)
+            cands = [w for w in vocab if w != b and letters_ok(w, pool)]
+            want = len(l["words"]) - 1
+            placed, size = place_all(b, sorted(cands, key=lambda w: (-len(w), rng.random())), want, rng)
+            if len(placed) >= min(want, 6): break
+            # too few crossings: the next try uses a spare word
+        on = {x["w"] for x in placed}
+        learn = l["learn"] if l["learn"]["w"] in on and l["learn"]["w"] not in BAN else {"w": b, "mean": MEAN[b]}
+        data["daily"][di] = {"base": b, "size": size, "words": placed, "bonus": [w for w in cands if w not in on][:8],
+                             "title": b.capitalize(), "learn": learn}
+        check(data["daily"][di])
+        print("daily", di, l["base"], "->", b, file=sys.stderr)
+    daily_bases = {l["base"] for l in data["daily"]}
     pools = {6: [], 7: []}
     for b in vocab:
         if len(b) not in pools or b in used_bases or (len(b) == 6 and b in daily_bases) or (len(b) == 7 and b not in daily_bases): continue

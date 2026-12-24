@@ -92,6 +92,7 @@
       <div class="mode" role="tabpanel" id="panelFriends" aria-labelledby="tabFriends" hidden>
         <div id="onlinePanel">
           <p class="note" id="roomWho"></p>
+          <button class="qm-btn" id="quickMatch" type="button"><span class="qm-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><span class="qm-tx"><b>Quick match</b><small>Play people online now · computers fill empty seats after 10 s</small></span></button>
           <button class="btn primary big" id="createRoom">Create a room</button>
           <p class="or"><span>or join a friend's room</span></p>
           <div class="joinrow">
@@ -139,7 +140,12 @@
 <section id="lobby" class="rc-wm-host screen hidden">
   <div class="rc-watermark" aria-hidden="true"></div>
   <div class="home-wrap">
-    <div class="panel" style="text-align:center">
+    <div class="panel qm-card" id="qmCard" role="status" aria-live="polite" hidden>
+      <div class="qm-ring" aria-hidden="true"><span id="qmLeft">10</span></div>
+      <h2>Finding players…</h2>
+      <p class="note" id="qmNote"></p>
+    </div>
+    <div class="panel" style="text-align:center" id="codeCard">
       <h2>Room code</h2>
       <div class="code display" id="roomCode">----</div>
       <p class="passline">Passcode <b id="roomPass">----</b></p>

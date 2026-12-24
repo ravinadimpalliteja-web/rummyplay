@@ -385,6 +385,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   const [roomCode, setRoomCode] = useState(joinCode ?? ""), [roomPass, setRoomPass] = useState(joinPass ?? "");
   const [guestAsk, setGuestAsk] = useState(false);
   const [roomMsg, setRoomMsg] = useState("");
+  const [qmUntil, setQmUntil] = useState(0);            // Quick match: when computers fill the empty seats
   const [disp, setDisp] = useState<Record<number, Tok[]> | null>(null);
   const [animating, setAnimating] = useState(false);
   const [moving, setMoving] = useState<string | null>(null);
@@ -504,8 +505,10 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
         if (v.game !== "ludo") return;
         skew.current = v.now - Date.now(); saveRoom(v.code, RK); if (!turnCode) saveLastRoom("ludo", v.code, v.passcode); rejoining.current = null; setRoomMsg(""); setView(v); setRoomCode(""); setRoomPass("");
         const was = lastPhase.current; lastPhase.current = v.phase;
+        if (v.phase !== "lobby") setQmUntil(0);
         if (v.phase !== "lobby" && (was === null || was === "lobby")) { setLocal(null); animatedN.current = null; setSub("table"); }
         else if (v.phase === "lobby" && was !== "lobby") setSub("room");
+      } else if (m.t === "qm") { setQmUntil(Date.now() + Number(m.left ?? 0));
       } else if (m.t === "react" && m.game === "ludo") {
         const p = PHRASES[Number(m.i)]; if (p) showBubble(Number(m.seat), p);
       } else if (m.t === "err") {
@@ -568,6 +571,12 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     const me = await roomAccount();
     if (!me) { setRoomMsg(ROOM_SIGNIN_MSG); return; }
     openRoom({ t: "create", game: "ludo", token: deviceToken(), name: me.username, passcode: randomPasscode(), auth: me.token, quick });
+  };
+  const quickMatch = async () => {
+    setRoomMsg("");
+    const me = await roomAccount();
+    if (!me) { setRoomMsg(ROOM_SIGNIN_MSG); return; }
+    openRoom({ t: "quick", game: "ludo", token: deviceToken(), name: me.username, auth: me.token });
   };
   const joinRoom = async () => {
     if (roomCode.length !== 4 || roomPass.length !== 4) { setRoomMsg("Enter the 4-letter room code and the 4-digit passcode."); return; }
@@ -856,7 +865,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     }}
     onBack={onHome}
     vsComputer={{ count: teams ? 3 : bots, options: teams ? [3] : [1, 2, 3], onCount: setBots, onPlay: () => startLocal("practice"), }}
-    friends={{ onCreate: createRoom, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
+    friends={{ onCreate: createRoom, onQuick: quickMatch, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
     msg={roomMsg}
     extra={<>{!view && !NATIVE_APP && lengthPanel}{view ? <div className="rs-panel"><h2>Your room</h2><p className="rs-note">You are in room {view.code}.</p><button className="gold-button rs-wide" onClick={() => setSub("room")}>Return to the room →</button></div>
       : pending ? <div className="rs-panel ld-continue"><h2>Continue your game</h2>
@@ -885,7 +894,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
       seats={view.seats} you={view.you} hostSeat={view.hostSeat} isHost={view.host}
       onAddBot={() => send({ t: "addBot" })} onRemoveBot={() => send({ t: "removeBot" })} onStart={() => send({ t: "start" })}
       blocked={!inLobby ? <button className="gold-button rs-wide" onClick={() => setSub("table")}>Return to the board →</button> : undefined}
-      msg={roomMsg} onMsg={setRoomMsg} onLeave={leaveRoom}
+      msg={roomMsg} onMsg={setRoomMsg} onLeave={() => { setQmUntil(0); leaveRoom(); }} quickUntil={inLobby && qmUntil ? qmUntil : undefined}
       note={inLobby ? (view.quick ? "Quick Ludo: 2 tokens each. " : "Classic Ludo: 4 tokens each. ") + "Colours are given when the game starts; two players sit on opposite corners. The host can fill empty seats with computer players." : "If you leave, the game plays for you. You can rejoin from this device with the same code and passcode."} />;
   }
 

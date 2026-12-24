@@ -383,6 +383,37 @@ function handle(ws, m) {
       room.hostToken = m.token;
       return attach(ws, room, 0, m.av, m.deck);
     }
+    case 'quick': {                            // Quick match: join an open quick table, or open one and wait
+      if (ws.ctx) throw new Error('You are already in a room');
+      if (!tokenOk(m.token)) throw new Error('Bad session');
+      const kind = gameKind(m);
+      if (!QM_KINDS.has(kind)) throw new Error('Quick match is not available for this game');
+      const who = m._player;
+      const me = { token: m.token, uid: who ? who.id : null, name: who ? who.username : cleanName(m.name), connected: false, ws: null, missed: 0 };
+      let room = null;
+      for (const r of rooms.values()) {
+        if (r.qm && r.kind === kind && !r.game && r.qmUntil > Date.now() + ms(1500) && r.seats.slice(0, QM_SEATS).some((x) => !x)
+          && !r.seats.some((x) => x && !x.bot && (x.token === m.token || (who && x.uid === who.id)))) { room = r; break; }
+      }
+      if (!room) {
+        if (liveRooms() >= 500) throw new Error('The server is busy - try again soon');
+        let code;
+        do { code = Array.from({ length: 4 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join(''); } while (rooms.has(code));
+        room = makeRoom(kind, code, String(crypto.randomInt(10000)).padStart(4, '0'), SPEED);
+        rooms.set(code, track(room));
+        room.qm = true; room.qmUntil = Date.now() + ms(QM_WAIT_MS);
+        room.seats[0] = me; room.hostToken = m.token;
+        setTimeout(() => qmFill(room), ms(QM_WAIT_MS));
+        attach(ws, room, 0, m.av, m.deck);
+      } else {
+        const seat = room.seats.findIndex((x) => !x);
+        room.seats[seat] = me;
+        attach(ws, room, seat, m.av, m.deck);
+      }
+      for (const x of room.seats) if (x && !x.bot && x.ws) send(x.ws, { t: 'qm', code: room.code, left: Math.max(0, room.qmUntil - Date.now()), players: room.seats.filter((y) => y && !y.bot).length });
+      if (room.seats.slice(0, QM_SEATS).every(Boolean)) qmFill(room);   // the table is full of people: start now
+      return;
+    }
     case 'turnOpen': {                         // open a game played by turns: the signed-in player's own seat
       if (!tokenOk(m.token)) throw new Error('Bad session');
       const room = rooms.get(String(m.code || '').toUpperCase().trim());
@@ -456,6 +487,28 @@ function handle(ws, m) {
   }
 }
 
+/* ---------- Quick match ----------
+   A player taps Quick match: they join a waiting quick table of the same game, or a new one opens with them as host.
+   After QM_WAIT_MS (or as soon as the table is full) players who went offline are dropped, computer players with
+   names take the empty seats, and the game starts. If nobody is left, the table closes. */
+const QM_KINDS = new Set(['ludo', 'snakes', 'ekah']);
+const QM_SEATS = 4, QM_WAIT_MS = 10000;
+const QM_BOTS = ['Arjun', 'Meera', 'Kabir', 'Ananya', 'Vikram', 'Priya', 'Rohan', 'Isha', 'Dev'];
+function qmFill(room) {
+  if (!room.qm || room.game || rooms.get(room.code) !== room) return;
+  room.qm = false;
+  for (let i = 0; i < room.seats.length; i++) { const s = room.seats[i]; if (s && !s.bot && !s.connected) room.seats[i] = null; }   // left before the start
+  if (!room.seats.some((s) => s && !s.bot && s.connected)) { room.destroy && room.destroy(); rooms.delete(room.code); changed(room.code); return; }
+  const used = new Set(room.seats.filter(Boolean).map((s) => s.name));
+  for (let i = 0; i < QM_SEATS; i++) if (!room.seats[i]) {
+    const free = QM_BOTS.filter((n) => !used.has(n));
+    const name = free.length ? free[crypto.randomInt(free.length)] : 'Computer ' + (i + 1);
+    used.add(name);
+    room.seats[i] = { bot: true, name, connected: true, missed: 0 };
+  }
+  try { room.start(); } catch (e) { console.error('quick match start', room.code, e); room.broadcast(); }
+}
+
 /* ---------- what the host calls ---------- */
 const sockets = new Set();
 
@@ -468,7 +521,7 @@ function message(ws, raw) {
   if (!m || typeof m.t !== 'string') return;
   if (m.t === 'pong') return;                       // answer to our {t:"ping"} (see heartbeat)
   delete m._player;
-  if (m.t === 'create' || m.t === 'join' || m.t === 'turnOpen') {   // these need the player's sign-in checked first
+  if (m.t === 'create' || m.t === 'quick' || m.t === 'join' || m.t === 'turnOpen') {   // these need the player's sign-in checked first
     if (ws.checking) return;
     ws.checking = true;
     (m.t === 'turnOpen' ? playerForToken(m.auth) : playerFor(m))

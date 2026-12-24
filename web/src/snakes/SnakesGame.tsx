@@ -171,6 +171,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const [roomCode, setRoomCode] = useState(joinCode ?? ""), [roomPass, setRoomPass] = useState(joinPass ?? "");
   const [guestAsk, setGuestAsk] = useState(false);
   const [roomMsg, setRoomMsg] = useState("");
+  const [qmUntil, setQmUntil] = useState(0);            // Quick match: when computers fill the empty seats
   const [animating, setAnimating] = useState(false);
   /** While a roll is being shown, the player who rolled stays highlighted (the game has already moved the turn on). */
   const [rolling, setRolling] = useState<number | null>(null);
@@ -316,9 +317,11 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         if (v.game !== "snakes") return;
         skew.current = v.now - Date.now(); saveRoom(v.code, ROOM_KEY); saveLastRoom("snakes", v.code, v.passcode); rejoining.current = null; setRoomMsg(""); setView(v); setRoomCode(""); setRoomPass("");
         const was = lastPhase.current; lastPhase.current = v.phase;
+        if (v.phase !== "lobby") setQmUntil(0);
         if (v.phase !== "lobby" && (was === null || was === "lobby")) { setLocal(null); setSub("table"); }
         else if (v.phase === "lobby" && was === null) setSub("room");
         else if (v.phase === "lobby" && was !== "lobby") setSub("room");
+      } else if (m.t === "qm") { setQmUntil(Date.now() + Number(m.left ?? 0));
       } else if (m.t === "chat") {
         const seat = Number(m.seat), text = chatText(String(m.k), Number(m.i));
         if (text) { showBubble(seat, text); if (seat !== tableRef.current?.you) sfx.pop(); }
@@ -365,6 +368,12 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     const me = await roomAccount();
     if (!me) { setRoomMsg(ROOM_SIGNIN_MSG); return; }
     openRoom({ t: "create", game: "snakes", token: deviceToken(), name: me.username, passcode: randomPasscode(), auth: me.token });
+  };
+  const quickMatch = async () => {
+    setRoomMsg("");
+    const me = await roomAccount();
+    if (!me) { setRoomMsg(ROOM_SIGNIN_MSG); return; }
+    openRoom({ t: "quick", game: "snakes", token: deviceToken(), name: me.username, auth: me.token });
   };
   const joinRoom = async () => {
     if (roomCode.length !== 4 || roomPass.length !== 4) { setRoomMsg("Enter the 4-letter room code and the 4-digit passcode."); return; }
@@ -1043,7 +1052,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     look={isAppView() ? lookItems : undefined}
     onBack={onHome}
     vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: choosePracticeTokens, playLabel: "Choose tokens →" }}
-    friends={{ onCreate: createRoom, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
+    friends={{ onCreate: createRoom, onQuick: quickMatch, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
     msg={roomMsg}
     extra={view ? <div className="rs-panel"><h2>Your room</h2><p className="rs-note">You are in room {view.code}.</p><button className="gold-button rs-wide" onClick={() => setSub("room")}>Return to the room →</button></div>
       : pending ? <div className="rs-panel sl-continue"><h2>Continue your game</h2>
@@ -1082,7 +1091,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
       onAddBot={() => send({ t: "addBot" })} onRemoveBot={() => send({ t: "removeBot" })} onStart={() => send({ t: "start" })}
       blocked={!inLobby ? <button className="gold-button rs-wide" onClick={() => setSub("table")}>Return to the board →</button>
         : view.board !== BOARD_VERSION ? <p className="room-note sl-warn" role="alert">This room server still runs the previous board layout, so online games are paused until it is updated. You vs Comp games use the new board now.</p> : undefined}
-      msg={roomMsg} onMsg={setRoomMsg} onLeave={leaveRoom}
+      msg={roomMsg} onMsg={setRoomMsg} onLeave={() => { setQmUntil(0); leaveRoom(); }} quickUntil={inLobby && qmUntil ? qmUntil : undefined}
       note={inLobby ? "Up to four players. The host can fill empty seats with computer players." : "If you leave, the server rolls for you. You can rejoin from this device with the same code and passcode."}>
       {inLobby && <div className="rs-panel sl-rule-room">
         {view.host ? <RuleChoice quick={!!view.quick} onQuick={on => { setQuick(on); send({ t: "rule", quick: on }); }} />

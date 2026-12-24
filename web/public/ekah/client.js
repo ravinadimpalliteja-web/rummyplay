@@ -1341,7 +1341,9 @@
         if (m && m.t === 'ping') { ws.send('{"t":"pong"}'); return; }   // the room server checking the connection
         if (m && m.t === 'hold') { if (window.rcHold) window.rcHold.update(m); return; }   // after a server update (rc-chat.js)
         if (chat) chat.receive(m);
+        if (m.t === 'qm') { qmUntil = Date.now() + Number(m.left || 0); if (api.room && api.room.phase === 'lobby') lobby(api.room); return; }
         if (m.t === 'state') {
+          if (m.phase !== 'lobby') qmUntil = 0;
           api.room = m; api.isHost = m.host;
           setTurnClock(m.deadline && m.now ? Date.now() + (m.deadline - m.now) : 0, m.view && m.view.phase === 'play' && m.view.turn === m.view.you);
           store.set(ROOM_KEY, m.code);
@@ -1399,10 +1401,21 @@
     return api;
   }
 
+  let qmUntil = 0, qmTimer = 0;
   function lobby(room) {
     show('lobby');
     view = null;
-    const host = room.host;
+    const quick = qmUntil > 0 && Date.now() < qmUntil + 5000;
+    const host = room.host && !quick;
+    $('qmCard').hidden = !quick; $('codeCard').hidden = quick;
+    ['rulesBox'].forEach((id) => { $(id).hidden = quick; });
+    clearTimeout(qmTimer);
+    if (quick) {
+      const left = Math.max(0, Math.ceil((qmUntil - Date.now()) / 1000));
+      $('qmLeft').textContent = left;
+      $('qmNote').textContent = left > 0 ? 'Computer players fill the empty seats in ' + left + ' second' + (left === 1 ? '' : 's') + '.' : 'Starting the game…';
+      qmTimer = setTimeout(() => { if (!$('lobby').classList.contains('hidden')) lobby(room); }, 250);
+    }
     $('roomCode').textContent = room.code;
     $('roomPass').textContent = room.passcode;
     const seats = room.seats.map((s, i) => ({ s: s, i: i })).filter((x) => x.s);
@@ -1414,7 +1427,7 @@
     $('startGame').disabled = seats.length < 2;
     $('removeBot').disabled = !seats.some((x) => x.s.bot);
     $('addBot').disabled = seats.length >= room.seats.length;
-    $('waitNote').classList.toggle('hidden', host);
+    $('waitNote').classList.toggle('hidden', host || quick);
     $('targetHost').classList.toggle('hidden', !host);
     if (host && document.activeElement !== $('lobbyCustom')) lobbyPick.apply(room.target || E.TARGET);
     $('targetNote').innerHTML = host ? '' : 'Winning score: <b>' + (room.target || E.TARGET) + ' points</b>';
@@ -1687,6 +1700,12 @@
   } else {
     showRoomWho();
     window.addEventListener('storage', showRoomWho);
+    $('quickMatch').addEventListener('click', async () => {
+      $('homeErr').textContent = '';
+      const me = await roomAuth();
+      if (!me) { needSignIn(); return; }
+      ctrl = OnlineGame({ t: 'quick', game: 'ekah', token: deviceToken(), name: me.username, auth: me.token });
+    });
     $('createRoom').addEventListener('click', async () => {
       $('homeErr').textContent = '';
       const me = await roomAuth();

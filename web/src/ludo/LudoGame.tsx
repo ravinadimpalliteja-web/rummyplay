@@ -6,8 +6,7 @@ import { GameBar, IconButton, MoreMenu, PaletteIcon, RulesIcon, SoundIcon, TurnT
 import { RoomClient, clearLastRoom, deviceToken, lastRoom, randomPasscode, saveLastRoom, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
 import {
   ANIM, COLORS, LANE, SAFE, SPOTS, START, TRACK, YARD, absOf, bestMove, cellKey, cutsWith, move, newGame, pointOf, previewMove, roll, rollDie, turnOf,
-  type Color, type LudoEvent, type LudoGame as Game, type Tok,
-} from "./engine";
+  type Color, type LudoEvent, type LudoGame as Game, type Tok, partnerOf } from "./engine";
 import { isAppView } from "../lib/native";
 import { sfx } from "../lib/sfx";
 import { DICE, Face, Piece, PieceDefs, TOKEN_SETS, isUnlocked, setPips, shopId, tokenPrice, unlockText, type DiceId, type TokenSet } from "./pieces";
@@ -41,6 +40,7 @@ const TOKEN_KEY = "rc-ludo-tokens", DICE_KEY = "rc-ludo-dice";
 const readKey = <T extends string>(key: string, ok: readonly string[], dflt: T): T => { try { const v = window.localStorage.getItem(key); return v && ok.includes(v) ? (v as T) : dflt; } catch { return dflt; } };
 const keep = (key: string, v: string) => { try { window.localStorage.setItem(key, v); } catch { /* storage off: still works for this visit */ } };
 const ORD = ["1st", "2nd", "3rd", "4th"];
+const REACTIONS = ["clap", "laugh", "shock", "revenge", "thumbsup"];
 const NATIVE_APP = isAppView();   // the app lobby shows Classic / Quick as a switch; the website keeps its panel
 /* A game on this device (vs computer or pass & play), saved after every move so it survives closing the app. */
 type LudoSave = { game: Game; mode: "practice" | "pass"; names: string[] };
@@ -76,6 +76,7 @@ type Table = {
   mode: Mode; you: number | null; order: number[]; colors: Record<number, Color>; names: Record<number, string>; away: Record<number, boolean>;
   bots: Record<number, boolean>; tokens: Record<number, Tok[]>; turn: number; stage: "roll" | "move" | "gameEnd"; dice: number; sixes: number;
   moves: number[]; ranks: number[]; last: LudoEvent | null;
+  teams?: boolean; winTeam?: number[];
 };
 
 const fromView = (v: LView): Table | null => v.phase === "lobby" || !v.order || !v.tokens || !v.colors ? null : {
@@ -90,6 +91,7 @@ const fromLocal = (g: Game, names: string[], mode: "practice" | "pass"): Table =
   names: Object.fromEntries(g.order.map(s => [s, names[s]])), away: {},
   bots: Object.fromEntries(g.order.map(s => [s, mode === "practice" && s !== 0])),
   tokens: g.tokens, turn: turnOf(g), stage: g.phase, dice: g.dice, sixes: g.sixes, moves: g.moves, ranks: g.ranks, last: g.last,
+  teams: !!g.teams, winTeam: g.winTeam,
 });
 
 function describe(l: LudoEvent, t: Table): string {
@@ -106,7 +108,7 @@ function describe(l: LudoEvent, t: Table): string {
   }
   const cut = l.cuts.map(c => t.names[c.seat]).filter((n, i, a) => a.indexOf(n) === i);
   const again = l.bonus ? (you ? " Roll again." : " Rolls again.") : "";
-  if (l.finished) { const p = t.ranks.indexOf(l.seat); return `${who} ${you ? "finish" : "finishes"} ${ORD[p] ?? ""}! All tokens home.`; }
+  if (l.finished) { const p = t.ranks.indexOf(l.seat); return t.teams ? `${who} ${you ? "have" : "has"} all tokens home!` : `${who} ${you ? "finish" : "finishes"} ${ORD[p] ?? ""}! All tokens home.`; }
   if (cut.length) return `${who} cut ${cut.map(n => (n === "You" ? "you" : n)).join(" & ")}!${again}`;
   if (l.home) return `${who} brought a token home!${again}`;
   if (l.from.s === "base") return `${who} brought a token out.${again}`;
@@ -364,6 +366,13 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   /* Game length: Classic (4 tokens each) or Quick (2 tokens each, about half the time). Kept on this phone. */
   const [quick, setQuickState] = useState<boolean>(() => readKey<"quick" | "classic">(QUICK_KEY, ["quick", "classic"], "classic") === "quick");
   const setQuick = (q: boolean) => { setQuickState(q); keep(QUICK_KEY, q ? "quick" : "classic"); };
+  /* 2 v 2 teams: an optional mode for four players on this phone or against the computer (partners sit opposite) */
+  const [teams, setTeamsState] = useState<boolean>(() => { try { return window.localStorage.getItem("rc-ludo-teams") === "on"; } catch { return false; } });
+  const setTeams = (v: boolean) => { setTeamsState(v); try { window.localStorage.setItem("rc-ludo-teams", v ? "on" : "off"); } catch { /* ignore */ } };
+  const pickVariant = (v: string) => { setTeams(v === "teams"); setQuick(v === "quick"); };
+  /* this game's numbers for the dice history and the end card: every roll, sixes, cuts made and tokens lost */
+  const stats = useRef<{ rolls: Record<number, number[]>; cuts: Record<number, number>; lost: Record<number, number> }>({ rolls: {}, cuts: {}, lost: {} });
+  const [reactTo, setReactTo] = useState<number | null>(null);
   const [passCount, setPassCount] = useState(2);
   const [passNames, setPassNames] = useState(["Player 1", "Player 2", "Player 3", "Player 4"]);
   const [local, setLocal] = useState<Game | null>(null);
@@ -416,7 +425,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   const chooseTheme = (v: ThemeId) => { setTheme(v); keep(THEME_KEY, v); };
   const chooseDice = (v: DiceId) => { setDice(v); keep(DICE_KEY, v); };
   const dieEls = useRef<Record<number, HTMLElement | null>>({});
-  const [msg, setMsg] = useState(""), [sheet, setSheet] = useState<"none" | "rules" | "style">("none"), [sound, setSound] = useState(audioOn());
+  const [msg, setMsg] = useState(""), [sheet, setSheet] = useState<"none" | "rules" | "style" | "dice">("none"), [sound, setSound] = useState(audioOn());
   const [bubbles, setBubbles] = useState<{ id: number; seat: number; text: string; sticker?: string }[]>([]);
   const [, setTick] = useState(0);
 
@@ -580,9 +589,10 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
 
   /* ---------- games on this device ---------- */
   const startLocal = (mode: "practice" | "pass") => {
-    const names = mode === "practice" ? ["You", ...pickCharacters(bots)] : passNames.slice(0, passCount).map((n, i) => n.trim() || `Player ${i + 1}`);
+    const names = mode === "practice" ? ["You", ...pickCharacters(teams ? 3 : bots)] : passNames.slice(0, teams ? 4 : passCount).map((n, i) => n.trim() || `Player ${i + 1}`);
     setLocalMode(mode); setLocalNames(names); animatedN.current = null; setDisp(null);
-    setLocal(newGame(names.map((_, i) => i), mode === "practice" ? 0 : Math.floor(Math.random() * names.length), quick ? 2 : 4));
+    stats.current = { rolls: {}, cuts: {}, lost: {} };
+    setLocal(newGame(names.map((_, i) => i), mode === "practice" ? 0 : Math.floor(Math.random() * names.length), quick && !teams ? 2 : 4, teams && names.length === 4));
     setSub("table");
   };
   /* Home's "Play again" (sessionStorage rc-autostart): start a game against the computer straight away, with the
@@ -647,6 +657,9 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   const play = async (l: LudoEvent) => {
     const t = tableRef.current!;
     if (isSkip(l)) return;
+    const st = stats.current;
+    if (l.kind === "roll") (st.rolls[l.seat] ??= []).push(l.value);
+    else if (l.cuts.length) { st.cuts[l.seat] = (st.cuts[l.seat] ?? 0) + l.cuts.length; for (const c of l.cuts) st.lost[c.seat] = (st.lost[c.seat] ?? 0) + 1; }
     if (l.kind === "roll") {
       setRollingSeat(l.seat);
       await throwDie(l.seat, l.value);
@@ -757,7 +770,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     if (!showEnd || counted.current) return;
     counted.current = true;
     if (t.mode === "online" && t.you == null) return;
-    const won = t.mode !== "pass" && t.ranks[0] === (t.mode === "online" ? t.you : 0);
+    const won = t.mode !== "pass" && (t.teams && t.winTeam ? t.winTeam.includes(0) : t.ranks[0] === (t.mode === "online" ? t.you : 0));
     const me = t.mode === "online" ? t.you ?? 0 : 0;
     reportGame("ludo", t.mode === "pass" ? "done" : won ? "win" : "lose", { online: t.mode === "online", place: t.ranks.indexOf(me) + 1, players: t.order.length });
     if (t.mode === "online" && won && view?.winCounts) {
@@ -831,7 +844,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   </section>;
   if (sub === "lobby" || (sub === "room" && !view)) return <>{guestSheet}<PlayStart className="ld-mode" game="Ludo" tagline="Race your tokens home. Cut, block and roll sixes."
     art={<LudoArt />} meta="2–4 players" passStart={() => startLocal("pass")}
-    variant={{ label: "Game", value: quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "4 tokens" }, { id: "quick", name: "Quick", sub: "2 tokens" }], onChange: v => setQuick(v === "quick") }}
+    variant={{ label: "Game", value: teams ? "teams" : quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "4 tokens" }, { id: "quick", name: "Quick", sub: "2 tokens" }, { id: "teams", name: "2 v 2", sub: "teams" }], onChange: pickVariant }}
     look={{
       items: [
         { key: "board", label: "Board", value: THEMES.find(t => t.id === theme)?.name ?? "", thumb: <MiniBoard theme={theme} /> },
@@ -842,7 +855,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
       content: (key: string) => <><PieceDefs /><StylePicker only={key as LookKey} tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} /></>,
     }}
     onBack={onHome}
-    vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: () => startLocal("practice"), }}
+    vsComputer={{ count: teams ? 3 : bots, options: teams ? [3] : [1, 2, 3], onCount: setBots, onPlay: () => startLocal("practice"), }}
     friends={{ onCreate: createRoom, code: roomCode, onCode: setRoomCode, pass: roomPass, onPass: setRoomPass, onJoin: joinRoom, busy: net === "connecting" }}
     msg={roomMsg}
     extra={<>{!view && !NATIVE_APP && lengthPanel}{view ? <div className="rs-panel"><h2>Your room</h2><p className="rs-note">You are in room {view.code}.</p><button className="gold-button rs-wide" onClick={() => setSub("room")}>Return to the room →</button></div>
@@ -853,16 +866,16 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
       <div className="rs-panel ld-pass">
         <h2>Pass &amp; play</h2>
         <p className="rs-note">Or play 2 to 4 friends on this one phone.</p>
-        <div className="rs-chips" role="group" aria-label="Players">{[2, 3, 4].map(n => <button key={n} type="button" className={passCount === n ? "on" : ""} aria-pressed={passCount === n} onClick={() => setPassCount(n)}>{n}</button>)}</div>
-        <div className="ld-names">{passNames.slice(0, passCount).map((n, i) => {
-          const c = (passCount === 2 ? ["red", "yellow"] : passCount === 3 ? ["red", "green", "yellow"] : COLORS)[i] as Color;
+        <div className="rs-chips" role="group" aria-label="Players">{(teams ? [4] : [2, 3, 4]).map(n => <button key={n} type="button" className={(teams ? 4 : passCount) === n ? "on" : ""} aria-pressed={(teams ? 4 : passCount) === n} onClick={() => setPassCount(n)}>{n}</button>)}</div>
+        <div className="ld-names">{passNames.slice(0, teams ? 4 : passCount).map((n, i) => {
+          const c = ((teams ? 4 : passCount) === 2 ? ["red", "yellow"] : (teams ? 4 : passCount) === 3 ? ["red", "green", "yellow"] : COLORS)[i] as Color;
           return <label key={i}><span className={`ld-dot ld-bg-${c}`} />{COLOR_NAME[c]}<input id={`ld-name-${i}`} value={n} maxLength={14} onChange={e => setPassNames(v => v.map((x, j) => (j === i ? e.target.value : x)))} /></label>;
         })}</div>
         <button className="ghost-button rs-wide" onClick={() => startLocal("pass")}>Start Game</button>
       </div>
     </>}
     after={<details className="ld-style-box rs-panel"><summary>Board, token and dice style</summary><PieceDefs /><StylePicker tokens={shownSet} dice={dice} theme={theme} wins={realWins.wins} signedIn={realWins.signedIn} onTokens={chooseTokens} onDice={chooseDice} onTheme={chooseTheme} /></details>}
-    rules={<ul><li>A 6 brings a token out.</li><li>A 6, a cut or reaching home rolls again; three 6s in a row end the turn.</li><li>Starred and start squares are safe. You need the exact roll to finish.</li></ul>} /></>;
+    rules={<ul>{teams && <li><b>2 v 2:</b> four players, partners sit opposite and can't cut each other. Your team wins when both partners are home. Not in rooms.</li>}<li>A 6 brings a token out.</li><li>A 6, a cut or reaching home rolls again; three 6s in a row end the turn.</li><li>Starred and start squares are safe. You need the exact roll to finish.</li></ul>} /></>;
 
   if (sub === "room" && view) {
     const inLobby = view.phase === "lobby";
@@ -902,6 +915,13 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     return t.bots[seat] ? (characterAvatar(t.names[seat]) ?? ["a1", "a2", "a3", "a4", "a5"][seat % 5]) : `p${seat % 6}`;
   };
   const dockDie = t.mode !== "pass" && t.you != null && t.order.includes(t.you);
+  /* tap another player's picture to react with a sticker: in a room everyone sees it; against the computer they answer */
+  const sendReaction = (seat: number, sticker: string) => {
+    setReactTo(null);
+    if (online) { send({ t: "say", sticker }); return; }
+    showBubble(0, "", sticker, 3000);
+    if (t.bots[seat]) window.setTimeout(() => react(t, seat, sticker === "clap" || sticker === "thumbsup" ? "youSix" : "cutBy", true), 1200);
+  };
   const seatCard = (ci: number) => {
     const { color, seat } = seatAt(ci);
     if (seat == null) return <div key={ci} className="ld-seat off" style={{ "--c": `var(--ld-${color})` } as CSSProperties}>
@@ -911,13 +931,17 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     const rank = t.ranks.indexOf(seat), homeN = homeCount(seat), each = t.tokens[seat]?.length ?? 4;
     const who = t.names[seat] === "You" ? "You" : t.bots[seat] ? "CPU" : isReconnecting(t.names[seat]) ? "Reconnecting" : t.away[seat] ? "Away" : "Player";
     return <div key={ci} className={`ld-seat${turn ? " turn" : ""}${t.away[seat] ? " away" : ""}`} style={{ "--c": `var(--ld-${color})` } as CSSProperties}>
-      <span className="ld-seat-av" {...(online && seat === t.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}><Avatar id={avOf(seat)} size={34} name={t.names[seat]} /></span>
+      {t.mode !== "pass" && seat !== t.you
+        ? <button type="button" className="ld-seat-av ld-av-tap" aria-label={`React to ${t.names[seat]}`} onClick={() => setReactTo(r => (r === seat ? null : seat))}><Avatar id={avOf(seat)} size={34} name={t.names[seat]} /></button>
+        : <span className="ld-seat-av" {...(online && seat === t.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}><Avatar id={avOf(seat)} size={34} name={t.names[seat]} /></span>}
+      {t.teams && <span className={`ld-team ld-team-${t.order.indexOf(seat) % 2 ? "b" : "a"}`}>{t.you != null && partnerOf(t, t.you) === seat ? "Partner" : `Team ${t.order.indexOf(seat) % 2 ? "B" : "A"}`}</span>}
+      {reactTo === seat && <span className="ld-react" role="menu" aria-label={`React to ${t.names[seat]}`}>{REACTIONS.map(r => <button key={r} type="button" role="menuitem" onClick={() => sendReaction(seat, r)}><img src={`/stickers/${r}.webp`} alt={r} width={40} height={40} /></button>)}</span>}
       <div className="ld-seat-txt">
         <strong>{label(t.names[seat])}</strong>
         <small>{who === "You" ? COLOR_NAME[color] : <><span className="ld-cn">{COLOR_NAME[color]} · </span>{who}</>}</small>
         <span className="ld-seat-home" aria-label={`${homeN} of ${each} tokens home`}>
           {Array.from({ length: each }, (_, i) => <b key={i} className={i < homeN ? "on" : ""} />)}
-          <em>{rank >= 0 ? ORD[rank] : `${homeN}/${each}`}</em>
+          <em>{t.teams && t.winTeam ? (t.winTeam.includes(seat) ? "Won" : `${homeN}/${each}`) : rank >= 0 ? (t.teams ? "Home" : ORD[rank]) : `${homeN}/${each}`}</em>
         </span>
       </div>
       {/* each player's die: yours glows on your turn and is the roll button (or press Space / Enter). In games with a
@@ -964,6 +988,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
       <IconButton label={sound ? "Sound on" : "Sound off"} pressed={sound} onClick={() => { const v = !sound; setSound(v); try { window.localStorage.setItem("rc-ludo-sound", v ? "on" : "off"); } catch { /* ignore */ } }}><SoundIcon on={sound} /></IconButton>
       <MoreMenu items={[
         { label: "Board, tokens & speed", icon: <PaletteIcon />, onClick: () => setSheet("style") },
+        { label: "Dice history", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5" /><circle cx="9" cy="9" r="1.3" fill="currentColor" /><circle cx="15" cy="9" r="1.3" fill="currentColor" /><circle cx="9" cy="15" r="1.3" fill="currentColor" /><circle cx="15" cy="15" r="1.3" fill="currentColor" /></svg>, onClick: () => setSheet("dice") },
         { label: "How to play", icon: <RulesIcon />, onClick: () => setSheet("rules") },
         byTurns ? { label: "Back to My games", onClick: leaveTurn } : online ? { label: "Leave room", onClick: leaveRoom, danger: true } : { label: "Back to the lobby", onClick: () => setSub("lobby") },
       ]} />
@@ -1009,7 +1034,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
               {hop && <span key={"dust" + hop.n} className="ld-dust" style={{ left: `${hop.x / 15 * 100}%`, top: `${hop.y / 15 * 100}%` }} aria-hidden="true"><i /><i /><i /></span>}
               {/* move preview: where each token you can move would land, and what happens there */}
               {t.stage === "move" && ready && forced == null && t.moves.map(i => {
-                const pv = previewMove(t.order, t.colors, t.tokens, t.ranks, t.turn, i, t.dice); if (!pv) return null;
+                const pv = previewMove(t.order, t.colors, t.tokens, t.ranks, t.turn, i, t.dice, t.teams ? partnerOf(t, t.turn) : -1); if (!pv) return null;
                 const [x, y] = pointOf(t.colors[t.turn], pv.dest, i, t.tokens[t.turn].length);
                 const kind = pv.home ? "home" : pv.cut ? "cut" : pv.danger ? "danger" : pv.safe ? "safe" : "plain";
                 const label = pv.home ? "Reaches home" : pv.cut ? "Cuts a token" : pv.danger ? "Can be cut here" : pv.safe ? "Safe square" : "Lands here";
@@ -1024,8 +1049,15 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
           <div className="ld-fx">{bubbles.map(b => { const [x, y] = corner(b.seat); return <div key={b.id} className={`ld-bubble ld-bd-${t.colors[b.seat]}${b.sticker ? " stk" : ""}`} style={{ left: `${x}%`, top: `${y}%` }}><small>{label(t.names[b.seat])}</small>{b.sticker ? <img src={`/stickers/${b.sticker}.webp`} alt={`${label(t.names[b.seat])} sent a sticker`} width={86} height={86} /> : b.text}</div>; })}</div>
           {showEnd && createPortal(<div className="ld-win ld-win-end" role="dialog" aria-label="Game result">
             <span className="eyebrow">ROYAL CLUB · LUDO</span>
+            {t.teams && t.winTeam ? <>
+              <h2>{t.you != null && t.winTeam.includes(t.you) ? "Your team wins!" : `${label(t.names[t.winTeam[0]])} & ${label(t.names[t.winTeam[1]])} win`}</h2>
+              <ol className="ld-podium">{[t.winTeam, t.order.filter(s => !t.winTeam!.includes(s))].map((team, i) => <li key={i}><b>{i ? "2nd" : "1st"}</b>{team.map(s => <span key={s} className={`ld-dot ld-bg-${t.colors[s]}`} />)}{team.map(s => label(t.names[s])).join(" & ")}</li>)}</ol>
+            </> : <>
             <h2>{t.ranks[0] === t.you ? "You take the crown!" : `${t.names[t.ranks[0]]} wins`}</h2>
             <ol className="ld-podium">{t.ranks.map((s, i) => <li key={s}><b>{ORD[i]}</b><span className={`ld-dot ld-bg-${t.colors[s]}`} />{label(t.names[s])}</li>)}</ol>
+            </>}
+            <table className="ld-stats" aria-label="Game stats"><thead><tr><th /><th>Sixes</th><th>Cuts</th><th>Lost</th></tr></thead>
+              <tbody>{t.order.map(s => { const r = stats.current.rolls[s] ?? []; return <tr key={s}><td><span className={`ld-dot ld-bg-${t.colors[s]}`} />{label(t.names[s])}</td><td>{r.filter(v => v === 6).length}</td><td>{stats.current.cuts[s] ?? 0}</td><td>{stats.current.lost[s] ?? 0}</td></tr>; })}</tbody></table>
             {unlockedNow.length > 0 ? <p className="ld-unlocked"><AmbaroIcon name="unlock" size={16} /> New tokens unlocked: <b>{unlockedNow.join(", ")}</b>. Try them from Style.</p>
               : winCounted && <p className="ld-unlocked"><AmbaroIcon name="trophy" size={16} /> This win counts toward new tokens · {realWins.wins} room win{realWins.wins === 1 ? "" : "s"} so far.</p>}
             <div className="ld-win-actions">
@@ -1063,10 +1095,20 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
         <li>Tokens go clockwise round the board, then up your coloured lane to the centre. You need the <b>exact</b> number to finish.</li>
         <li>Land on an opponent to <b>cut</b> them back to their yard. Start squares and <b>starred</b> squares are safe.</li>
         <li>A 6, a cut, or bringing a token home gives <b>another roll</b>. Three 6s in a row end your turn.</li>
-        <li>Play goes on after the first finish, for 2nd and 3rd place.</li>
+        {t.teams ? <li><b>2 v 2:</b> partners sit opposite and can't cut each other. Your team wins when both partners have all their tokens home.</li>
+          : <li>Play goes on after the first finish, for 2nd and 3rd place.</li>}
         {byTurns ? <li>Playing by turns: you have {hoursText} for each turn. A missed turn is skipped; after 3 missed turns a computer player takes the seat.</li>
           : online && <li>You have 15 seconds to roll and 15 to pick a token, then the game plays for you.</li>}
       </ul>
+      <button className="gold-button" onClick={() => setSheet("none")}>Close</button>
+    </div>}
+    {sheet === "dice" && <div className="ld-sheet" role="dialog" aria-label="Dice history">
+      <b className="ld-style-title">Dice history</b>
+      <p className="ld-acc-note">Every roll this game, newest on the right. The dice are fair: each number comes up about 1 time in 6.</p>
+      <div className="ld-dicehist">{t.order.map(s => { const r = stats.current.rolls[s] ?? []; const six = r.filter(v => v === 6).length;
+        return <div key={s} className="ld-dh-row"><span className="ld-dh-name"><span className={`ld-dot ld-bg-${t.colors[s]}`} />{label(t.names[s])}</span>
+          <span className="ld-dh-sum">{r.length ? `${six}× six · avg ${(r.reduce((a, b) => a + b, 0) / r.length).toFixed(1)}` : ""}</span>
+          <span className="ld-dh-rolls">{r.slice(-14).map((v, i) => <i key={i} className={v === 6 ? "six" : ""}>{v}</i>)}{!r.length && <small>No rolls yet</small>}</span></div>; })}</div>
       <button className="gold-button" onClick={() => setSheet("none")}>Close</button>
     </div>}
     {sheet === "style" && <div className="ld-sheet ld-setsheet" role="dialog" aria-label="Settings">

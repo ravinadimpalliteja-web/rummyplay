@@ -100,7 +100,7 @@
     if (!root.length) return null;
     for (let i = root.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [root[i], root[j]] = [root[j], root[i]]; }
     ordered(root);
-    let best = root[0], bestScore = -INF, reached = 0;
+    let best = root[0], bestScore = -INF, reached = 0, lastScored = null;
 
     for (let depth = 1; depth <= cfg.depth; depth++) {
       const scored = [];
@@ -116,7 +116,7 @@
       }
       if (stop && depth > 1) break;                       // keep the last fully searched depth
       if (!scored.length) break;
-      reached = depth;
+      reached = depth; lastScored = scored;
       const pickFrom = scored.map((x) => ({ ...x, n: x.s + (cfg.noise && Math.abs(x.s) < MATE / 2 ? (Math.random() * 2 - 1) * cfg.noise : 0) }));
       pickFrom.sort((a, b) => b.n - a.n);
       best = pickFrom[0].m; bestScore = pickFrom[0].s;
@@ -124,8 +124,29 @@
       if (Math.abs(bestScore) > MATE / 2 || stop) break;
     }
     return { from: NAME(best.from), to: NAME(best.to), promotion: best.promotion ? best.promotion.toLowerCase() : null,
-      score: bestScore, depth: reached, nodes, ms: Date.now() - start };
+      score: bestScore, depth: reached, nodes, ms: Date.now() - start,
+      all: cfg.all && lastScored ? lastScored.map((x) => ({ uci: NAME(x.m.from) + NAME(x.m.to) + (x.m.promotion ? x.m.promotion.toLowerCase() : ''), s: x.s })).sort((a, b) => b.s - a.s) : undefined };
   }
 
-  return { bestMove, evaluate, LEVELS };
+  /** For the game review: every legal move in this position with its true score (side to move's view, centipawns),
+      best first. A shallow full-width search, so it is quick enough to run for every move of a game. */
+  function analyse(fen, opts = {}) {
+    const r = bestMove(fen, 'hard', { depth: opts.depth || 3, timeMs: opts.timeMs || 900, noise: 1e-6, all: true });
+    return r ? r.all : [];
+  }
+
+  /** Grade a played move from analyse()'s list: 'great' (the only good move), 'good', 'mistake' or 'blunder'.
+      Returns { label, loss (centipawns), best (uci) }. */
+  function classify(list, uci) {
+    if (!list || !list.length) return { label: 'good', loss: 0, best: uci };
+    const cap = (x) => Math.max(-2000, Math.min(2000, x));
+    const best = cap(list[0].s), mine = list.find((x) => x.uci === uci || x.uci.slice(0, 4) === uci.slice(0, 4));
+    const played = mine ? cap(mine.s) : best, loss = Math.max(0, best - played);
+    const second = list.length > 1 ? cap(list[1].s) : -2000;
+    let label = loss >= 200 ? 'blunder' : loss >= 70 ? 'mistake' : 'good';
+    if (label === 'good' && list.length > 1 && mine && mine.uci === list[0].uci && best - second >= 150 && best > -300) label = 'great';
+    return { label, loss, best: list[0].uci };
+  }
+
+  return { bestMove, analyse, classify, evaluate, LEVELS };
 });

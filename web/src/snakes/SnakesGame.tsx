@@ -2,7 +2,7 @@ import { reportGame } from "../lib/report";
 import { AmbaroIcon } from "../ui/AmbaroIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RoomClient, clearLastRoom, deviceToken, lastRoom, randomPasscode, saveLastRoom, saveRoom, savedRoom, serverUrl, type NetStatus } from "../domain/online";
-import { BOARD_VERSION, CHAT_EMOJIS, CHAT_PHRASES, RARE_LADDERS, SNAKES, TIMING, newGame, roll, rollDie, rungsOf, snakeSlideMs, turnOf, type LastRoll, type SLGame } from "./engine";
+import { BOARD_VERSION, CARD_SQUARES, CHAT_EMOJIS, CHAT_PHRASES, LUCKY_SQUARES, POWER_INFO, RARE_LADDERS, SNAKES, TIMING, canPlay, endRace, landingOf, newGame, playCard, roll, rollDie, rungsOf, snakeSlideMs, swapTarget, turnOf, type LastRoll, type Power, type SLGame } from "./engine";
 import { MODELS, MODEL_IDS, NUM_FONT, OFF, PIECE_H, SHARED, SHARED3D, THEMES, THEME_IDS, W, center, layoutIssues, numberAt, paintBase, paintBoard, paintNumberLayer, paintPiece, S, spot, spot3D, type Look, type ModelId, type Pt, type ThemeId } from "./board";
 import { fitView, planeStyle, project, squash, type View } from "./view3d";
 import { SnakeArt, type SnakeOverlay } from "./snake2d";
@@ -43,7 +43,8 @@ const DICE = [
 type DiceId = typeof DICE[number]["id"];
 const readKey = <T extends string>(key: string, ok: readonly string[], dflt: T): T => { try { const v = window.localStorage.getItem(key); return v && ok.includes(v) ? (v as T) : dflt; } catch { return dflt; } };
 const keep = (key: string, v: string) => { try { window.localStorage.setItem(key, v); } catch { /* storage off: still works for this visit */ } };
-const QUICK_KEY = "rc-snakes-quick";
+const QUICK_KEY = "rc-snakes-quick", MODE_KEY = "rc-snakes-mode";
+const REACTIONS = ["clap", "laugh", "shock", "revenge", "thumbsup"];
 
 /** Start rule picker: Classic (need a 6) or Quick (any roll starts). */
 function RuleChoice({ quick, onQuick }: { quick: boolean; onQuick: (on: boolean) => void }) {
@@ -113,7 +114,17 @@ const fromLocal = (g: SLGame, names: string[], pieces: PieceId[]): Table => ({
   pieces: Object.fromEntries(g.order.map(s => [s, pieces[s] ?? DEFAULT_PIECES[s]])),
 });
 
+/* power mode adds a few words: Double, a Shield that saved you, a new card, a lucky square */
 function describe(l: LastRoll, t: Table): string {
+  const you = l.seat === t.you, who = t.names[l.seat];
+  let text = describeRoll(l, t);
+  if (l.doubled) text = "Double! " + text;
+  if (l.shielded) text += ` ${you ? "Your" : who + "'s"} Shield saved ${you ? "you" : "them"} from the snake!`;
+  if (l.card) text += ` ${you ? "You get" : "Gets"} a ${POWER_INFO[l.card].name} card.`;
+  if (l.lucky) text += " Lucky square: the next roll is two dice, pick one.";
+  return text;
+}
+function describeRoll(l: LastRoll, t: Table): string {
   const who = t.names[l.seat], you = l.seat === t.you, again = l.extra ? (you ? " Roll again." : " Rolls again.") : "";
   switch (l.outcome) {
     case "need-six": return `${who} rolled ${l.value}. ${you ? "You need" : "Needs"} a 6 to start.`;
@@ -144,6 +155,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const setBots = (n: number) => { setBotsState(n); try { window.localStorage.setItem("rc-snakes-bots", String(n)); } catch { /* storage off */ } };
   /* Start rule: Classic (a 6 to enter) or Quick (any roll enters). Remembered on this device. */
   const [quick, setQuickState] = useState(() => readKey<"on" | "off">(QUICK_KEY, ["on", "off"], "off") === "on");
+  /* optional modes on this phone: Power cards (Shield, Double, Swap + lucky squares) and the 5-minute race */
+  const [mode, setModeState] = useState<"classic" | "power" | "race">(() => readKey(MODE_KEY, ["classic", "power", "race"], "classic"));
+  const [luckyPick, setLuckyPick] = useState<[number, number] | null>(null);
+  const [reactTo, setReactTo] = useState<number | null>(null);
   const setQuick = (on: boolean) => { setQuickState(on); keep(QUICK_KEY, on ? "on" : "off"); };
   const [local, setLocal] = useState<SLGame | null>(null);
   const [localNames, setLocalNames] = useState<string[]>(() => ["You", ...pickCharacters(3)]);
@@ -168,8 +183,12 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const looks = (window as unknown as { rcLooks?: { item: (id: string) => { price: number } | null; owned: (id: string) => boolean; keep: (id: string) => void } }).rcLooks;
   const modelLocked = (m: ModelId) => !!(isAppView() && SHOP.some(x => x.id === `snakes-${m}`) && !wallet.owned.includes(`snakes-${m}`) && looks?.owned(`snakes-${m}`) === false);
   const [askModel, setAskModel] = useState<ModelId | null>(null);
+  /* festival colours (Diwali, Monsoon, Holi) are bought with coins too (SHOP "snakes-diwali" and so on) */
+  const themeLocked = (t: ThemeId) => !!(isAppView() && SHOP.some(x => x.id === `snakes-${t}`) && !wallet.owned.includes(`snakes-${t}`) && looks?.owned(`snakes-${t}`) === false);
+  const [askTheme, setAskTheme] = useState<ThemeId | null>(null);
   useEffect(() => { if (modelLocked(model)) looks?.keep(`snakes-${model}`); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [theme, setTheme] = useState<ThemeId>(() => readKey(THEME_KEY, THEME_IDS, "ivory"));
+  useEffect(() => { if (themeLocked(theme)) setTheme("ivory"); }, [wallet.owned.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   const look = useMemo<Look>(() => ({ model, theme }), [model, theme]);
   const [tableColour, setTableColour] = useState<TableId>(() => readKey(TABLE_KEY, TABLES.map(t => t.id), document.documentElement.classList.contains("rc-ivory") ? "champagne" : "malachite"));   // Royal Ivory: the light table unless one was picked
   const [dice, setDice] = useState<DiceId>(() => readKey(DICE_KEY, DICE.map(d => d.id), "ivory"));
@@ -379,10 +398,13 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     });
     if (seat === 0) keep(PIECE_KEY, id);
   };
+  const startMsg = () => mode === "power" ? "You go first. Power game: tap a card before you roll; any roll enters the board."
+    : mode === "race" ? "You go first. 5-minute race: when time is up, the player furthest along wins."
+    : quick ? "You go first. Quick game: any roll enters the board." : "You go first. Roll a 6 to enter the board.";
   const startPractice = () => {
     const names = localNames;
     setLocalNames(names); animatedN.current = null; disp.current = {}; overlay.current = {}; setBanner(null); setPanel("none");
-    setLocal(newGame(names.map((_, i) => i), quick)); setMsg(quick ? "You go first. Quick game: any roll enters the board." : "You go first. Roll a 6 to enter the board.");
+    setLocal(newGame(names.map((_, i) => i), quick || mode !== "classic", mode === "classic" ? undefined : mode, Date.now())); setLuckyPick(null); setMsg(startMsg());
     setSub("table");
   };
   /* Home's "Play again" (sessionStorage rc-autostart): start a game against the computer straight away with the saved
@@ -392,7 +414,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     if (saved || joinCode) return;
     const names = ["You", ...pickCharacters(bots)];
     setLocalNames(names); animatedN.current = null; disp.current = {}; overlay.current = {}; setBanner(null); setPanel("none");
-    setLocal(newGame(names.map((_, i) => i), quick)); setMsg(quick ? "You go first. Quick game: any roll enters the board." : "You go first. Roll a 6 to enter the board.");
+    setLocal(newGame(names.map((_, i) => i), quick || mode !== "classic", mode === "classic" ? undefined : mode, Date.now())); setLuckyPick(null); setMsg(startMsg());
     setSub("table");
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   /* A practice game is saved after every roll, so closing the app mid-game loses nothing. */
@@ -408,7 +430,18 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   useEffect(() => {
     if (online || !local || local.phase !== "playing" || animating || glBusy || turnOf(local) === 0) return;
     if (local.last && local.last.n !== animatedN.current) return;            // wait for the last move to be shown
-    const id = window.setTimeout(() => { setLocal(g => (g && turnOf(g) !== 0 ? roll(g, turnOf(g), rollDie(g.pos[turnOf(g)])) : g)); }, 700 * pace);
+    const id = window.setTimeout(() => {
+      const g = local, s = turnOf(g);
+      /* power game: the computer plays Swap when someone is well ahead, and Double now and then */
+      if (g.mode === "power" && g.streak === 0) {
+        const tg = swapTarget(g, s);
+        const card: Power | null = canPlay(g, s, "swap") && g.pos[tg] - g.pos[s] >= 12 ? "swap" : canPlay(g, s, "double") && g.pos[s] < 70 && Math.random() < .5 ? "double" : null;
+        if (card) { setLocal(playCard(g, s, card)); setMsg(cardMsg(s, card, tg)); sfx.pop(); return; }
+      }
+      let v = rollDie(g.pos[s]);
+      if (g.mode === "power" && g.lucky?.[s]) { const b = rollDie(g.pos[s]); if (landingOf(g, s, b) > landingOf(g, s, v)) v = b; }
+      setLocal(roll(g, s, v));
+    }, 700 * pace);
     return () => window.clearTimeout(id);
   }, [online, local, animating, glBusy]);
 
@@ -899,8 +932,38 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const doRoll = () => {
     if (!myTurn) return;
     unlock();
-    if (online) send({ t: "roll" }); else setLocal(g => (g ? roll(g, 0, rollDie(g.pos[0])) : g));
+    if (online) { send({ t: "roll" }); return; }
+    if (local?.mode === "power" && local.lucky?.[0]) { if (!luckyPick) setLuckyPick([rollDie(local.pos[0]), rollDie(local.pos[0])]); return; }
+    setLocal(g => (g ? roll(g, 0, rollDie(g.pos[0])) : g));
   };
+  const pickLucky = (v: number) => { setLuckyPick(null); setLocal(g => (g ? roll(g, 0, v) : g)); };
+  const cardMsg = (s: number, card: Power, tg: number) => {
+    const t = tableRef.current, who = t ? t.names[s] : "", you = s === 0;
+    if (card === "swap") return `${you ? "You swap" : who + " swaps"} places with ${t?.names[tg] ?? "the player ahead"}!`;
+    return you ? "Double is ready: your next roll moves twice as far." : `${who} played Double: the next roll moves twice as far.`;
+  };
+  const playMyCard = (card: Power) => {
+    if (!local || !myTurn || !canPlay(local, 0, card)) return;
+    const tg = swapTarget(local, 0);
+    setLocal(playCard(local, 0, card)); setMsg(cardMsg(0, card, tg)); sfx.pop();
+  };
+  /* tap another player's token picture to react with a sticker: in a room everyone sees it; the computer answers */
+  const sendReaction = (seat: number, sticker: string) => {
+    setReactTo(null);
+    if (online) { send({ t: "say", sticker }); return; }
+    showBubble(0, "", sticker, 3000);
+    charSay(seat, sticker === "clap" || sticker === "thumbsup" ? "youSix" : "youSnake", 1200, true);
+  };
+  /* 5-minute race: the clock ticks on screen; when time is up (after the move on screen ends) the furthest along wins */
+  const raceLeft = local?.mode === "race" && local.raceEnds ? Math.max(0, local.raceEnds - Date.now()) : null;
+  useEffect(() => {
+    if (online || !local || local.mode !== "race" || local.phase !== "playing" || sub !== "table") return;
+    const id = window.setInterval(() => {
+      setTick(n => n + 1);
+      if (Date.now() >= (local.raceEnds ?? 0) && !animating) { setLocal(g => (g ? endRace(g) : g)); setMsg("Time is up! The player furthest along wins."); }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [online, local, animating, sub]);
   useEffect(() => {
     if (sub !== "table") return;
     const k = (e: KeyboardEvent) => { if ((e.code === "Space" || e.key === "Enter") && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); doRoll(); } };
@@ -927,7 +990,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     reportGame("snakes", table.finished[0] === table.you ? "win" : "lose", { online, place: table.finished.indexOf(table.you) + 1, players: table.finished.length });
   }, [showEnd, table?.phase]);
   const chooseModel = (m: ModelId) => { if (modelLocked(m)) { setAskModel(m); return; } setAskModel(null); setModel(m); keep(MODEL_KEY, m); };
-  const chooseTheme = (t: ThemeId) => { setTheme(t); keep(THEME_KEY, t); };
+  const chooseTheme = (t: ThemeId) => { if (themeLocked(t)) { setAskTheme(t); return; } setAskTheme(null); setTheme(t); keep(THEME_KEY, t); };
   const chooseTable = (t: TableId) => { setTableColour(t); keep(TABLE_KEY, t); };
   const chooseDice = (d: DiceId) => { setDice(d); keep(DICE_KEY, d); };
   const chooseView = (v: "3d" | "flat") => { setView3d(v); keep(VIEW_KEY, v); if (v === "3d") setGlState(s => (s === "off" ? "idle" : s)); };
@@ -951,7 +1014,15 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
             </div>;
           })()}
           <small className="sl-sub">Colour</small>
-          <div className="sl-opts themes">{THEME_IDS.map(t => { const [a, b] = THEMES[t].swatch; return <button key={t} className={t === theme ? "on" : ""} aria-pressed={t === theme} onClick={() => chooseTheme(t)}><i className="sl-swatch" style={{ background: `conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0)` }} />{THEMES[t].name}</button>; })}</div>
+          <div className="sl-opts themes">{THEME_IDS.map(t => { const [a, b, c] = THEMES[t].swatch, fest = SHOP.some(x => x.id === `snakes-${t}`); return <button key={t} className={`${t === theme ? "on" : ""}${themeLocked(t) ? " locked" : ""}`} aria-pressed={t === theme} onClick={() => chooseTheme(t)}><i className="sl-swatch" style={{ background: fest ? `conic-gradient(${a} 0 25%,${c} 0 50%,${b} 0 75%,${c} 0)` : `conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0)` }} />{THEMES[t].name}{themeLocked(t) && <small className="sl-price"><Coin size={12} />{(SHOP.find(x => x.id === `snakes-${t}`)?.price ?? 0).toLocaleString("en-IN")}</small>}</button>; })}</div>
+          {askTheme && (() => {
+            const price = SHOP.find(x => x.id === `snakes-${askTheme}`)?.price ?? 0, need = price - wallet.coins;
+            return <div className="sl-buy" role="group" aria-label="Unlock board colour">
+              <p>Unlock the <b>{THEMES[askTheme].name}</b> festival board for <b className="sl-coinamt"><Coin size={18} />{price.toLocaleString("en-IN")}</b>?<br /><small>You have <span className="sl-coinamt"><Coin size={15} />{wallet.coins.toLocaleString("en-IN")}</span>{need > 0 ? `: ${need.toLocaleString("en-IN")} more to go. Coins come from games, missions and the daily gift.` : "."}</small></p>
+              <span>{need <= 0 && <button className="sl-buy-yes" onClick={() => { if (unlockLook(`snakes-${askTheme}`)) { const t = askTheme; setAskTheme(null); setTheme(t); keep(THEME_KEY, t); } }}>Unlock</button>}
+                <button className="sl-buy-no" onClick={() => setAskTheme(null)}>{need > 0 ? "OK" : "Not now"}</button></span>
+            </div>;
+          })()}
   </>;
   const diceOpts = <div className="sl-opts dice">{DICE.map(d => <button key={d.id} className={d.id === dice ? "on" : ""} aria-pressed={d.id === dice} onClick={() => chooseDice(d.id)}><span className={`sl-mini d-${d.id}`}><span className="sl-face"><Face v={5} /></span></span>{d.name}</button>)}</div>;
   const lookItems = {
@@ -967,7 +1038,8 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   };
   const startScreen = <PlayStart className="sl-mode" game="Snakes & Ladders" tagline="Climb the ladders, dodge the snakes, first to 100 wins."
     art={<SnakesArt />} meta="2–4 players"
-    variant={{ label: "Start rule", value: quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "roll a 6 to start" }, { id: "quick", name: "Quick", sub: "any roll starts" }], onChange: v => setQuick(v === "quick") }}
+    variant={{ label: "Game", value: mode !== "classic" ? mode : quick ? "quick" : "classic", options: [{ id: "classic", name: "Classic", sub: "6 to start" }, { id: "quick", name: "Quick", sub: "any roll" }, { id: "power", name: "Power", sub: "cards" }, { id: "race", name: "Race", sub: "5 minutes" }],
+      onChange: v => { const m = v === "power" || v === "race" ? v : "classic"; setModeState(m); keep(MODE_KEY, m); if (m === "classic") setQuick(v === "quick"); } }}
     look={isAppView() ? lookItems : undefined}
     onBack={onHome}
     vsComputer={{ count: bots, options: [1, 2, 3], onCount: setBots, onPlay: choosePracticeTokens, playLabel: "Choose tokens →" }}
@@ -1030,12 +1102,13 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const playerCard = (s: number) => {
     const r = rankOf(s), b = bubbles[s], now = rolling !== null ? rolling === s : playing && table.turn === s;
     return <li key={s} className={(now ? "turn " : "") + (r ? "done" : "")} aria-current={now ? "true" : undefined}>
-      <span className="sl-avatar" style={{ borderColor: COLORS[s] }} {...(online && s === table.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}><img src={pieceUrl(table.pieces[s])} alt={pieceById(table.pieces[s]).name} />
+      <span className={`sl-avatar${s !== table.you && mine ? " sl-av-tap" : ""}`} style={{ borderColor: COLORS[s] }} {...(online && s === table.you ? { "data-rcc-quick": "", title: "Hold for quick stickers" } : {})}
+        {...(s !== table.you && mine ? { role: "button", tabIndex: 0, "aria-label": `React to ${table.names[s]}`, onClick: () => setReactTo(r => (r === s ? null : s)), onKeyDown: (e: import("react").KeyboardEvent) => { if (e.key === "Enter") setReactTo(r => (r === s ? null : s)); } } : {})}><img src={pieceUrl(table.pieces[s])} alt={pieceById(table.pieces[s]).name} />
         {/* the player's own avatar, small on the token portrait (rooms: their choice; computers: an animal) */}
         <span className="sl-avbadge"><Avatar id={(online && view ? view.seats[s]?.av : null) || (s === table.you ? myAv : characterAvatar(table.names[s]) ?? `a${(s % 5) + 1}`)} size={20} name={table.names[s]} /></span></span>
       <span className="sl-info">
         <span className="sl-name">{label(table.names[s])}{s !== table.you && isReconnecting(table.names[s]) ? <em> · reconnecting</em> : table.away[s] && <em> · away</em>}</span>
-        <span className="sl-sq"><i className="sl-dot" style={{ background: COLORS[s] }} />{r ? <>{MEDAL[r - 1] && <AmbaroIcon name={MEDAL[r - 1]} size={16} />} {PLACE[r - 1]}</> : table.pos[s] ? table.pos[s] : "Start"}</span>
+        <span className="sl-sq">{local?.mode === "power" && !online && <span className="sl-hand" title="Power cards">{(local.cards?.[s] ?? []).length}<i aria-hidden="true" />{local.armed?.[s] && <em>×2</em>}</span>}<i className="sl-dot" style={{ background: COLORS[s] }} />{r ? <>{MEDAL[r - 1] && <AmbaroIcon name={MEDAL[r - 1]} size={16} />} {PLACE[r - 1]}</> : table.pos[s] ? table.pos[s] : "Start"}</span>
       </span>
       {now && <span className="sl-turn-tag">{s === table.you ? "Your turn" : "Turn"}</span>}
       {/* each player's die: yours glows on your turn and is the roll button (or press Space / Enter) */}
@@ -1044,6 +1117,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         aria-label={myTurn && s === table.you ? (table.streak > 0 ? "Roll the dice again" : "Roll the dice") : `${table.names[s]}'s dice${lastDie[s] ? `, showing ${lastDie[s]}` : ""}`}>
         <span className="sl-face flat"><Face v={lastDie[s] ?? 1} /></span>
       </button>
+      {reactTo === s && <span className="sl-react" role="menu" aria-label={`React to ${table.names[s]}`}>{REACTIONS.map(r => <button key={r} type="button" role="menuitem" onClick={() => sendReaction(s, r)}><img src={`/stickers/${r}.webp`} alt={r} width={40} height={40} /></button>)}</span>}
       {b && <span key={b.id} className={`sl-bubble ${b.sticker ? "stk" : [...b.text].length <= 2 ? "emoji" : ""}`} role="status">{b.sticker ? <img src={`/stickers/${b.sticker}.webp`} alt={`${label(table.names[s])} sent a sticker`} width={72} height={72} /> : b.text}</span>}
     </li>;
   };
@@ -1077,6 +1151,10 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
         <div className="sl-plane" style={geo ? planeStyle(geo) : { visibility: "hidden" }}><canvas className="sl-board" ref={boardRef} /></div>
         <div className="sl-plane snakes" style={geo ? planeStyle(geo) : { visibility: "hidden" }}><canvas ref={fxRef} /></div>
         <div className="sl-plane nums" style={geo ? planeStyle(geo) : { visibility: "hidden" }}><canvas ref={numRef} /></div>
+        {local?.mode === "power" && !online && <div className="sl-plane marks" style={geo ? planeStyle(geo) : { visibility: "hidden" }} aria-hidden="true">
+          {[...CARD_SQUARES].map(n => <i key={"c" + n} className="sl-mark card" style={{ left: `${(center(n).x + S * .24) / W * 100}%`, top: `${(center(n).y + S * .22) / W * 100}%` }} />)}
+          {[...LUCKY_SQUARES].map(n => <i key={"l" + n} className="sl-mark lucky" style={{ left: `${(center(n).x + S * .24) / W * 100}%`, top: `${(center(n).y + S * .22) / W * 100}%` }} />)}
+        </div>}
         <canvas className="sl-pieces" ref={piecesRef} style={geo ? { width: geo.sw + "px", height: geo.sh + "px" } : undefined} />
       </>}
       {banner && <div className={`sl-banner ${banner.big ? "big" : ""}`} role="status">{banner.text}</div>}
@@ -1095,6 +1173,19 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     <aside className="sl-right" aria-label="Your dice and actions" key={inRoom ? "room" : "cpu"} ref={chat.dock}>
       {mine && <ul className="sl-players sl-me">{playerCard(table.you)}</ul>}
       {myTurn && secsLeft !== null && <span className="timer-chip"><TurnTimer secs={secsLeft} onDark mine /></span>}
+      {((raceLeft !== null && playing) || (local?.mode === "power" && !online && playing) || luckyPick) && <div className="sl-extras">
+{raceLeft !== null && playing && <span className={`sl-race${raceLeft < 30000 ? " low" : ""}`} role="timer" aria-label="Time left in the race"><b>{Math.floor(raceLeft / 60000)}:{String(Math.floor(raceLeft / 1000) % 60).padStart(2, "0")}</b> left · furthest along wins</span>}
+      {local?.mode === "power" && !online && playing && <div className="sl-power" role="group" aria-label="Your power cards">
+        {(local.cards?.[0] ?? []).map((c, i) => <button key={c + i} type="button" className={`sl-pcard c-${c}`} disabled={c === "shield" || !(myTurn && canPlay(local, 0, c))} onClick={() => playMyCard(c)}>
+          <i aria-hidden="true" /><b>{POWER_INFO[c].name}</b><small>{c === "shield" ? "Works by itself" : c === "double" ? "Next roll ×2" : "Trade with the one ahead"}</small></button>)}
+        {local.armed?.[0] && <span className="sl-armed">Double ready</span>}
+        {!(local.cards?.[0] ?? []).length && !local.armed?.[0] && <small className="sl-nocards">No cards. Land on a gold card square to get one.</small>}
+      </div>}
+      {luckyPick && <div className="sl-lucky" role="dialog" aria-label="Lucky square: pick a die">
+        <b>Lucky square! Pick one</b>
+        <span>{luckyPick.map((v, i) => <button key={i} type="button" className={`sl-mini d-${dice}`} onClick={() => pickLucky(v)} aria-label={`Use ${v}${local ? `, to square ${landingOf(local, 0, v)}` : ""}`}><span className="sl-face"><Face v={v} /></span><small>→ {local ? landingOf(local, 0, v) || "Start" : ""}</small></button>)}</span>
+      </div>}
+      </div>}
       <div className={`sl-last${!animating && table.last?.via ? " via-" + table.last.via : ""}${animating ? " rolling" : ""}`}>
         <b className="sl-last-title">{table.last ? "Last turn" : "Ready"}</b>
         {(table.last || animating) && <div className="sl-last-roll"><span className={`sl-mini d-${dice}`}><span className="sl-face"><Face v={dieValue} /></span></span><strong>{animating ? "…" : dieValue}</strong></div>}
@@ -1140,7 +1231,9 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
     </div>}
     {panel === "rules" && <div className="sl-sheet sl-rules" role="dialog" aria-label="Rules">
       <b>House rules</b>
-      <ul><li>Roll a <b>6</b> to enter the board on square 1.</li><li>A <b>6</b> gives you another roll.</li><li><b>Three 6s in a row</b> cancel that whole turn — your token goes back to where the turn began.</li><li>Ladders lift you up; snakes swallow you and bring you down to their tail.</li><li>Land <b>exactly</b> on 100. A roll that goes past 100 doesn't move.</li><li>The game goes on after someone finishes: <b>1st, 2nd, 3rd</b>, until one player is left.</li>{online && <li>You have 15 seconds to roll, then the game rolls for you.</li>}</ul>
+      <ul><li>Roll a <b>6</b> to enter the board on square 1.</li><li>A <b>6</b> gives you another roll.</li><li><b>Three 6s in a row</b> cancel that whole turn — your token goes back to where the turn began.</li><li>Ladders lift you up; snakes swallow you and bring you down to their tail.</li><li>Land <b>exactly</b> on 100. A roll that goes past 100 doesn't move.</li><li>The game goes on after someone finishes: <b>1st, 2nd, 3rd</b>, until one player is left.</li>{online && <li>You have 15 seconds to roll, then the game rolls for you.</li>}
+        {local?.mode === "power" && !online && <><li><b>Power game:</b> any roll enters the board. Everyone starts with one card; land on a <b>gold card square</b> to get another (you can hold 2).</li><li><b>Double</b>: your next roll moves twice as far. <b>Swap</b>: trade places with the player just ahead. <b>Shield</b>: saves you from the next snake by itself.</li><li>Land on a <b>lucky square</b> (green clover) and your next roll is two dice: you pick one.</li></>}
+        {local?.mode === "race" && !online && <li><b>5-minute race:</b> any roll enters the board. When time is up, the player furthest along wins (anyone who reached 100 keeps their place).</li>}</ul>
       <button className="gold-button" onClick={() => setPanel("none")}>Close</button>
     </div>}
   </section>;

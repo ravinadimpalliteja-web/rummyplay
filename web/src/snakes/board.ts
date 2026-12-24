@@ -13,7 +13,7 @@ export type Pt = { x: number; y: number };
 
 /* ---------- board models and themes ---------- */
 export type ModelId = "tray" | "marble" | "inlay";
-export type ThemeId = "ivory" | "mint" | "sandstone" | "pearl";
+export type ThemeId = "ivory" | "mint" | "sandstone" | "pearl" | "diwali" | "monsoon" | "holi";
 export type Look = { model: ModelId; theme: ThemeId };
 export const MODELS: Record<ModelId, { name: string; blurb: string }> = {
   marble: { name: "Royal Marble", blurb: "Polished veined marble, engraved lines, gold border" },
@@ -26,6 +26,10 @@ export const THEMES: Record<ThemeId, { name: string; swatch: [string, string, st
   mint: { name: "Mint", swatch: ["#eef8f1", "#d3ebdc", "#136b4b"] },
   sandstone: { name: "Sandstone", swatch: ["#f9ead3", "#edd1aa", "#a4583a"] },
   pearl: { name: "Pearl", swatch: ["#f7f7fa", "#e4e6ef", "#56627a"] },
+  /* festival boards: bought with coins in the app (src/economy/rules.ts SHOP "snakes-diwali" and so on) */
+  diwali: { name: "Diwali", swatch: ["#fff1d6", "#f7c873", "#8a1c2b"] },
+  monsoon: { name: "Monsoon", swatch: ["#eef5f8", "#cfe2ea", "#2d5566"] },
+  holi: { name: "Holi", swatch: ["#fff6e8", "#f9c6dd", "#6b2fa3"] },
 };
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
 export const DEFAULT_LOOK: Look = { model: "marble", theme: "ivory" };
@@ -45,6 +49,12 @@ const BASE_PAL: Record<ThemeId, Omit<Pal, "groove" | "stone"> & { stoneRim: stri
     ink: "#2e1a0d", inkEdge: "rgba(255,250,240,.92)", metal: ["#fff1b8", "#d9aa4a", "#8f6418"], vein: "#c79c6c", stoneRim: "#ead2b0" },
   pearl: { tileA: "#f7f7fa", tileB: "#e3e6ef", grain: "#8a91a8", contrast: .45, rim: "#56627a", rimLight: "#8592ad", rimDark: "#2d3548", rimGrain: "#1a2030",
     ink: "#1d2333", inkEdge: "rgba(255,255,255,.94)", metal: ["#fff6d6", "#dcc07a", "#8f7430"], vein: "#9da3b8", stoneRim: "#dfe1ea" },
+  diwali: { tileA: "#fff1d6", tileB: "#f6c66e", grain: "#b8742a", contrast: .55, rim: "#8a1c2b", rimLight: "#c23a4b", rimDark: "#4d0b16", rimGrain: "#2e050c",
+    ink: "#3a0e0e", inkEdge: "rgba(255,248,232,.94)", metal: ["#fff1b8", "#e0ad3c", "#8f6418"], vein: "#d99a3a", stoneRim: "#f3d39a" },
+  monsoon: { tileA: "#eef5f8", tileB: "#cde1e9", grain: "#5c8797", contrast: .5, rim: "#2d5566", rimLight: "#4f8296", rimDark: "#14303b", rimGrain: "#0a1d25",
+    ink: "#13262e", inkEdge: "rgba(250,254,255,.94)", metal: ["#fff1b8", "#d9aa4a", "#8f6418"], vein: "#8fb2bf", stoneRim: "#d3e4eb" },
+  holi: { tileA: "#fff6e8", tileB: "#f8c4dc", grain: "#c06a9a", contrast: .5, rim: "#6b2fa3", rimLight: "#9a5fd1", rimDark: "#3a1260", rimGrain: "#230a3c",
+    ink: "#2b0f3f", inkEdge: "rgba(255,250,253,.94)", metal: ["#fff1b8", "#e6b84f", "#8f6418"], vein: "#d48ab3", stoneRim: "#f2d7ea" },
 };
 /** The colours for one model in one theme. The marble slab uses the theme's stone for its border; the other two a wooden rim. */
 export function palette(look: Look): Pal {

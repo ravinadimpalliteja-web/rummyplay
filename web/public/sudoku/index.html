@@ -6,6 +6,7 @@
     <script src="/app-mode.js"></script>
     <script src="/rc-rewards.js"></script>
     <script src="/rc-icons.js"></script>
+    <script src="/rc-gamebar.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ambaro">
 <meta property="og:title" content="Ambaro">
@@ -17,6 +18,7 @@
 <title>Sudoku · Ambaro</title>
 <meta name="theme-color" content="#FBF7EE">
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/rc-ui.css">
 <style>
 /* Royal Club Sudoku — ivory design D: ivory base with a faint jaali pattern, emerald and gold,
    saffron only on what you tap or need to notice. One screen: board, number pad, tools. */
@@ -109,6 +111,10 @@ h1{margin:0;font:700 30px/1.15 var(--display);color:var(--emerald)}
 .hud .clock{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-weight:800;color:var(--emerald)}
 .hud .clock button{height:30px;width:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
 .hud .clock svg{width:14px;height:14px}
+.hud em{font-style:normal;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-right:4px}
+.hud .filled{color:var(--muted);font-weight:700}
+.sd-prog{width:var(--bw);height:5px;border-radius:3px;background:rgba(0,0,0,.12);overflow:hidden;margin:-2px 0 2px}
+.sd-prog i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#C9A24A,#FFE29A);transition:width .3s}
 .board-wrap{position:relative;width:var(--bw);height:var(--bw)}
 .board{width:100%;height:100%;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:var(--card);border:2.5px solid var(--emerald);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .cell{position:relative;border:0;padding:0;margin:0;background:transparent;border-right:1px solid #E2D7BD;border-bottom:1px solid #E2D7BD;display:grid;place-items:center;font:700 calc(var(--bw) / 15) var(--body);color:var(--emerald)}
@@ -359,8 +365,10 @@ html body .brand .rc-el + span strong{display:none}
     <div class="hud">
       <span class="lvl" id="lvlName"></span>
       <span class="mist" id="mistakes"></span>
-      <span class="clock"><span id="clock">0:00</span><button type="button" id="pauseBtn" aria-label="Pause"></button></span>
+      <span class="filled" id="filled"></span>
+      <span class="clock"><em>Time</em><span id="clock">0:00</span><button type="button" id="pauseBtn" aria-label="Pause"></button></span>
     </div>
+    <div class="sd-prog" aria-hidden="true"><i id="progFill"></i></div>
     <div class="race-strip" id="raceStrip" hidden aria-live="polite"></div>
     <div class="board-wrap">
       <div class="board" id="board" role="grid" aria-label="Sudoku board"></div>
@@ -576,6 +584,7 @@ html body .brand .rc-el + span strong{display:none}
     try { if (!(window.history.state && window.history.state.rcSudoku === 'game')) window.history.pushState({ rcSudoku: 'game' }, ''); } catch { /* history not available */ }
     paused = false; tickStart = Date.now();
     $('lvlName').textContent = (game.race ? 'Race · ' : game.daily ? 'Daily · ' : '') + S.LEVELS[game.level].name;
+    if (sdBar) sdBar.setSub($('lvlName').textContent);
     if (sel < 0 || game.puzzle[sel]) sel = game.grid.findIndex((v, i) => !v || v !== game.solution[i]);
     buildBoard(); size(); render(); startTimer();
   }
@@ -587,7 +596,7 @@ html body .brand .rc-el + span strong{display:none}
   function size() {
     const W = Math.min(innerWidth - 24, 1000), H = innerHeight - 54 - 20;
     const land = matchMedia('(orientation:landscape) and (min-width:700px)').matches;
-    const strip = game && game.race ? 76 : 0;
+    const strip = (game && game.race ? 76 : 0) + (document.querySelector('.rc-gbar') && innerHeight > 700 ? 34 : 0);   // short phones: compact chips, the board keeps its size   // the app's info chips and progress bar
     const bw = land ? Math.min(H - 40 - (strip ? 56 : 0), W - 300, 560) : Math.min(W, H - 230 - strip, 540);
     document.documentElement.style.setProperty('--bw', Math.max(260, Math.floor(bw)) + 'px');
   }
@@ -618,7 +627,10 @@ html body .brand .rc-el + span strong{display:none}
     }
     $('game').classList.toggle('notes-on', notesMode);
     $('notesBtn').setAttribute('aria-pressed', String(notesMode));
-    $('mistakes').textContent = `Mistakes ${game.mistakes}/${MAX_MISTAKES}`;
+    $('mistakes').innerHTML = `<em>Mistakes</em><b>${game.mistakes} / ${MAX_MISTAKES}</b>`;
+    const filled = g.filter((v, i) => v && v === game.solution[i]).length;
+    $('filled').innerHTML = `<em>Filled</em><b>${filled} / 81</b>`;
+    $('progFill').style.width = `${Math.round(filled / 81 * 100)}%`;
     $('mistakes').classList.toggle('warn', game.mistakes >= MAX_MISTAKES - 1);
     $('hintBadge').textContent = game.hints; $('hintBadge').classList.toggle('off', !game.hints);
     $('undoBtn').disabled = !history.length;
@@ -724,6 +736,16 @@ html body .brand .rc-el + span strong{display:none}
   /* end: the game's result (solved, three mistakes): a dark-and-gold card at the bottom with the board still visible above
      it, like every game's ending. Other sheets stay a centred dialog. */
   function sheet(html, end) { $('sheet').innerHTML = html; $('overlay').classList.toggle('end', !!end); $('overlay').hidden = false; }
+  /* The app's top bar (rc-gamebar.js): back · Sudoku / Daily · Medium · sound · ⋯ */
+  const sdBar = document.documentElement.classList.contains('rc-app') && window.rcGameBar ? rcGameBar.mount({
+    title: 'Sudoku', before: document.querySelector('.app > .top'), sound: $('soundBtn'),
+    onBack: () => $('clubLink').click(),
+    more: [
+      { label: 'Restart this puzzle', icon: 'restart', hidden: () => !inGame() || !!(game && game.race), onClick: () => sheet('<h2>Restart this puzzle?</h2><p>Your numbers and the time start again from zero.</p><button class="btn primary" type="button" data-act="retry">Yes, restart</button><button class="btn ghost" type="button" data-act="keep">Keep playing</button>') },
+      { label: 'New game', icon: 'plus', hidden: () => !!(game && game.race), onClick: backToMenu },
+      { label: 'How to play', icon: 'rules', onClick: () => sheet('<h2>How to play</h2>' + document.querySelector('.howto ul').outerHTML + '<button class="btn primary" type="button" data-act="keep">Got it</button>') },
+    ],
+  }) : null;
   function closeSheet() { $('overlay').hidden = true; $('overlay').classList.remove('end'); }
   function win() {
     game.elapsed = elapsed(); game.done = true; stopTimer(); store.set(GAME_KEY, game);

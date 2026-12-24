@@ -179,8 +179,9 @@
     <button class="rc-bar-back" id="leaveGame" type="button" aria-label="Leave the game"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <span class="rc-bar-brand"><img src="../brand/badge-logo-small.webp" alt="" width="320" height="269"><span class="rc-bar-name"><strong>EKAH</strong><small id="meta"></small></span></span>
     <span class="rc-bar-tools">
-      <button class="rc-ibtn" id="helpBtn" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17h.01"/></svg></button>
+      <button class="rc-ibtn" id="helpBtn" type="button" aria-label="How to play" title="How to play" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17h.01"/></svg></button>
       <button class="rc-ibtn" id="muteBtn" type="button" aria-label="Sound" aria-pressed="true"></button>
+      <span class="rc-more" id="gameMore"><button class="rc-ibtn" type="button" aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></span>
     </span>
   </div>
   <div class="arena" id="arena">
@@ -209,7 +210,7 @@
     </div>
     <div class="hand" id="hand" aria-label="Your cards"></div>
   </div>
-  <div class="rc-dock ek-dock" id="chatDock"></div>
+  <div class="rc-dock rc-dock3 ek-dock" id="chatDock"></div>
 </section>
 
 <div class="overlay hidden" id="pickerOverlay" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
@@ -269,6 +270,11 @@
 <script src="/rc-characters.js"></script>
 <script src="/rc-filter.js"></script>
 <script src="/rc-chat.js"></script>
+<script src="/rc-gamebar.js"></script>
+<script>rcGameBar.more(document.getElementById("gameMore"), [
+  { label: "How to play", icon: "rules", onClick: function () { document.getElementById("helpBtn").click(); } },
+  { label: "Leave game", icon: "leave", danger: true, onClick: function () { document.getElementById("leaveGame").click(); } }
+]);</script>
 <script src="engine.js"></script>
 <script src="client.js"></script>
 </body>

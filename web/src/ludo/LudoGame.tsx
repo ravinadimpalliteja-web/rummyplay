@@ -824,7 +824,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     <p className="rs-note">Same rules either way. For a room, the host's choice counts.</p>
   </div>;
   if (turnCode && !view) return <section className="ld-screen ld-turnopen">
-    <GameBar game="Ludo" chip={<span className="rc-chip plain">BY TURNS</span>} onBack={leaveTurn} backLabel="Back to My games" className="ld-bar" />
+    <GameBar game="Ludo" where="By turns" onBack={leaveTurn} backLabel="Back to My games" className="ld-bar" />
     <div className="ld-turnopen-box">
       {roomMsg ? <><p>{roomMsg}</p><button className="gold-button" onClick={leaveTurn}>Back to My games</button></> : <p>Opening your game…</p>}
     </div>
@@ -901,6 +901,7 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
     if (t.mode === "pass") return seat === 0 ? myAv : `p${(seat + 2) % 6}`;
     return t.bots[seat] ? (characterAvatar(t.names[seat]) ?? ["a1", "a2", "a3", "a4", "a5"][seat % 5]) : `p${seat % 6}`;
   };
+  const dockDie = t.mode !== "pass" && t.you != null && t.order.includes(t.you);
   const seatCard = (ci: number) => {
     const { color, seat } = seatAt(ci);
     if (seat == null) return <div key={ci} className="ld-seat off" style={{ "--c": `var(--ld-${color})` } as CSSProperties}>
@@ -919,11 +920,12 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
           <em>{rank >= 0 ? ORD[rank] : `${homeN}/${each}`}</em>
         </span>
       </div>
-      {/* each player's die: yours glows on your turn and is the roll button (or press Space / Enter) */}
-      <button type="button" ref={el => { dieEls.current[seat] = el; }} className={`ld-sdie d-${dice}${mine ? " ready" : ""}${turn ? " live" : ""}`}
+      {/* each player's die: yours glows on your turn and is the roll button (or press Space / Enter). In games with a
+          bottom dock your own die sits in the dock's middle card instead (Chat · your turn · Stickers). */}
+      {!(dockDie && seat === t.you) && <button type="button" ref={el => { dieEls.current[seat] = el; }} className={`ld-sdie d-${dice}${mine ? " ready" : ""}${turn ? " live" : ""}`}
         disabled={!mine} onClick={doRoll} aria-label={mine ? "Roll the dice" : `${t.names[seat]}'s dice${lastDie[seat] ? `, showing ${lastDie[seat]}` : ""}`}>
-        <span className="ld-face"><Face v={lastDie[seat] ?? 0} /></span>
-      </button>
+        <span className="ld-face"><Face v={lastDie[seat] ?? 6} /></span>
+      </button>}
       {turn && ready && seat === t.turn && <span className="ld-seat-timer"><TurnTimer secs={secsLeft} small mine={seat === t.you} /></span>}
     </div>;
   };
@@ -934,9 +936,30 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
   const hint = t.stage === "gameEnd" ? "Game over"
     : canRoll ? (t.mode === "pass" ? `${turnName}: tap the dice` : t.sixes > 0 ? "Tap the dice to roll again" : "Tap the dice to roll")
     : holdsTurn && t.stage === "move" && !animating ? "Tap a glowing token" : animating ? "Moving…" : `${turnName}'s turn`;
-  return <section className="ld-screen">
+  /* The bottom dock's middle card: whose turn it is, and (in games with a dock die) your die, which is the roll button. */
+  const turnSeat = rollingSeat ?? t.turn;
+  const dockMid = t.stage === "gameEnd" || turnSeat == null || !t.names[turnSeat] ? <div className="ld-dmid rc-dmid idle" /> : (() => {
+    const mineTurn = turnSeat === t.you && t.mode !== "pass", mine = canRoll && turnSeat === t.turn;
+    const line = t.mode === "pass" ? hint
+      : mineTurn ? (canRoll ? "Tap to roll" : holdsTurn && t.stage === "move" && !animating ? "Tap a glowing token" : animating ? "Moving…" : "Your turn")
+      : t.stage === "roll" || rollingSeat != null ? "is rolling…" : "is moving…";
+    const color = t.colors[turnSeat];
+    return <div className={`ld-dmid rc-dmid${mineTurn ? " mine" : ""}${mine ? " ready" : ""}`} style={{ "--c": `var(--ld-${color})` } as CSSProperties}>
+      {mineTurn && <span className="rc-dmid-tag">YOUR TURN</span>}
+      <span className="ld-dmid-av"><Avatar id={avOf(turnSeat)} size={38} name={t.names[turnSeat]} /></span>
+      <span className="rc-dmid-txt"><b>{mineTurn ? "You" : label(t.names[turnSeat])}</b><small>{line}</small></span>
+      {dockDie && (mineTurn
+        ? <button type="button" ref={el => { dieEls.current[turnSeat] = el; }} className={`ld-sdie d-${dice}${mine ? " ready" : ""} live`}
+            disabled={!mine} onClick={doRoll} aria-label={mine ? "Roll the dice" : `Your dice${lastDie[turnSeat] ? `, showing ${lastDie[turnSeat]}` : ""}`}>
+            <span className="ld-face"><Face v={lastDie[turnSeat] ?? 6} /></span>
+          </button>
+        : <span className={`ld-sdie d-${dice} wait`} aria-hidden="true"><span className="ld-face"><Face v={lastDie[turnSeat] ?? 6} /></span></span>)}
+    </div>;
+  })();
+  return <section className={`ld-screen${reduced ? " ld-calm" : ""}`}>
     <PieceDefs />
-    <GameBar game="Ludo" chip={byTurns ? <span className="rc-chip plain">BY TURNS</span> : online && view ? <RoomChip code={view.code} pass={view.passcode} game="Ludo" invite={inviteText("Ludo", "ludo", view.code, view.passcode)} /> : <span className="rc-chip plain">{t.mode === "pass" ? "PASS & PLAY" : "VS COMPUTER"}</span>}
+    <GameBar game="Ludo" chip={!byTurns && online && view ? <RoomChip code={view.code} pass={view.passcode} game="Ludo" invite={inviteText("Ludo", "ludo", view.code, view.passcode)} /> : undefined}
+      where={byTurns ? "By turns" : t.mode === "pass" ? "Pass & play" : "vs Computer"}
       onBack={byTurns ? leaveTurn : () => setSub(online ? "room" : "lobby")} backLabel={byTurns ? "Back to My games" : online ? "Back to the room" : "Back to the lobby"} className="ld-bar">
       <IconButton label={sound ? "Sound on" : "Sound off"} pressed={sound} onClick={() => { const v = !sound; setSound(v); try { window.localStorage.setItem("rc-ludo-sound", v ? "on" : "off"); } catch { /* ignore */ } }}><SoundIcon on={sound} /></IconButton>
       <MoreMenu items={[
@@ -1025,11 +1048,12 @@ export default function LudoGame({ onHome, joinCode, joinPass, turnCode, onMyGam
           {byTurns && !holdsTurn && t.stage !== "gameEnd" && !animating && <small className="ld-turnline">⏳ {label(turnName)}'s turn · {timeLeft(view?.turns?.due ?? null) || hoursText} to move</small>}</p>}
       <span className="ld-grow" />
       {t.mode === "pass"
-        ? <div className="rc-dock ld-bottom">
-            <button type="button" className="rc-pill" onClick={() => setSheet("rules")}><RulesIcon />Rules</button>
-            <button type="button" className="rc-pill" onClick={() => setSheet("style")}><PaletteIcon />Style</button>
+        ? <div className="rc-dock rc-dock3 ld-bottom">
+            <button type="button" className="rc-pill rcc-chat" onClick={() => setSheet("rules")}><RulesIcon />Rules</button>
+            {dockMid}
+            <button type="button" className="rc-pill rcc-stk" onClick={() => setSheet("style")}><PaletteIcon />Style</button>
           </div>
-        : <div className="rc-dock ld-bottom" key={online ? "room" : "cpu"} ref={chat.dock} />}
+        : <div className="rc-dock rc-dock3 ld-bottom" key={online ? "room" : "cpu"} ref={chat.dock}>{dockMid}</div>}
     </div>
     {sheet !== "none" && <div className="ld-backdrop" onClick={() => setSheet("none")} />}
     {sheet === "rules" && <div className="ld-sheet" role="dialog" aria-label="Rules">

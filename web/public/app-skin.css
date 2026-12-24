@@ -692,3 +692,64 @@ html.as-kit.rc-skin-chess #dailyLink{padding-top:9px !important;padding-bottom:9
 html.as-kit.rc-skin-chess #dailyLink .learn-txt{flex-direction:row !important;flex-wrap:wrap;align-items:baseline;column-gap:8px}
 /* EKAH: the empty name box */
 html.rc-skin-ekah #name::placeholder{font-size:15px !important;font-weight:600 !important;font-style:italic;opacity:.75 !important}
+
+/* One top bar for every game (rc-gamebar.js): in the app the shared bar takes the place of the page's own header on
+   the game screen; the lobby keeps its banner. */
+html.rc-app .app:has(>.rc-gbar)>.top{display:none !important}
+html.rc-app .app:has(#setup:not([hidden]))>.rc-gbar{display:none !important}
+/* Word Puzzle keeps its own level bar (it has the coin count), drawn like the shared game bar: rounded-square gold-edged
+   buttons, name on the left in Cinzel with one gold uppercase line under it. */
+html.rc-app.rc-skin-words #level .bar{padding:max(8px,env(safe-area-inset-top)) 10px 6px;gap:8px;min-height:56px}
+html.rc-app.rc-skin-words #level .gbtn{border-radius:14px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1.5px rgba(255,226,154,.55),0 4px 0 rgba(0,0,0,.3);color:#FFE29A}
+html.rc-app.rc-skin-words #level .where{text-align:left}
+html.rc-app.rc-skin-words #level .where b{font:700 20px/1.05 "Cinzel",Georgia,serif;letter-spacing:.04em;color:#FFF3D6}
+html.rc-app.rc-skin-words #level .where span{font:800 11px/1.3 "Baloo 2",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#E9C46A}
+html.rc-app.rc-skin-words #level .coin{height:36px;font-size:15px;padding:0 10px 0 4px}
+html.rc-app.rc-skin-words #level .coin img{width:26px;height:26px}
+/* Sudoku table (G2): three info chips (mistakes · filled · time) with a gold progress bar under them, and taller number
+   keys. The level name moved up into the top bar. */
+html.rc-app.rc-skin-sudoku #game .hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.rc-app.rc-skin-sudoku #game .hud #lvlName{display:none}
+html.rc-app.rc-skin-sudoku #game .hud>:is(.mist,.filled,.clock){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:44px;padding:4px 6px;border-radius:12px;
+  background:rgba(0,0,0,.25);border:1px solid rgba(233,196,106,.35);box-sizing:border-box;font:800 16px/1.15 'Baloo 2',sans-serif;font-variant-numeric:tabular-nums}
+html.rc-app.rc-skin-sudoku #game .hud em{margin:0;font:800 10px/1.2 'Baloo 2',sans-serif;letter-spacing:.12em;color:#E9C46A !important;opacity:1}
+html.rc-app.rc-skin-sudoku #game .hud .clock{position:relative;flex-direction:column}
+html.rc-app.rc-skin-sudoku #game .hud .clock #pauseBtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px}
+html.rc-app.rc-skin-sudoku #game .hud .clock #pauseBtn svg{width:12px;height:12px}
+html.rc-app.rc-skin-sudoku #game .hud .mist.warn b{color:#FF9C8F !important}
+html.rc-app.rc-skin-sudoku #game .sd-prog{background:rgba(0,0,0,.3);margin:2px 0 4px}
+html.rc-app.rc-skin-sudoku #game .num{min-height:clamp(48px,8.5svh,70px);align-content:center}
+:root.rc-ivory.rc-app.rc-skin-sudoku #game .hud>:is(.mist,.filled,.clock){background:#FFFDF8;border-color:#C9A24A}
+:root.rc-ivory.rc-app.rc-skin-sudoku #game .hud,:root.rc-ivory.rc-app.rc-skin-sudoku #game .hud *{color:var(--iv-ink,#2A1A10) !important}
+:root.rc-ivory.rc-app.rc-skin-sudoku #game .hud em{color:#8A5A0A !important}
+:root.rc-ivory.rc-app.rc-skin-sudoku #game .sd-prog{background:rgba(90,6,18,.12)}
+/* Royal Ivory: the level bar becomes the maroon band the other five games have, and the tool labels get ink colour */
+:root.rc-ivory.rc-app.rc-skin-words #level .bar{background:var(--iv-band,#7A1F2B);border-radius:0 0 18px 18px;box-shadow:0 6px 14px rgba(90,6,18,.22);margin:0 0 6px}
+:root.rc-ivory.rc-app.rc-skin-words #level .where b{color:var(--iv-gold-on-band,#FFE29A)}
+:root.rc-ivory.rc-app.rc-skin-words #level .where span{color:#F3D6A8}
+:root.rc-ivory.rc-app.rc-skin-words #level .gbtn,:root.rc-ivory.rc-app.rc-skin-words #level .coin{background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1.5px rgba(255,226,154,.5);color:#FFE29A}
+:root.rc-ivory.rc-app.rc-skin-words #level .coin{color:#FFF8EA}
+:root.rc-ivory.rc-app.rc-skin-words #level .tool{color:var(--iv-maroon,#7A1F2B)}
+/* LOOK · tap to change (G4): the same picture tiles as Ludo and Snakes in the Chess and EKAH lobbies — a preview on top,
+   then what it is and the current choice */
+.as-looks .as-tile2{align-items:center;text-align:center;gap:2px;padding:6px 6px 8px}
+.as-looks .as-tv{display:contents}
+.as-looks :is(.as-sq,.as-fan,.as-pv){order:0;width:100% !important;height:46px !important;margin-bottom:4px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25);box-shadow:none}
+.as-looks .as-sq{box-shadow:inset 0 0 0 1.5px rgba(255,226,154,.5)}
+.as-looks .as-tl{order:1;font:800 13.5px 'Baloo 2',sans-serif;letter-spacing:0;text-transform:none;color:inherit}
+.as-looks .as-tn{order:2;flex:none;max-width:100%;font:700 12px 'Baloo 2',sans-serif;color:#E9C46A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-looks :is(.as-ch,.as-go){display:none}
+.as-looks .as-pv .look-sw{width:100%;height:100%;border-radius:0;background-size:23px 23px !important;background-position:0 0,11.5px 11.5px !important}
+.as-looks .as-pv .look-pc{width:42px;height:42px}
+:root.rc-ivory .as-looks .as-tl{color:#3A1408}
+:root.rc-ivory .as-looks .as-tn{color:#8A1E30}
+:root.rc-ivory .as-looks :is(.as-fan,.as-pv){background:#F4EAD6}
+@media (max-height:700px){.as-looks :is(.as-sq,.as-fan,.as-pv){height:38px !important}}
+@media (max-height:700px){
+  html.rc-app.rc-skin-sudoku #game .hud>:is(.mist,.filled,.clock){min-height:32px;flex-direction:row;gap:5px;padding:2px 6px;font-size:14px}
+  html.rc-app.rc-skin-sudoku #game .hud .clock{flex-direction:row}
+  html.rc-app.rc-skin-sudoku #game .hud .clock #pauseBtn{position:static;transform:none;width:24px;height:24px}
+  html.rc-app.rc-skin-sudoku #game .hud em{font-size:9px;letter-spacing:.06em}
+  html.rc-app.rc-skin-sudoku #game .sd-prog{height:4px;margin:0 0 2px}
+  html.rc-app.rc-skin-sudoku #game .num{min-height:0}
+}

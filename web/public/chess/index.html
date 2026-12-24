@@ -18,6 +18,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#06231a">
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/rc-ui.css">
 <style>
 /* Layout: one-screen app. Portrait: opponent bar, board, your bar, moves, actions. Landscape: board left, panel right.
    Royal Club's single deliberate look: deep emerald room, ivory and emerald board, gold accents. */
@@ -439,6 +440,24 @@ html body .club-back{flex:none}
   :is(:root.rc-ivory.rc-skin-chess,:root) body[data-board-theme="marble"] #game#game .board-wrap { padding: 2px !important; background: linear-gradient(145deg,#f6dc8e,#b8862e 40%,#6b4a12 75%,#e6c36a) !important; }
   :is(:root.rc-ivory.rc-skin-chess,:root) body[data-board-theme="marble"] #game#game .moves { background: rgba(14,22,80,.6) !important; border-bottom: 1px solid #c9a24a88 !important; }
 }
+/* G2 · the table uses the whole screen: a thin moves strip, and the toolbar as big gold-edged buttons that are easy to see
+   and press (PGN moved to the ⋯ menu in the top bar). */
+@media (max-width:699px) and (orientation:portrait) {
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .moves { min-height: 30px; padding: 3px 12px; font-size: 12.5px; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .actions { gap: 6px; padding: 8px 8px 4px; border-top: 0; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act { min-height: 62px; gap: 4px; align-content: center; padding: 6px 0 !important;
+    border: 1.5px solid rgba(233,196,106,.55) !important; border-radius: 14px !important; background: rgba(0,0,0,.28) !important; box-shadow: 0 4px 0 rgba(0,0,0,.3) !important;
+    font: 800 12.5px 'Baloo 2', sans-serif !important; color: #FFE29A !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act svg { width: 24px; height: 24px; color: #FFE29A; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.3) !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act:disabled { opacity: .45; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act.warn { background: linear-gradient(180deg,#E5383B,#B3201F) !important; border-color: transparent !important; color: #fff !important; }
+  :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act.warn svg { color: #fff; }
+  :root.rc-ivory.rc-skin-chess body #game#game .act { background: #FFFDF8 !important; border-color: #C9A24A !important; color: var(--iv-maroon, #7A1F2B) !important; box-shadow: 0 4px 0 rgba(90,6,18,.18) !important; }
+  :root.rc-ivory.rc-skin-chess body #game#game .act svg { color: var(--iv-maroon, #7A1F2B); }
+  :root.rc-ivory.rc-skin-chess body #game#game .act.warn { background: linear-gradient(180deg,#E5383B,#B3201F) !important; color: #fff !important; }
+  @media (max-height:680px) { :is(:root.rc-ivory.rc-skin-chess,:root) body #game#game .act { min-height: 50px; gap: 2px; } }
+}
 </style>
 </head>
 <body>
@@ -526,7 +545,7 @@ html body .club-back{flex:none}
         <div class="side" id="sideBottom"></div>
       </div>
     </div>
-    <div class="rc-dock ch-dock" id="chatDock"></div>
+    <div class="rc-dock rc-dock3 ch-dock" id="chatDock"></div>
   </section>
 </div>
 
@@ -555,6 +574,7 @@ html body .club-back{flex:none}
 <script src="/rc-characters.js"></script>
 <script src="/rc-filter.js"></script>
 <script src="/rc-chat.js"></script>
+<script src="/rc-gamebar.js"></script>
 <script src="/rc-coach.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
@@ -578,7 +598,7 @@ html body .club-back{flex:none}
   const validThemes = ['tournament', 'emerald', 'walnut', 'slate', 'sandstone', 'ocean', 'marble'];
   const THEME_NAMES = { tournament: 'Tournament', emerald: 'Emerald Classic', walnut: 'Classic Wood', slate: 'Slate Classic', sandstone: 'Sandstone Light', ocean: 'Ocean Classic', marble: 'Marble' };
   /* Coin looks that stay open while we test them (they still show in the shop with their price) */
-  const OPEN_FOR_TESTING = ['board-marble', 'marblegold', 'royalmarble'];
+  const OPEN_FOR_TESTING = [];   // testers see every look unlocked through the testers list (wallet mirror)
   const lookLocked = (id) => { const L = window.rcLooks; return OPEN_FOR_TESTING.indexOf(id) < 0 && !!(L && L.item('chess-' + id) && !L.owned('chess-' + id)); };
   const savedTheme = store.get(THEME_KEY);
   const initialTheme = validThemes.includes(savedTheme) ? savedTheme : 'tournament';
@@ -1060,8 +1080,35 @@ html body .club-back{flex:none}
     return `${name === 'You' ? 'You win' : name + ' wins'} ${why}.`;
   }
 
+  /* The app's top bar (rc-gamebar.js): back · Chess / who you play · sound · ⋯ (the old header stays for the website) */
+  const chessBar = document.documentElement.classList.contains('rc-app') && window.rcGameBar ? rcGameBar.mount({
+    title: 'Chess', before: document.querySelector('.app > .top'), sound: $('soundBtn'),
+    onBack: () => $('clubLink').click(),
+    more: [
+      { label: 'Board & pieces', icon: 'palette', onClick: () => $('themeOpen').click() },
+      { label: 'Flip board', icon: 'flip', hidden: () => !game || $('game').hidden, onClick: () => { const b = $('aFlip'); if (b) b.click(); } },
+      { label: 'Game record (PGN)', icon: 'list', hidden: () => !game || $('game').hidden || !g.history().length, onClick: () => showPgn() },
+      { label: 'Learn chess', icon: 'rules', onClick: () => { const l = $('learnLink'); if (l) l.click(); } },
+    ],
+  }) : null;
+  function barSub() {
+    if (!game) return '';
+    if (game.mode === 'online') return game.turns ? 'By turns' : 'Online room';
+    if (game.mode === 'ai') { const opp = game.human === 'w' ? 'b' : 'w'; return 'vs ' + String(game.names[opp] || 'Computer'); }
+    return 'Pass & play';
+  }
+
   function render() {
     if (!game) return;
+    if (chessBar) chessBar.setSub(barSub());
+    /* rooms: the bottom dock's middle card says whose move it is (Chat · your move · Stickers) */
+    if (game.mode === 'online') {
+      const dock = $('chatDock'); let mid = dock.querySelector('.rc-dmid');
+      if (!mid) { mid = document.createElement('div'); mid.className = 'rc-dmid'; dock.appendChild(mid); }
+      const over = !!result(), mine = !over && g.turn() === game.human;
+      mid.className = 'rc-dmid' + (mine ? ' mine' : '') + (over ? ' idle' : '');
+      mid.innerHTML = over ? '' : (mine ? '<span class="rc-dmid-tag">YOUR MOVE</span>' : '') + '<span class="rc-dmid-txt"><b>' + (mine ? 'You' : esc(game.names[g.turn()])) + '</b><small>' + (mine ? (g.inCheck() ? 'Check! Your move' : 'Your move') : 'is thinking…') + '</small></span>';
+    }
     const bottom = orient, top = orient === 'w' ? 'b' : 'w';
     const hist = g.history(), last = hist[hist.length - 1];
     const r = result();
@@ -1076,7 +1123,6 @@ html body .club-back{flex:none}
           <button class="act ${offerTheirs ? 'warn' : ''}" id="aDraw" type="button" ${r ? 'disabled' : ''}>${ICONS.hint}${offerTheirs ? 'Accept draw' : offerMine ? 'Cancel offer' : 'Offer draw'}</button>
           <button class="act" id="aFlip" type="button">${ICONS.flip}Flip</button>
           <button class="act ${resignArmed ? 'warn' : ''}" id="aResign" type="button" ${r ? 'disabled' : ''}>${ICONS.flag}${resignArmed ? 'Sure?' : 'Resign'}</button>
-          <button class="act" id="aPgn" type="button" ${hist.length ? '' : 'disabled'}>${ICONS.pgn}PGN</button>
           <button class="act" id="aNew" type="button">${ICONS.undo}${game.turns ? 'My games' : 'Leave'}</button>
         </div>` + (game.turns && !r && hist.length && g.turn() !== game.human
           ? `<div class="sent" role="status"><b>Move sent to ${esc(game.names[g.turn()])} ✓</b><small>⏳ ${esc(game.names[g.turn()])}'s turn · ${esc(timeLeftText(game.turns.due) || hoursText(game.turns.hours))} to move. We'll tell you when it's your turn.</small><div><button class="gold" id="sMine" type="button">My games</button><button class="ghost" id="sHome" type="button">Back to Home</button></div></div>`
@@ -1084,7 +1130,7 @@ html body .club-back{flex:none}
       if ($('sMine')) { $('sMine').onclick = () => exitTurn('friends'); $('sHome').onclick = () => exitTurn(''); }
       $('aDraw').onclick = () => room && room.send({ t: 'draw' });
       $('aFlip').onclick = () => { orient = orient === 'w' ? 'b' : 'w'; render(); };
-      $('aResign').onclick = resign; $('aPgn').onclick = showPgn; $('aNew').onclick = () => leaveOnline(true);
+      $('aResign').onclick = resign; $('aNew').onclick = () => leaveOnline(true);
     } else {
     $('panel').innerHTML = movesHTML(hist) +
       `<div class="actions">
@@ -1092,11 +1138,10 @@ html body .club-back{flex:none}
         <button class="act" id="aHint" type="button" ${canHint ? '' : 'disabled'} aria-label="Hint, ${hintsLeft} left">${ICONS.hint}Hint · ${hintsLeft}</button>
         <button class="act" id="aFlip" type="button">${ICONS.flip}Flip</button>
         <button class="act ${resignArmed ? 'warn' : ''}" id="aResign" type="button" ${r ? 'disabled' : ''}>${ICONS.flag}${resignArmed ? 'Sure?' : 'Resign'}</button>
-        <button class="act" id="aPgn" type="button" ${hist.length ? '' : 'disabled'}>${ICONS.pgn}PGN</button>
         <button class="act" id="aNew" type="button">${ICONS.plus}New</button>
       </div><p class="status" aria-live="polite">${esc(statusText())}</p>`;
     $('aUndo').onclick = undo; $('aFlip').onclick = () => { orient = orient === 'w' ? 'b' : 'w'; render(); };
-    $('aResign').onclick = resign; $('aPgn').onclick = showPgn; $('aNew').onclick = showSetup; $('aHint').onclick = showHint;
+    $('aResign').onclick = resign; $('aNew').onclick = showSetup; $('aHint').onclick = showHint;
     }
     paintClocks();
     const cur = document.querySelector('.moves .cur'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'end' });

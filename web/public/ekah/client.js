@@ -45,7 +45,7 @@
   /* Card styles: the same cards in six finishes (style.css, :root[data-cards]). */
   const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani'], ['mayura', 'Mayura']];
   /* Coin looks that stay open while we test them (they still show in the shop with their price) */
-  const OPEN_FOR_TESTING = ['mayura'];
+  const OPEN_FOR_TESTING = [];   // testers see every look unlocked through the testers list (wallet mirror)
   function applyCards(name) {
     const k = CARD_STYLES.some((x) => x[0] === name) ? name : 'classic';
     if (k === 'classic') delete document.documentElement.dataset.cards; else document.documentElement.dataset.cards = k;
@@ -237,6 +237,7 @@
     renderMe(v);
     renderCenter(v);
     renderStatus(v);
+    renderScores(v);
     renderHand(v, first);
     layout();
     if (deal) startDeal(v);
@@ -286,6 +287,16 @@
         '</div>';
     }
     $('opps').innerHTML = html;
+  }
+
+  /* The bottom dock's middle card (rc-ui.css .rc-dmid): everyone's score, so you always see who is close to the target. */
+  function renderScores(v) {
+    const dock = $('chatDock'); if (!dock) return;
+    let el = dock.querySelector('.rc-dmid');
+    if (!el) { el = document.createElement('div'); el.className = 'rc-dmid ek-scores'; dock.appendChild(el); }
+    el.setAttribute('aria-label', 'Scores');
+    el.innerHTML = v.players.map((p, i) => '<span class="ek-sc' + (i === v.you ? ' mine' : '') + (v.phase === 'play' && v.turn === i ? ' turn' : '') + '"><em>' +
+      esc(i === v.you ? 'You' : p.name) + '</em><b>' + p.score + '</b></span>').join('');
   }
 
   function renderMe(v) {
@@ -1426,9 +1437,9 @@
 
   // ---------- home ----------
   function playerName() {
-    const n = $('name').value.trim().slice(0, 16) || 'Player';
-    if (!roomUser()) { store.set('ekahName', n); store.set('rc-player-name', n); }
-    return n;
+    const n = $('name').value.trim().slice(0, 16);
+    if (n && !roomUser()) { store.set('ekahName', n); store.set('rc-player-name', n); }
+    return n || 'You';
   }
   /* One name everywhere: signed-in players play as their Ambaro username (the same name Ludo, Snakes & Ladders
      and the rooms use) and it is not edited here; guests type a name, kept on this device. */

@@ -61,3 +61,46 @@ html.rc-app .rc-bar-name small{color:rgba(255,255,255,.72)}
 .rc-more-menu button svg{width:20px;height:20px;color:#FFE29A;flex:none}
 .rc-more-menu button.danger{color:#FFB4A8}.rc-more-menu button.danger svg{color:#FFB4A8}
 @keyframes rc-more-in{from{opacity:0;transform:translateY(-6px)}}
+
+/* One top bar in every game (the 2026-12 table round): back · game name with one gold line under it · sound · ⋯.
+   No badge in the bar (the lobby banner carries the brand); the name gets the room the badge had. */
+html.rc-app .rc-bar-brand img{display:none}
+html.rc-app .rc-bar-brand{gap:0}
+html.rc-app .rc-bar-name{gap:2px}
+html.rc-app .rc-bar-name strong{font:700 20px/1.05 "Cinzel","Playfair Display",Georgia,serif;letter-spacing:.04em;color:#FFF3D6}
+html.rc-app .rc-bar-name small{font:800 11px/1.2 "Baloo 2",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#E9C46A}
+html.rc-app .rc-bar-name .rc-chip{margin-top:2px}
+html.rc-app .rc-bar-back svg{width:20px;height:20px}
+.rc-gbar{position:relative;z-index:30;padding:max(8px,env(safe-area-inset-top)) 10px 6px;flex:none}
+.rc-gbar .rc-bar-name{flex:1}
+.rc-gbar[hidden]{display:none !important}
+.rc-gbar-coin{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 10px 0 6px;border-radius:18px;background:rgba(0,0,0,.28);border:1px solid rgba(255,226,154,.4);font:800 15px "Baloo 2",system-ui,sans-serif;color:#FFF8EA}
+.rc-gbar-coin img{width:22px;height:22px}
+@media (max-width:370px){html.rc-app .rc-bar-name strong{font-size:17px}html.rc-app .rc-bar{gap:6px}}
+
+/* One bottom dock in every game with chat (the Snakes layout): Chat on the left, Stickers on the right as square
+   gold-edged icons with a label, and a middle card for what matters in that game (your die in Ludo, scores in EKAH).
+   Add .rc-dock3 to the dock; rc-chat.js puts .rcc-chat and .rcc-stk into it. */
+.rc-dock.rc-dock3{display:grid !important;grid-template-columns:62px minmax(0,1fr) 62px;grid-template-areas:"chat mid stk";align-items:center;gap:8px;padding-left:6px;padding-right:6px}
+.rc-dock3>.rcc-chat{grid-area:chat}.rc-dock3>.rcc-stk{grid-area:stk}
+.rc-dock3>.rcc-pill,.rc-dock3>.rc-pill{flex:none;flex-direction:column;width:62px;height:auto;min-height:60px;gap:3px;padding:2px 0;border:0;border-radius:0;background:none;box-shadow:none;color:#FFE29A !important;font:700 12px "Baloo 2",system-ui,sans-serif}
+.rc-dock3>.rcc-pill:active,.rc-dock3>.rc-pill:active{transform:none;box-shadow:none}
+.rc-dock3>.rcc-pill>svg,.rc-dock3>.rcc-pill>img,.rc-dock3>.rc-pill>svg{width:46px !important;height:46px !important;padding:11px;border:1.5px solid rgba(233,196,106,.55);border-radius:14px;background:rgba(255,255,255,.05);box-shadow:0 4px 0 rgba(0,0,0,.3);box-sizing:border-box;object-fit:contain;flex:none}
+.rc-dock3>.rcc-pill>img{padding:6px}
+.rc-dock3>.rcc-pill:active>svg,.rc-dock3>.rcc-pill:active>img,.rc-dock3>.rc-pill:active>svg{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.rc-dock3>.rcc-pill .rcc-badge{top:-2px;right:4px}
+.rc-dock3>.rc-dmid{grid-area:mid}
+.rc-dmid{position:relative;min-width:0;display:flex;align-items:center;gap:8px;min-height:62px;padding:6px 10px;border-radius:18px;border:1.5px solid rgba(233,196,106,.35);background:rgba(0,0,0,.2);color:#FFF8EA;box-sizing:border-box}
+.rc-dmid.mine{border:2px solid rgba(255,226,154,.85);background:rgba(233,196,106,.1)}
+.rc-dmid.idle{border-color:transparent;background:none}
+.rc-dmid-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 9px;border-radius:8px;background:linear-gradient(180deg,#FFE29A,#E9B949);color:#3A2205;font:800 10px/1.5 "Baloo 2",system-ui,sans-serif;letter-spacing:.1em;white-space:nowrap}
+.rc-dmid-txt{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.1}
+.rc-dmid-txt b{font:800 16px/1.1 "Baloo 2",system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-dmid-txt small{font:600 12px/1.2 "Baloo 2",system-ui,sans-serif;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root.rc-ivory .rc-dmid{color:var(--iv-ink,#3A1A10);background:rgba(255,253,248,.7);border-color:rgba(160,110,40,.35)}
+:root.rc-ivory .rc-dmid.mine{border-color:#C9A24A;background:#FFF6DE}
+:root.rc-ivory .rc-dmid.idle{background:none;border-color:transparent}
+/* the bottom dock on Royal Ivory: maroon labels and light icon tiles with a gold edge */
+:root.rc-ivory .rc-dock3>.rcc-pill,:root.rc-ivory .rc-dock3>.rc-pill{background:none;border:0;box-shadow:none;color:var(--iv-maroon,#7A1F2B) !important}
+:root.rc-ivory .rc-dock3>.rcc-pill>svg,:root.rc-ivory .rc-dock3>.rcc-pill>img,:root.rc-ivory .rc-dock3>.rc-pill>svg{background:#FFFDF8;border-color:#C9A24A;color:var(--iv-maroon,#7A1F2B);box-shadow:0 4px 0 rgba(90,6,18,.15)}
+.rc-dock3>.rcc-pill{height:auto !important}

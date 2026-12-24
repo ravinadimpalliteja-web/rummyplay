@@ -617,3 +617,12 @@ button.card { cursor: default; }
 /* The Chat / Stickers bar sits under your cards and already keeps clear of the phone's home bar, so the space kept
    under your cards for the bottom of the screen is only needed when that bar is not there. */
 #game:has(.rc-dock > :not([hidden])) .me { padding-bottom: 4px; }
+
+/* Bottom dock middle: everyone's score (rc-ui.css .rc-dock3 / .rc-dmid) */
+.ek-scores{justify-content:space-evenly;gap:4px;overflow:hidden}
+.ek-sc{min-width:0;display:flex;flex-direction:column;align-items:center;line-height:1.05;padding:2px 4px;border-radius:10px}
+.ek-sc em{font:700 12px "Baloo 2",system-ui,sans-serif;font-style:normal;opacity:.8;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ek-sc b{font:800 17px "Baloo 2",system-ui,sans-serif;color:#FFE29A}
+.ek-sc.turn{background:rgba(233,196,106,.16)}
+.ek-sc.mine em{opacity:1}
+:root.rc-ivory .ek-sc b{color:#8A5A0A}

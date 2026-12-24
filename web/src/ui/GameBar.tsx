@@ -14,12 +14,13 @@ export const PaletteIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="cu
     one ("VS COMPUTER", "PASS & PLAY"). */
 export function GameBar(p: { game: string; where?: string; chip?: ReactNode; onBack: () => void; backLabel: string; dark?: boolean; children?: ReactNode; className?: string }) {
   return <header className={`rc-bar${p.dark ? " dark" : ""}${p.className ? " " + p.className : ""}`}>
-    <button type="button" className="rc-bar-back" onClick={p.onBack} aria-label={p.backLabel}>←</button>
+    <button type="button" className="rc-bar-back" onClick={p.onBack} aria-label={p.backLabel}><BackIcon /></button>
     <span className="rc-bar-brand"><img src="/brand/badge-logo-small.webp" alt="" width="320" height="269" /><span className="rc-bar-name"><strong>{p.game}</strong>{p.chip ?? (p.where && <small>{p.where}</small>)}</span></span>
     {p.children && <span className="rc-bar-tools">{p.children}</span>}
   </header>;
 }
 
+export const BackIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>;
 export const MoreIcon = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>;
 export const ChatIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9.5h8M8 12.5h5" strokeLinecap="round" /></svg>;
 

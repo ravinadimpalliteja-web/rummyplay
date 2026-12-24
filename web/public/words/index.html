@@ -167,6 +167,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .say svg{width:18px;height:18px}
 .wcard p{margin:5px 0 0;font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.4;font-weight:500}
 .wcard .ex{color:#6B5A3E;font-style:italic}
+.wcard .fact{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(107,90,62,.35);font-size:14px;color:#4a3b22}
+.wcard .fact b{color:#1B6B50}
+.tcard.wotd{display:block;margin:0 0 12px;padding:12px 14px;border-radius:18px;background:#fffaf0;border:1.5px solid var(--gold);color:var(--ink);font-family:'DM Sans',sans-serif}
+.wotd .tag{font:800 11px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9a6a16}
+.wotd>b{display:flex;align-items:center;gap:8px;font-family:'Playfair Display',serif;font-size:26px;text-transform:capitalize;margin:2px 0}
+.wotd p{margin:4px 0 0;font-size:14.5px;line-height:1.4}
+.wotd .ex{color:#6B5A3E;font-style:italic}
+.wotd .fact{font-size:13.5px;color:#4a3b22}.wotd .fact b{color:#1B6B50}
+.cel .share{display:inline-flex;align-items:center;gap:8px;margin:10px auto 0;padding:10px 18px;border-radius:999px;border:2px solid #25a35a;background:#e9f8ef;color:#136b3a;font:700 15px 'DM Sans',sans-serif;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 14px}
 .chips span{font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:2px 10px;border-radius:99px;background:rgba(255,248,234,.14);box-shadow:inset 0 0 0 1px rgba(233,196,106,.5)}
 .chips span.b{background:rgba(227,106,140,.25);box-shadow:inset 0 0 0 1px rgba(255,170,195,.7)}
@@ -345,6 +354,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
         <div class="tx"><b>Daily puzzle</b><small id="dailyTxt">A bigger puzzle every day</small></div>
         <button class="pill" id="dailyBtn" type="button">Play</button>
       </div>
+      <div class="tcard wotd" id="wotd" hidden></div>
       <a class="tcard tword" href="./daily/">
         <span class="t" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="tx"><b>Today's word</b><small>Guess the hidden word in 6 tries</small></span>
@@ -389,6 +399,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
     <div class="wcard" id="wcard"></div>
     <div class="wlhead" id="wlHead">Words in this level</div>
     <ul class="wlist" id="chips"></ul>
+    <button class="share" id="challengeBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Challenge a friend</button>
     <button class="big" id="nextBtn" type="button">Next level</button>
     <button class="quiet" id="toMap" type="button">Back to the map</button>
   </div>
@@ -425,7 +436,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
 <script src="/rc-avatars.js"></script>
 <script>
 /* Ambaro Word Puzzle: swipe letters on the brass wheel to fill the crossword.
-   - 20 worlds x 15 levels and a daily puzzle, from levels.json (made by the level generator; every level was played
+   - 35 worlds x 15 levels (worlds 21-35 from tools/words/gen-levels.py) and a daily puzzle, from levels.json (made by the level generator; every level was played
      through automatically before it shipped).
    - Progress (stars, gifts, daily streak, bonus pot) is kept on this phone and, when signed in, saved to the account
      (Supabase table game_saves, game_id "words") so it follows the player to a new phone.
@@ -536,6 +547,10 @@ function renderMap(){
   $('dailyTxt').innerHTML=dd?`Done for today${st>1?` · ${window.rcIcon?window.rcIcon('flame',15):''} ${st}-day streak`:''}`:`A bigger puzzle every day${st?` · ${window.rcIcon?window.rcIcon('flame',15):''} ${st}`:''}`;
   $('dailyBtn').textContent=dd?'Play again':'Play';
   $('todayDot').hidden=!!dd;
+  /* word of the day: shown once today's daily puzzle is solved (so it never gives the answer away) */
+  const DL=dailyLevel(),WL=DL&&DL.learn;$('wotd').hidden=!(dd&&WL);
+  if(dd&&WL){
+    $('wotd').innerHTML=`<span class="tag">Word of the day</span><b>${esc(WL.w)}${canSpeak?`<button class="say" type="button" data-say="${esc(WL.w)}" aria-label="Hear ${esc(WL.w)}"><svg><use href="#speaker"/></svg></button>`:''}</b><p>${esc(WL.mean)}.</p>${WL.ex?`<p class="ex">“${esc(WL.ex)}”</p>`:''}${lettersFact(DL)}`}
   WORLDS.forEach((w,wi)=>{
     const first=idx,n=w.levels.length,locked=first>up,step=96,H=n*step+90;
     if(first>up+15){idx+=n;parts.push(`<div class="world locked" style="--wc:${w.color};--wcd:${shade(w.color,-70)}"><div class="wband"><span class="em" aria-hidden="true">${w.emoji}</span><b>${esc(w.name)}</b><span><svg><use href="#lock"/></svg></span></div></div>`);return}
@@ -727,7 +742,7 @@ function complete(){
   $('celSub').innerHTML=sub;   // may hold the streak flame icon (names come from the level list, not players)
   $('stars').innerHTML=[1,2,3].map(n=>`<svg class="s${n} ${n<=stars?'got':'off'}"><use href="#star"/></svg>`).join('');
   $('earnN').textContent='+0';$('xpN').textContent=result?`+${PAY[result][1]} XP`:'Already played today';
-  const L=cur.l.learn;$('wcard').innerHTML=L?`<div class="tag">Word of the level</div><div class="w">${esc(L.w)}${canSpeak?`<button class="say" type="button" data-say="${esc(L.w)}" aria-label="Hear ${esc(L.w)}"><svg><use href="#speaker"/></svg></button>`:''}</div><p>${esc(L.mean)}.</p><p class="ex">“${esc(L.ex)}”</p>`:'';
+  const L=cur.l.learn;$('wcard').innerHTML=L?`<div class="tag">Word of the level</div><div class="w">${esc(L.w)}${canSpeak?`<button class="say" type="button" data-say="${esc(L.w)}" aria-label="Hear ${esc(L.w)}"><svg><use href="#speaker"/></svg></button>`:''}</div><p>${esc(L.mean)}.</p>${L.ex?`<p class="ex">“${esc(L.ex)}”</p>`:''}${wordFact()}`:'';
   $('wcard').hidden=!L;
   paintWordList();
   if(!cur.daily&&!result)void 0;
@@ -745,6 +760,23 @@ function complete(){
   },mw);
 }
 document.addEventListener('click',e=>{const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say)});
+/* a fact worked out from the puzzle itself: how many words its letters make (grid + bonus words) */
+function lettersFact(l){const B=l.base,all=[...new Set(l.words.map(w=>w.w).concat(l.bonus||[]))].filter(w=>w!==B);
+  if(all.length<2)return '';const pick=all.slice().sort((a,b)=>b.length-a.length).slice(0,2).map(w=>w.toUpperCase());
+  return `<p class="fact"><b>Did you know?</b> The letters of ${esc(B.toUpperCase())} make at least ${all.length} other words, like ${esc(pick[0])} and ${esc(pick[1])}.</p>`}
+function wordFact(){return lettersFact(cur.l)}
+/* challenge a friend: a WhatsApp message with this level (or today's daily) and your stars */
+function shareLink(){const o=location.origin;return (/\/\/localhost(:\d+)?$/.test(o)||!/^https?:/.test(o)?'https://test.royalclubgames.com':o)+'/words/'}
+$('challengeBtn').onclick=()=>{
+  const stars=hints===0?3:hints===1?2:1,st='⭐'.repeat(stars);
+  const what=cur.daily?"today's Daily Word Puzzle":`Word Puzzle level ${cur.i+1} (${cur.w.name})`;
+  const text=`I solved ${what} with ${st}${hints?'':' and no hints'}! Can you beat me? Play Royal Club Word Puzzle: ${shareLink()}`;
+  const url='https://wa.me/?text='+encodeURIComponent(text);
+  if(navigator.share&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){navigator.share({text}).catch(()=>{});return}
+  const app=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+  if(app){(window.rcInLayer?window.top:window).location.href=url;return}
+  const w=window.open(url,'_blank','noopener');if(!w)location.href=url;
+};
 
 /* ================= meanings of every word (meanings.json: w = word -> meaning, t = "World|word" -> the meaning that fits that world) ================= */
 let MEAN=null,meanAsked=null;

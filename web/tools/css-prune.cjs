@@ -165,6 +165,7 @@ const everMatched = (p, cands) => p.evaluate((cands) => cands.filter((d) => d.me
   for (const id of keep) removable.delete(id);
   console.log(`  unsteady elements: ${unstable.reduce((n, u) => n + u.size, 0)}; marks kept for them: ${keep.size}`);
   console.log(`${FILE}: ${decls.length} !important marks; ${removable.size} match something on the tested screens`);
+  let done = false;
   for (let round = 1; round <= 12; round++) {
     const text = cssWithout([...removable]), back = new Set();
     let diffs = 0;
@@ -173,8 +174,8 @@ const everMatched = (p, cands) => p.evaluate((cands) => cands.filter((d) => d.me
       const now = await snapshot(p);
       if (now.length !== base[k].length || now.some((x, i) => x[0] !== base[k][i][0])) {
         console.log("  the page itself changed (", runs[k].join(" "), ") - keeping every mark it matches");
-        for (const id of await everMatched(p, lite)) back.add(id);
-        diffs++; await ctx.close(); continue;
+        for (const id of await everMatched(p, lite)) if (removable.has(id)) back.add(id);
+        await ctx.close(); continue;
       }
       const changed = []; now.forEach((x, i) => { if (unstable[k].has(i)) return; if (x[1] !== base[k][i][1] || x[2] !== base[k][i][2] || x[3] !== base[k][i][3]) changed.push(i); });
       if (changed.length) {
@@ -182,16 +183,17 @@ const everMatched = (p, cands) => p.evaluate((cands) => cands.filter((d) => d.me
         const cands = lite.filter((d) => removable.has(d.id));
         for (const { props, hits } of await blame(p, changed, base[k], cands)) {
           const rel = hits.filter(([, dp]) => props.some((pp) => related(dp, pp)));
-          for (const [id] of rel.length ? rel : hits) back.add(id);
+          for (const [id] of rel.length ? rel : hits) if (removable.has(id)) back.add(id);
         }
       }
       await ctx.close();
     }
     console.log(`  round ${round}: ${diffs} changed element(s); ${back.size} mark(s) go back`);
-    if (!diffs) break;
-    if (!back.size) { console.log("  changes that no candidate explains - stopping without removing anything"); removable = new Set(); break; }
+    if (!diffs && !back.size) { done = true; break; }
+    if (!back.size && diffs) { console.log("  changes that no candidate explains - stopping without removing anything"); removable = new Set(); break; }
     for (const id of back) removable.delete(id);
   }
+  if (!done) { console.log("  did not settle in 12 rounds - nothing is removed"); removable = new Set(); }
   console.log(`  can go: ${removable.size} of ${decls.length}`);
   if (WRITE && removable.size) {
     // only strip the "!important" text of those declarations, keeping the file's own formatting

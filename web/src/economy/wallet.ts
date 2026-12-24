@@ -19,7 +19,33 @@ let wallet: R.Wallet = readLocal(GUEST) ?? R.newWallet(Date.now());
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
 export const subscribeWallet = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
-export const getWallet = () => wallet;
+
+/* Testers (Supabase table testers, checked with am_i_tester()): every shop look shows as unlocked for them. Only the
+   copy the screens read gets the extra looks; the saved wallet (here and in the cloud) never does, so taking someone
+   off the list puts their shop back as it was. */
+const TESTER_KEY = (uid: string) => `rc-tester:${uid}`;
+let tester = false;
+let shown: R.Wallet = wallet, shownFrom: R.Wallet | null = null, shownTester = false;
+function view(): R.Wallet {
+  if (shownFrom !== wallet || shownTester !== tester) {
+    shownFrom = wallet; shownTester = tester;
+    shown = tester ? { ...wallet, owned: [...new Set([...wallet.owned, ...R.SHOP.map(x => x.id)])] } : wallet;
+  }
+  return shown;
+}
+function setTester(v: boolean) { if (tester !== v) { tester = v; emit(); } }
+async function checkTester(uid: string) {
+  try { setTester(window.localStorage.getItem(TESTER_KEY(uid)) === "1"); } catch { /* storage off */ }
+  const c = supabase;
+  if (!c) return;
+  const { data, error } = await c.rpc("am_i_tester");
+  if (error || owner !== uid) return;                     // offline: keep the last answer
+  try { if (data === true) window.localStorage.setItem(TESTER_KEY(uid), "1"); else window.localStorage.removeItem(TESTER_KEY(uid)); } catch { /* storage off */ }
+  setTester(data === true);
+}
+export const isTester = () => tester;
+
+export const getWallet = () => view();
 export const useWallet = () => useSyncExternalStore(subscribeWallet, getWallet, getWallet);
 
 /* ---------- cloud backup (signed-in players) ----------
@@ -72,8 +98,9 @@ async function follow() {
   if (uid === lastUid) return;
   lastUid = uid;
   setReady(false);
-  if (!uid) { owner = GUEST; wallet = readLocal(GUEST) ?? R.newWallet(Date.now()); emit(); setReady(true); return; }
+  if (!uid) { owner = GUEST; tester = false; wallet = readLocal(GUEST) ?? R.newWallet(Date.now()); emit(); setReady(true); return; }
   owner = uid;
+  void checkTester(uid);
   const local = readLocal(uid);
   let w = local;
   if (!w) {
@@ -142,7 +169,7 @@ export function refreshDay() {
    only source of truth, and looks are only bought here (Rewards, or the ?buy= page the games send players to). */
 function mirror() {
   try {
-    const w = wallet, lv = R.levelOf(w.xp);
+    const w = view(), lv = R.levelOf(w.xp);
     window.localStorage.setItem("rc-wallet-mirror", JSON.stringify({
       coins: w.coins, xp: w.xp, level: lv.level, levelFrom: R.xpFor(lv.level), levelTo: R.xpFor(lv.level + 1),
       owned: w.owned, today: w.today, cap: R.DAILY_GAME_CAP, pay: R.GAME_PAY,

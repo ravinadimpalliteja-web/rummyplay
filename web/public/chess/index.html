@@ -578,7 +578,7 @@ html body .club-back{flex:none}
   const validThemes = ['tournament', 'emerald', 'walnut', 'slate', 'sandstone', 'ocean', 'marble'];
   const THEME_NAMES = { tournament: 'Tournament', emerald: 'Emerald Classic', walnut: 'Classic Wood', slate: 'Slate Classic', sandstone: 'Sandstone Light', ocean: 'Ocean Classic', marble: 'Marble' };
   /* Coin looks that stay open while we test them (they still show in the shop with their price) */
-  const OPEN_FOR_TESTING = ['board-marble', 'marblegold', 'royalmarble'];
+  const OPEN_FOR_TESTING = [];   // testers see every look unlocked through the testers list (wallet mirror)
   const lookLocked = (id) => { const L = window.rcLooks; return OPEN_FOR_TESTING.indexOf(id) < 0 && !!(L && L.item('chess-' + id) && !L.owned('chess-' + id)); };
   const savedTheme = store.get(THEME_KEY);
   const initialTheme = validThemes.includes(savedTheme) ? savedTheme : 'tournament';

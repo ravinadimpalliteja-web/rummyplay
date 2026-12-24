@@ -45,7 +45,7 @@
   /* Card styles: the same cards in six finishes (style.css, :root[data-cards]). */
   const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani'], ['mayura', 'Mayura']];
   /* Coin looks that stay open while we test them (they still show in the shop with their price) */
-  const OPEN_FOR_TESTING = ['mayura'];
+  const OPEN_FOR_TESTING = [];   // testers see every look unlocked through the testers list (wallet mirror)
   function applyCards(name) {
     const k = CARD_STYLES.some((x) => x[0] === name) ? name : 'classic';
     if (k === 'classic') delete document.documentElement.dataset.cards; else document.documentElement.dataset.cards = k;

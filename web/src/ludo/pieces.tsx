@@ -24,7 +24,7 @@ export const UNLOCK: Record<TokenSet, number> = { ambaro: 0, sentry: 0, horse: 1
 export const shopId = (set: TokenSet) => `ludo-${set}`;
 export const tokenPrice = (set: TokenSet) => SHOP.find(x => x.id === shopId(set))?.price ?? 0;
 /** Testing before launch: every token set is open to try. Set to false to bring back room wins and the coin price. */
-export const ALL_TOKENS_FOR_TESTING = true;
+export const ALL_TOKENS_FOR_TESTING = false;   // testers get every set through the testers list (economy/wallet.ts)
 export const isUnlocked = (set: TokenSet, wins: number, owned: readonly string[] = []) => ALL_TOKENS_FOR_TESTING || wins >= UNLOCK[set] || owned.includes(shopId(set));
 export const unlockText = (set: TokenSet, wins: number, signedIn: boolean) => {
   const n = UNLOCK[set], what = `${n} room win${n > 1 ? "s" : ""} against real players`;

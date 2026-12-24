@@ -429,9 +429,12 @@ server.listen(0, async () => {
 
     // Leaving in the lobby frees the seat; the last human leaving closes the room.
     const [d, e] = await Promise.all([open(port), open(port)]);
-    d.send({ t: 'create', game: 'ekah', token: tok(), name: 'Dee', passcode: '1111' }); await d.until(() => d.state);
+    d.send({ t: 'create', game: 'ekah', token: tok(), name: 'Dee', passcode: '1111', deck: 'mayura' }); await d.until(() => d.state);
     const code2 = d.state.code;
-    e.send({ t: 'join', game: 'ekah', token: tok(), name: 'Eli', code: code2, passcode: '1111' }); await e.until(() => e.state);
+    e.send({ t: 'join', game: 'ekah', token: tok(), name: 'Eli', code: code2, passcode: '1111', deck: '<b>bad</b>' }); await e.until(() => e.state && e.state.seats[1]);
+    // each player's card deck is shown to the others; an unknown deck name is ignored
+    assert.strictEqual(e.state.seats[0].deck, 'mayura');
+    assert.strictEqual(e.state.seats[1].deck, null);
     e.send({ t: 'leave' }); await e.until(() => e.left);
     await d.until(() => d.state.seats.filter(Boolean).length === 1);
     d.send({ t: 'leave' }); await d.until(() => d.left);

@@ -47,3 +47,21 @@ test("conflicts and hints", () => {
   assert.equal(h2.value, p.solution[h2.cell]);
   assert.ok(S.candidates(g, h2.cell).includes(h2.value));
 });
+
+test("teaching hints: every step of a puzzle is explained and correct", () => {
+  for (const level of ["easy", "hard"]) {
+    const p = S.generate(level, `teach-${level}`);
+    const g = p.puzzle.slice();
+    while (g.includes(0)) {
+      const h = S.hint(g, p.solution);
+      assert.equal(g[h.cell], 0);
+      assert.equal(h.value, p.solution[h.cell]);
+      assert.ok(h.title && h.reason && h.unit.includes(h.cell));
+      if (h.kind === "place") {
+        /* every other empty cell of the unit really is blocked by a shown number */
+        for (const c of h.unit) if (!g[c] && c !== h.cell) assert.ok(S.PEERS[c].some((x) => h.blockers.includes(x) && g[x] === h.value));
+      }
+      g[h.cell] = h.value;
+    }
+  }
+});

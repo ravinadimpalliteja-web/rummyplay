@@ -146,6 +146,10 @@ export default function AppLobby(p: StartProps) {
 
         {mode === "friends" && <div className="al-box al-friends">
           <RoomAccountLine />
+          {f.onQuick && <button type="button" className="al-quick" disabled={f.busy} onClick={f.onQuick}>
+            <span className="al-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></span>
+            <span className="al-quick-tx"><b>Quick match</b><small>Play people online now · computers fill empty seats after 10 s</small></span>
+          </button>}
           <p className="al-or"><span>Join a friend's room</span></p>
           <div className="al-join">
             <input value={f.code} maxLength={4} autoCapitalize="characters" autoComplete="off" aria-label="Room code" placeholder="Code" onChange={e => f.onCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />

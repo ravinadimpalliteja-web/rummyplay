@@ -35,7 +35,7 @@ export type StartProps = {
     /** Computer level chips (Easy / Normal / Hard), when the game has them. */
     level?: { value: CpuLevel; onLevel: (l: CpuLevel) => void } };
   /** Play with friends. `busy` while connecting. */
-  friends: { onCreate: () => void; code: string; onCode: (c: string) => void; pass: string; onPass: (p: string) => void; onJoin: () => void; busy: boolean };
+  friends: { onCreate: () => void; onQuick?: () => void; code: string; onCode: (c: string) => void; pass: string; onPass: (p: string) => void; onJoin: () => void; busy: boolean };
   msg?: string;
   extra?: ReactNode;                    // above the tabs (for example "Return to your room")
   passPlay?: ReactNode;                 // inside the With Friends tab, under the room boxes (for example pass & play)
@@ -153,6 +153,10 @@ function WebPlayStart(p: StartProps) {
 
         {tab === "friends" && <div className="rs-panel rs-tabpanel" role="tabpanel" id="rs-panel-friends" aria-labelledby="rs-tab-friends">
           <RoomAccountLine />
+          {f.onQuick && <button type="button" className="al-quick" disabled={f.busy} onClick={f.onQuick}>
+            <span className="al-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></span>
+            <span className="al-quick-tx"><b>Quick match</b><small>Play people online now · computers fill empty seats after 10 s</small></span>
+          </button>}
           <button className="gold-button rs-wide" disabled={f.busy} onClick={f.onCreate}>{f.busy ? "Connecting…" : "Create a room"}</button>
           <p className="rs-or"><span>or join a friend's room</span></p>
           <div className="rs-row">
@@ -200,6 +204,8 @@ export type WaitProps = {
   note?: ReactNode;
   children?: ReactNode;                 // game-specific choices before the start (for example the token picker)
   className?: string;
+  /** Quick match: when the computer players fill the empty seats and the game starts (this phone's clock). */
+  quickUntil?: number;
 };
 
 export function WaitingRoom(p: WaitProps) {
@@ -215,6 +221,33 @@ export function WaitingRoom(p: WaitProps) {
     });
   };
   const hostSeat = p.hostSeat ?? (p.isHost ? p.you : undefined);
+  const [, tick] = useState(0);
+  useEffect(() => { if (!p.quickUntil) return; const id = window.setInterval(() => tick(n => n + 1), 250); return () => window.clearInterval(id); }, [p.quickUntil]);
+  const qLeft = p.quickUntil ? Math.max(0, Math.ceil((p.quickUntil - Date.now()) / 1000)) : 0;
+  if (p.quickUntil && Date.now() < p.quickUntil + 5000) return <section className={`mode-page rs-page rs-wait rs-quick ${p.className ?? ""}`}>
+    <div className="rs-watermark" aria-hidden="true" />
+    <ClubBar game={p.game} onBack={p.onBack} />
+    <div className="rs-stack">
+      <div className="rs-panel rs-qm-card" role="status" aria-live="polite">
+        <div className="rs-qm-ring" aria-hidden="true"><span>{qLeft}</span></div>
+        <h2>Finding players…</h2>
+        <p className="rs-note">{qLeft > 0 ? `Computer players fill the empty seats in ${qLeft} second${qLeft === 1 ? "" : "s"}.` : "Starting the game…"}</p>
+      </div>
+      <div className="rs-panel">
+        <h2>Players <span className="rs-count">{seated.length} / 4</span></h2>
+        <ul className="rs-seats">
+          {seated.map(s => <li key={s.seat} className={s.seat === p.you ? "you" : ""}>
+            <span className="rs-avatar">{p.avatar ? p.avatar(s) : s.name.slice(0, 1).toUpperCase()}</span>
+            <span className="rs-name">{s.name}{s.seat === p.you ? " (you)" : ""}</span>
+            <span className="rs-tag">{!s.connected ? "Offline" : "Ready"}</span>
+          </li>)}
+          {Array.from({ length: Math.max(0, 4 - seated.length) }, (_, i) => <li key={"open" + i} className="open searching"><span className="rs-avatar">…</span><span className="rs-name">Looking for a player</span></li>)}
+        </ul>
+        {p.msg && <p className="room-msg rs-msg" role="alert">{p.msg}</p>}
+      </div>
+      <button className="ghost-button rs-wide rs-leave" onClick={p.onLeave}>Cancel</button>
+    </div>
+  </section>;
   return <section className={`mode-page rs-page rs-wait ${p.children ? "has-extra" : ""} ${p.className ?? ""}`}>
     <div className="rs-watermark" aria-hidden="true" />
     <ClubBar game={p.game} onBack={p.onBack} />

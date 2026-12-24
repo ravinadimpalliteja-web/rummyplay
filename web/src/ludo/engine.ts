@@ -15,6 +15,8 @@ export type LudoGame = {
   order: number[]; colors: Record<number, Color>; tokens: Record<number, Tok[]>; caps: Record<number, number>;
   turnIdx: number; sixes: number; dice: number; phase: "roll" | "move" | "gameEnd"; moves: number[]; ranks: number[];
   last: LudoEvent | null; n: number;
+  /** 2 v 2 teams (four players only): partners sit on opposite corners, can't cut each other, and win together. */
+  teams?: boolean; winTeam?: number[];
 };
 
 export const COLORS: Color[] = ["red", "green", "yellow", "blue"];
@@ -30,11 +32,18 @@ export const absOf = (c: Color, r: number) => (START[c] + r) % 52;
 export const rollDie = () => { const b = new Uint32Array(1); crypto.getRandomValues(b); return 1 + (b[0] % 6); };
 
 /** A new game. `each` is the number of tokens per player: 4 for classic Ludo, 2 for Quick Ludo. */
-export function newGame(order: number[], first = 0, each: 2 | 4 = 4): LudoGame {
+export function newGame(order: number[], first = 0, each: 2 | 4 = 4, teams = false): LudoGame {
   const cols = colorsFor(order.length), colors: Record<number, Color> = {}, tokens: Record<number, Tok[]> = {}, caps: Record<number, number> = {};
   order.forEach((s, i) => { colors[s] = cols[i]; tokens[s] = Array.from({ length: each }, () => ({ s: "base" as const, r: 0, l: 0 })); caps[s] = 0; });
-  return { order: order.slice(), colors, tokens, caps, turnIdx: first, sixes: 0, dice: 0, phase: "roll", moves: [], ranks: [], last: null, n: 0 };
+  return { order: order.slice(), colors, tokens, caps, turnIdx: first, sixes: 0, dice: 0, phase: "roll", moves: [], ranks: [], last: null, n: 0, ...(teams && order.length === 4 ? { teams: true } : {}) };
 }
+/** In a team game, the seat across the board (same team); otherwise -1. */
+export const partnerOf = (g: { teams?: boolean; order: number[] }, seat: number) => {
+  if (!g.teams || g.order.length !== 4) return -1;
+  const i = g.order.indexOf(seat); return i < 0 ? -1 : g.order[(i + 2) % 4];
+};
+/** Someone this seat plays against (not itself, not its partner). */
+const foe = (g: LudoGame, seat: number, o: number) => o !== seat && o !== partnerOf(g, seat);
 
 export function pathOf(t: Tok, v: number): Tok[] | null {
   if (t.s === "home") return null;
@@ -73,7 +82,7 @@ export function roll(g0: LudoGame, seat: number, value: number): LudoGame {
 
 function victimsAt(g: LudoGame, seat: number, a: number) {
   const out: { seat: number; token: number }[] = [];
-  for (const o of g.order) { if (o === seat) continue; g.tokens[o].forEach((t, i) => { if (t.s === "track" && absOf(g.colors[o], t.r) === a) out.push({ seat: o, token: i }); }); }
+  for (const o of g.order) { if (!foe(g, seat, o)) continue; g.tokens[o].forEach((t, i) => { if (t.s === "track" && absOf(g.colors[o], t.r) === a) out.push({ seat: o, token: i }); }); }
   return out;
 }
 
@@ -94,6 +103,12 @@ export function move(g0: LudoGame, seat: number, i: number): LudoGame {
   const home = tok.s === "home";
   let finished = false;
   if (g.tokens[seat].every(t => t.s === "home")) { g.ranks.push(seat); finished = true; }
+  const mate = partnerOf(g, seat);
+  if (finished && mate >= 0 && g.ranks.includes(mate)) {      // both partners home: their team wins
+    g.last = { n: ++g.n, kind: "move", seat, token: i, from, steps, cuts, home, finished, bonus: false, value: g.dice };
+    g.moves = []; g.winTeam = [mate, seat];
+    g.ranks.push(...g.order.filter(s => !g.ranks.includes(s))); g.phase = "gameEnd"; return g;
+  }
   const bonus = !finished && (g.dice === 6 || cuts.length > 0 || home);
   g.last = { n: ++g.n, kind: "move", seat, token: i, from, steps, cuts, home, finished, bonus, value: g.dice };
   g.moves = [];
@@ -115,7 +130,7 @@ function hitChance(g: LudoGame, tokens: Record<number, Tok[]>, seat: number, a: 
   if (SAFE.has(a)) return 0;
   let miss = 1;
   for (const o of g.order) {
-    if (o === seat || g.ranks.includes(o)) continue;
+    if (!foe(g, seat, o) || g.ranks.includes(o)) continue;
     let p = 0;
     for (const t of tokens[o]) {
       if (t.s !== "track") continue;
@@ -136,7 +151,7 @@ function exposure(g: LudoGame, tokens: Record<number, Tok[]>, seat: number) {
     const a = absOf(color, t.r);
     risk += hitChance(g, tokens, seat, a) * (walked(t) + 10);
     for (const o of g.order) {
-      if (o === seat || g.ranks.includes(o)) continue;
+      if (!foe(g, seat, o) || g.ranks.includes(o)) continue;
       for (const u of tokens[o]) {
         if (u.s !== "track") continue;
         const b = absOf(g.colors[o], u.r), d = (b - a + 52) % 52;
@@ -152,13 +167,13 @@ export function bestMove(g: LudoGame, seat: number): number {
   const attackers = (a: number) => {                     // opponent tokens 1-6 squares behind square a
     let n = 0;
     for (const o of g.order) {
-      if (o === seat || g.ranks.includes(o)) continue;
+      if (!foe(g, seat, o) || g.ranks.includes(o)) continue;
       for (const t of g.tokens[o]) { if (t.s !== "track") continue; const d = (a - absOf(g.colors[o], t.r) + 52) % 52; if (d >= 1 && d <= 6) n++; }
     }
     return n;
   };
   const total = (o: number) => g.tokens[o].reduce((m, t) => m + walked(t), 0);
-  const leader = Math.max(...g.order.filter(o => o !== seat && !g.ranks.includes(o)).map(total));
+  const leader = Math.max(0, ...g.order.filter(o => foe(g, seat, o) && !g.ranks.includes(o)).map(total));
   const [risk0, chase0] = exposure(g, g.tokens, seat);
   const scored = g.moves.map(i => {
     const tokens: Record<number, Tok[]> = {};
@@ -174,7 +189,7 @@ export function bestMove(g: LudoGame, seat: number): number {
       if (SAFE.has(a)) s += 22;
       else {
         for (const o of g.order) {
-          if (o === seat) continue;
+          if (!foe(g, seat, o)) continue;
           for (const u of tokens[o]) if (u.s === "track" && absOf(g.colors[o], u.r) === a) {
             s += (130 + u.r) * (total(o) === leader ? 1.15 : 1);      // a cut, the leader's tokens first
             Object.assign(u, { s: "base", r: 0, l: 0 });
@@ -240,7 +255,7 @@ export function cellKey(c: Color, t: Tok, i: number) {
 /** What a move would do, for the move preview: where the token lands, whether it cuts someone, whether an
     opponent could reach it next turn, and whether it is safe or home. */
 export type Preview = { dest: Tok; cut: boolean; danger: number; safe: boolean; home: boolean };
-export function previewMove(order: number[], colors: Record<number, Color>, tokens: Record<number, Tok[]>, ranks: number[], seat: number, i: number, v: number): Preview | null {
+export function previewMove(order: number[], colors: Record<number, Color>, tokens: Record<number, Tok[]>, ranks: number[], seat: number, i: number, v: number, mate = -1): Preview | null {
   const steps = pathOf(tokens[seat][i], v);
   if (!steps) return null;
   const dest = steps[steps.length - 1];
@@ -248,7 +263,7 @@ export function previewMove(order: number[], colors: Record<number, Color>, toke
   const a = absOf(colors[seat], dest.r), safe = SAFE.has(a);
   let cut = false, danger = 0;
   for (const o of order) {
-    if (o === seat) continue;
+    if (o === seat || o === mate) continue;
     for (const t of tokens[o]) {
       if (t.s !== "track") continue;
       const oa = absOf(colors[o], t.r);

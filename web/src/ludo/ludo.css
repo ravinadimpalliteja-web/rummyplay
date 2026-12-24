@@ -920,3 +920,23 @@ html.rc-app .ld-screen{padding-top:calc(4px + var(--safe-area-inset-top,env(safe
 @media (prefers-reduced-motion:reduce){.ld-sdie.ready{animation:none}}
 .ld-calm .ld-sdie.ready{animation:none}
 .ld-calm .ld-sdie.ready::before{animation:none;opacity:0}
+
+/* ---------- 2 v 2 teams, reactions, dice history, end stats ---------- */
+.ld-team{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font:800 9.5px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:999px;white-space:nowrap;z-index:2}
+.ld-team-a{background:#f0d99d;color:#3a2405}.ld-team-b{background:#1d4d3a;color:#f0d99d;border:1px solid #d9b96f}
+button.ld-av-tap{border:0;padding:0;background:none;cursor:pointer;font:inherit;color:inherit}
+.ld-react{position:absolute;top:calc(100% + 6px);left:0;z-index:30;display:flex;gap:4px;padding:6px;border-radius:14px;background:#0b2b20;border:1.5px solid #d9b96f;box-shadow:0 10px 24px #0008}
+.ld-react button{border:0;background:rgba(255,255,255,.06);border-radius:10px;padding:2px;cursor:pointer;line-height:0}
+.ld-seats.bottom .ld-react{top:auto;bottom:calc(100% + 6px)}
+.ld-mi-die{font-size:18px;line-height:1;width:20px;text-align:center}
+.ld-dicehist{display:grid;gap:10px;margin:8px 0 14px}
+.ld-dh-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+.ld-dh-name{display:flex;align-items:center;gap:6px;font-weight:700}
+.ld-dh-sum{font-size:12px;opacity:.8;justify-self:end}
+.ld-dh-rolls{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px}
+.ld-dh-rolls i{font-style:normal;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font:800 13px system-ui,sans-serif;background:#f6f0df;color:#2a1a10}
+.ld-dh-rolls i.six{background:#f0b429;color:#3a2405;box-shadow:0 0 0 2px #fff6}
+.ld-stats{width:min(100%,320px);border-collapse:collapse;font-size:13px;color:#f6f0df;margin:2px 0 4px}
+.ld-stats th{font:800 10.5px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#d9b96f;padding:4px 6px;text-align:center}
+.ld-stats td{padding:5px 6px;text-align:center;border-top:1px solid #315344;font-weight:700}
+.ld-stats td:first-child{text-align:left;display:flex;align-items:center;gap:6px;font-weight:600}

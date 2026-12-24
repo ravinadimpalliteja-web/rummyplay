@@ -155,24 +155,54 @@
   /* Pencil marks that fit, for "auto notes". */
   function candidates(g, i) { return g[i] ? [] : digitsOf(candMask(g, i)); }
 
-  /* Hint: pick the empty (or wrong) cell with the fewest options, so the hint feels like the
-     natural next step, and explain why when it is a single. */
+  /* Hint that teaches: find the next number a person could see with plain logic, and say why.
+     1. "Only one place": in some row, column or box, a number fits in just one empty cell (hidden single).
+     2. "Only one number": a cell where every other number is already in its row, column or box (naked single).
+     Returns { cell, value, kind, unit (the cells to light up), blockers (the cells that rule the others out), title, reason }.
+     A wrong number on the board is pointed out first. */
+  const UNIT_NAME = ['row', 'column', 'box'];
   function hint(g, solution) {
-    let wrong = -1;
-    for (let i = 0; i < 81; i++) if (g[i] && g[i] !== solution[i]) { wrong = i; break; }
-    if (wrong >= 0) return { cell: wrong, value: solution[wrong], reason: 'This number is wrong — here is the right one.' };
-    let best = -1, bestN = 10;
-    for (let i = 0; i < 81; i++) {
-      if (g[i]) continue;
-      const n = bits(candMask(g, i));
-      if (n < bestN) { best = i; bestN = n; }
+    for (let i = 0; i < 81; i++) if (g[i] && g[i] !== solution[i]) {
+      return { cell: i, value: solution[i], kind: 'wrong', unit: [i], blockers: [], title: 'This number is wrong', reason: `${g[i]} does not go here; the right number is ${solution[i]}.` };
     }
+    const masks = g.map((v, i) => (v ? 0 : candMask(g, i)));
+    /* hidden single, preferring boxes, then rows, then columns (boxes are easiest to see) */
+    for (const kind of [2, 0, 1]) {
+      for (let u = kind; u < 27; u += 3) {
+        const cells = UNITS[u];
+        for (let d = 1; d <= 9; d++) {
+          if (cells.some((c) => g[c] === d)) continue;
+          const spots = cells.filter((c) => !g[c] && masks[c] & (1 << d));
+          if (spots.length !== 1 || solution[spots[0]] !== d) continue;
+          const cell = spots[0], name = UNIT_NAME[kind];
+          /* the cells holding d that stop d going in each other empty cell of this unit */
+          const blockers = new Set();
+          for (const c of cells) {
+            if (g[c] || c === cell) continue;
+            const b = PEERS[c].find((p) => g[p] === d); if (b != null) blockers.add(b);
+          }
+          return { cell, value: d, kind: 'place', unit: cells.slice(), blockers: [...blockers],
+            title: `Only one place for ${d}`,
+            reason: `In the highlighted ${name}, every other empty cell already sees a ${d} in its row, column or box. So the gold cell must be ${d}.` };
+        }
+      }
+    }
+    /* naked single */
+    for (let i = 0; i < 81; i++) {
+      if (g[i] || bits(masks[i]) !== 1) continue;
+      const d = solution[i];
+      return { cell: i, value: d, kind: 'number', unit: PEERS[i].concat(i), blockers: PEERS[i].filter((p) => g[p]),
+        title: `Only ${d} fits here`, reason: `Every other number from 1 to 9 is already in this cell's row, column or box. So it must be ${d}.` };
+    }
+    /* nothing simple: the cell with the fewest options */
+    let best = -1, bestN = 10;
+    for (let i = 0; i < 81; i++) if (!g[i]) { const n = bits(masks[i]); if (n < bestN) { best = i; bestN = n; } }
     if (best < 0) return null;
-    const why = bestN === 1 ? `Only ${solution[best]} fits here — every other number is already in this row, column or box.` : `${solution[best]} goes here.`;
-    return { cell: best, value: solution[best], reason: why };
+    return { cell: best, value: solution[best], kind: 'guess', unit: [best], blockers: [], title: `Try ${solution[best]} here`,
+      reason: `This cell has only ${bestN} possible numbers (${digitsOf(masks[best]).join(', ')}). The right one is ${solution[best]}.` };
   }
 
-  const api = { generate, daily, dateKey, solve, countSolutions, solvableBySingles, conflicts, candidates, hint, PEERS, LEVELS, ROW, COL, BOX };
+  const api = { UNITS, generate, daily, dateKey, solve, countSolutions, solvableBySingles, conflicts, candidates, hint, PEERS, LEVELS, ROW, COL, BOX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Sudoku = api;
 })(typeof window !== 'undefined' ? window : globalThis);

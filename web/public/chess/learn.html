@@ -165,6 +165,11 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 html body .brand-mark.rc-el{width:auto;height:46px;border:0;border-radius:0;background:none;box-shadow:none;padding:0;display:block}
 html body .brand-mark.rc-el img{display:block;height:100%;width:auto}
 html body .brand .rc-el + span strong{display:none}
+.rush-card{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-radius:18px;border:1.5px solid #E9C46A;background:linear-gradient(135deg,#123E2E,#0B2C20);color:#FFF3D6;text-align:left;font:inherit;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.rush-card b{display:block;font-size:17px}.rush-card small{display:block;font-size:13px;opacity:.8}.rush-card>span:nth-child(2){flex:1}
+.rush-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(233,196,106,.18);font-size:22px}
+.rush-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
+.rush-bar{gap:14px;letter-spacing:0;text-transform:none}.rush-bar .t{font-size:22px;font-variant-numeric:tabular-nums}.rush-bar .x{color:#E05A4F;letter-spacing:3px;font-size:17px}.rush-bar .ok{color:#2E9E5B;font-size:17px}
 </style>
 </head>
 <body>
@@ -185,6 +190,7 @@ html body .brand .rc-el + span strong{display:none}
         <p class="lead">Short interactive classes on a real board: learn an idea, try it yourself, then solve puzzles. The first three classes are free.</p>
       </div>
       <section class="daily" id="daily" hidden aria-labelledby="dailyTitle"></section>
+      <button class="rush-card" id="rushCard" type="button"><span class="rush-ico" aria-hidden="true">⏱</span><span><b>Puzzle rush</b><small id="rushSub">3 minutes. Solve as many as you can; 3 misses and it ends.</small></span><span aria-hidden="true">→</span></button>
       <div class="progress"><div class="progress-row">Your progress <span id="progText">0 of 52 classes</span></div><div class="bar"><i id="progBar" style="width:0"></i></div></div>
       <div id="levels"></div>
       <p class="note">Progress is saved on this device.</p>
@@ -307,7 +313,7 @@ html body .brand .rc-el + span strong{display:none}
   $('daily').addEventListener('click', (e) => { const b = e.target.closest('[data-day]'); if (b && !b.disabled) openDaily(b.dataset.day); });
 
   function renderHome() {
-    renderDaily();
+    renderDaily(); renderRush();
     const done = ALL.filter((c) => progress[c.id]).length, stars = Object.values(progress).reduce((a, b) => a + b, 0);
     $('progText').textContent = `${done} of ${ALL.length} classes`;
     $('progBar').style.width = (100 * done / ALL.length) + '%';
@@ -349,6 +355,7 @@ html body .brand .rc-el + span strong{display:none}
     const go = e.target.closest('[data-go]'); if (!go) return;
     hideSheet();
     if (go.dataset.go === 'home') return closeClass();
+    if (go.dataset.go === 'rush') { stopRush(); return openRush(); }
     if (go.dataset.go === 'again') return cls.practice ? openPractice(cls.base) : openClass(cls);
     const c = ALL.find((x) => x.id === go.dataset.go);
     if (c) { if (isOpen(c)) openClass(c); else { closeClass(); showPremium(c); } }
@@ -412,7 +419,46 @@ html body .brand .rc-el + span strong{display:none}
     $('lsKicker').textContent = `Practice · Class ${c.n}`; $('lsTitle').textContent = c.title;
     startStep();
   }
-  function closeClass() { setFlip(false); cls = null; $('lesson').hidden = true; $('home').hidden = false; renderHome(); }
+  /* ---------- puzzle rush: 3 minutes, as many puzzles as you can, 3 misses and it ends ---------- */
+  const RUSH_KEY = 'rc-chess-rush', RUSH_MS = 180000;
+  let rush = null;
+  function rushPool() {
+    const all = Object.values(PUZ).flat(), seen = new Set(), out = [];
+    for (const p of all) if (!seen.has(p.id)) { seen.add(p.id); out.push(p); }
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+    return out.sort((a, b) => (a.rating + Math.random() * 300) - (b.rating + Math.random() * 300));   // easy first, harder as you go
+  }
+  function rushLine() {
+    if (!rush) return;
+    const left = Math.max(0, rush.end - Date.now()), m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
+    $('lsKicker').innerHTML = `<span class="rush-bar"><span class="ok">✓ ${rush.score}</span><span class="t">${m}:${String(sec).padStart(2, '0')}</span><span class="x">${'✗'.repeat(rush.strikes)}${'·'.repeat(3 - rush.strikes)}</span></span>`;
+    if (!left) endRush();
+  }
+  function openRush() {
+    const pool = rushPool(); if (!pool.length) return;
+    cls = { id: 'rush', title: 'Puzzle rush', rush: true, steps: pool.map((p) => ({ kind: 'puzzle', p, text: '' })), solved: 0 };
+    idx = 0; mistakes = 0;
+    rush = { end: Date.now() + RUSH_MS, score: 0, strikes: 0, timer: setInterval(rushLine, 250), over: false };
+    $('home').hidden = true; $('lesson').hidden = false; $('lsTitle').textContent = 'Puzzle rush';
+    rushLine(); startStep();
+  }
+  function rushNext(delay) {
+    setTimeout(() => { if (!rush || rush.over || !cls || !cls.rush) return; if (idx < cls.steps.length - 1) { idx++; startStep(); } else endRush(); }, delay);
+  }
+  function endRush() {
+    if (!rush || rush.over) return;
+    rush.over = true; clearInterval(rush.timer);
+    const rec = store.get(RUSH_KEY) || { best: 0, runs: 0 }, score = rush.score, newBest = score > rec.best;
+    rec.runs++; if (newBest) rec.best = score; store.set(RUSH_KEY, rec);
+    if (window.rcReport && score >= 5) window.rcReport('chess', 'done', { rush: score });
+    showSheet(`<p class="eyebrow">Puzzle rush</p><h2>${newBest && rec.runs > 1 ? 'New best!' : rush.strikes >= 3 ? 'Three misses' : 'Time is up'}</h2>
+      <div class="big-stars">⏱ ${score}</div><p>${score === 1 ? '1 puzzle' : score + ' puzzles'} solved. Your best: ${rec.best}.</p>
+      <div class="row"><button class="ghost" type="button" data-go="home">Done</button><button class="gold" type="button" data-go="rush">Go again</button></div>`);
+  }
+  function stopRush() { if (rush) { clearInterval(rush.timer); rush = null; } }
+  function renderRush() { const r = store.get(RUSH_KEY); $('rushSub').textContent = r && r.best ? `3 minutes · your best is ${r.best}. 3 misses and it ends.` : '3 minutes. Solve as many as you can; 3 misses and it ends.'; }
+  $('rushCard').addEventListener('click', openRush);
+  function closeClass() { stopRush(); setFlip(false); cls = null; $('lesson').hidden = true; $('home').hidden = false; renderHome(); }
   $('lsClose').addEventListener('click', closeClass);
 
   function coach(text, fb = '', kind = 'info', extraHTML = '') {
@@ -425,7 +471,7 @@ html body .brand .rc-el + span strong{display:none}
   function startStep() {
     const s = cls.steps[idx];
     $('lsSteps').innerHTML = cls.steps.map((_, i) => `<i class="${i < idx ? 'on' : i === idx ? 'cur' : ''}"></i>`).join('');
-    $('lsCounter').textContent = `${idx + 1}/${cls.steps.length}`;
+    $('lsCounter').textContent = cls.rush ? '' : `${idx + 1}/${cls.steps.length}`;
     const lastLabel = idx === cls.steps.length - 1 ? 'Finish ✓' : 'Next →';
     st = { s, done: false, wrong: 0, hinted: false, sel: null, last: [], nextLabel: lastLabel };
     if (s.kind === 'card') { draw(core.parse(s.fen), s.marks); coach(s.text); setButtons({ next: true, nextLabel: lastLabel }); }
@@ -463,7 +509,7 @@ html body .brand .rc-el + span strong{display:none}
     st.me = st.g.turn() === 'w' ? 'b' : 'w';          // the first move is the opponent's
     setFlip(st.me === 'b');
     drawEngine(); coach(puzzleText(false), 'Watch your opponent\'s move…', 'info');
-    setButtons({ alt: true, altLabel: 'Hint', next: false, nextLabel: lastLabel });
+    setButtons({ alt: !cls.rush, altLabel: 'Hint', next: false, nextLabel: lastLabel });
     st.busy = true;
     setTimeout(() => { if (!st || st.s !== s) return; const m = st.g.move(uciMove(p.moves[0])); st.ply = 1; st.last = [m.from, m.to]; st.busy = false; drawEngine({ pop: [m.to] }); coach(puzzleText(false)); }, 700);
   }
@@ -473,6 +519,12 @@ html body .brand .rc-el + span strong{display:none}
     g.move({ from: mv.from, to: mv.to, promotion: mv.promotion ? (want && want[4]) || 'q' : undefined });
     const isMate = g.status().reason === 'checkmate';
     const right = (mv.from + mv.to) === want.slice(0, 4) || (lastPly && isMate);
+    if (!right && cls.rush) {
+      g.undo(); flash(mv.to, 'wrong'); drawEngine(); rush.strikes++; st.busy = true; rushLine();
+      coach(puzzleText(false), rush.strikes >= 3 ? 'Third miss.' : `Missed. The answer was ${want.slice(0, 2)}–${want.slice(2, 4)}.`, 'bad');
+      if (rush.strikes >= 3) setTimeout(endRush, 700); else rushNext(900);
+      return;
+    }
     if (!right) { g.undo(); flash(mv.to, 'wrong'); drawEngine(); st.firstTry = false; mistakes++; st.wrong++; return coach(puzzleText(false), 'Not the best move here. Look again: checks, captures, threats.', 'bad'); }
     st.last = [mv.from, mv.to]; st.ply++; drawEngine({ pop: [mv.to] }); flash(mv.to, 'good');
     if (st.ply >= p.moves.length) return solvedPuzzle();
@@ -486,6 +538,7 @@ html body .brand .rc-el + span strong{display:none}
   }
   function solvedPuzzle() {
     const p = st.s.p;
+    if (cls.rush) { rush.score++; st.done = true; rushLine(); coach(puzzleText(false), 'Solved! Next one…', 'good'); setButtons({ alt: false, next: false }); rushNext(450); return; }
     if (st.firstTry) {
       cls.solved++;
       const got = new Set(practice[cls.id] || []); got.add(p.id); practice[cls.id] = [...got]; store.set(PRACTICE_KEY, practice);
@@ -637,6 +690,7 @@ html body .brand .rc-el + span strong{display:none}
   const want = new URLSearchParams(location.search).get('class');
   if (want) { const c = ALL.find((x) => x.id === want || String(x.n) === want); if (c && isOpen(c)) openClass(c); }
   if (new URLSearchParams(location.search).has('daily')) openDaily(todayKey());
+  if (new URLSearchParams(location.search).has('rush')) openRush();
   const wantP = new URLSearchParams(location.search).get('practice');
   if (wantP) { const c = ALL.find((x) => x.id === wantP); if (c && isOpen(c)) openPractice(c); }
 })();

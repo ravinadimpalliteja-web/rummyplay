@@ -70,7 +70,13 @@ export const SHOP: ShopItem[] = [
   { id: "ekah-mandala", name: "Mandala EKAH cards", price: 1000, level: 999 },
   { id: "ekah-folk", name: "Madhubani EKAH cards", price: 1500, level: 999 },
   { id: "ekah-mayura", name: "Mayura EKAH cards", price: 2500, level: 999 },
+  { id: "ekah-temple", name: "Temple EKAH cards", price: 1200, level: 999 },
+  { id: "sudoku-marble", name: "Marble Sudoku grid", price: 400, level: 999 },
+  { id: "sudoku-night", name: "Night Sudoku grid", price: 400, level: 999 },
   { id: "snakes-inlay", name: "Palace Inlay Snakes board", price: 1000, level: 999 },
+  { id: "snakes-diwali", name: "Diwali festival Snakes board", price: 800, level: 999 },
+  { id: "snakes-monsoon", name: "Monsoon festival Snakes board", price: 600, level: 999 },
+  { id: "snakes-holi", name: "Holi festival Snakes board", price: 600, level: 999 },
   // avatar frames: a ring around your own avatar on Home and Profile (src/app/avatar.tsx FRAMES)
   { id: "frame-gold", name: "Gold ring avatar frame", price: 400, level: 999 },
   { id: "frame-lotus", name: "Lotus ring avatar frame", price: 900, level: 999 },

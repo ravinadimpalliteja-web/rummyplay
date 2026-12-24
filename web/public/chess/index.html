@@ -232,6 +232,34 @@ html.rc-app #board .sq:active { scale: none; filter: none; transition: none; }
 .end-card .row button { min-height: 42px; padding: 0 16px; border-radius: 21px; font: 700 15px system-ui, sans-serif; cursor: pointer; }
 .end-card .row .gold { border: 0; color: #2a1605; background: linear-gradient(180deg, #ffb766, #f28c28); box-shadow: 0 3px 0 #b85d0b; }
 .end-card .row .ghost { border: 1.5px solid rgba(233,196,106,.55); color: #ffe29a; background: rgba(0,0,0,.25); }
+.mini-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.mini-card { display:flex; flex-direction:column; gap:2px; min-width:0; padding:10px 10px; border-radius:14px; border:1.5px solid rgba(233,196,106,.45); background:rgba(0,0,0,.18); color:inherit; text-decoration:none; font:inherit; text-align:left; cursor:pointer; }
+.mini-card b { font-size:13.5px; line-height:1.2; } .mini-card span { font-size:11.5px; line-height:1.25; opacity:.8; }
+.mini-card.rank-card { cursor:default; border-style:dashed; }
+:root.rc-ivory .mini-card { background:#fffaf0; border-color:#c9a24a; color:#2a1a10; }
+.end-card .end-review { display:block; width:100%; min-height:44px; margin-top:8px; border:0; border-radius:22px; font:800 15px system-ui,sans-serif; letter-spacing:.04em; color:#2a1605; background:linear-gradient(180deg,#ffb766,#f28c28); box-shadow:0 3px 0 #b85d0b; cursor:pointer; }
+.end-card .rate { margin:8px auto 0; max-width:340px; padding:10px 12px; border-radius:14px; background:rgba(0,0,0,.25); border:1px solid rgba(233,196,106,.35); }
+.end-card .rate-top { display:flex; align-items:baseline; justify-content:center; gap:8px; }
+.end-card .rate-top span { font:800 11px system-ui,sans-serif; letter-spacing:.14em; color:#e9c46a; margin-right:auto; }
+.end-card .rate-top b { font:700 28px/1 var(--font-display); color:#fff3d6; }
+.end-card .rate-top em { font:800 15px system-ui,sans-serif; font-style:normal; } .end-card .rate-top em.up { color:#4ade80; } .end-card .rate-top em.down { color:#ff8a7a; }
+.end-card .rate-bar { height:7px; border-radius:4px; background:rgba(255,255,255,.14); margin:8px 0 4px; overflow:hidden; } .end-card .rate-bar i { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#e9c46a,#ffdf8a); }
+.end-card .rate-sub { display:flex; justify-content:space-between; font-size:12.5px; color:rgba(255,248,234,.8); }
+.review { position:fixed; inset:0; z-index:80; overflow-y:auto; padding:0 12px 20px; padding-bottom:calc(20px + env(safe-area-inset-bottom)); background:radial-gradient(120% 70% at 50% 0%,#14553a,#0b3424 55%,#082619); color:#fff3d6; display:flex; flex-direction:column; align-items:center; gap:10px; }
+.review[hidden] { display:none; }
+.rv-head { align-self:stretch; display:flex; align-items:center; gap:10px; min-height:58px; padding-top:env(safe-area-inset-top); border-bottom:1px solid rgba(233,196,106,.35); }
+.rv-head b { display:block; font:700 19px var(--font-display); color:#fff3d6; } .rv-head small { font:800 10.5px system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:#e9c46a; }
+.rv-x { width:38px; height:38px; border-radius:12px; border:1.5px solid rgba(233,196,106,.6); background:none; color:#f3d58a; font-size:24px; line-height:1; cursor:pointer; }
+.rv-wrap { width:min(100%, calc(100svh - 330px), 520px); order:1; flex:none; margin:0; } .rv-head { order:0; } .rv-move { order:2; } .rv-counts { order:3; } .rv-jump { order:4; } .rv-nav { order:5; }
+.sq.rv-bad::before { content:""; position:absolute; inset:0; background:rgba(224,84,74,.5); }
+.rv-move, .rv-counts, .rv-jump { width:min(100%,520px); box-sizing:border-box; border-radius:14px; border:1.5px solid rgba(233,196,106,.4); background:rgba(255,255,255,.06); }
+.rv-move { display:flex; gap:10px; align-items:center; padding:10px 12px; } .rv-move b { display:block; font:800 16px system-ui,sans-serif; } .rv-move small { font-size:13px; color:#cfe9d9; }
+.rv-badge { flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font:900 16px system-ui,sans-serif; color:#fff; }
+.rv-badge.spin { border:3px solid rgba(233,196,106,.3); border-top-color:#e9c46a; animation:rvspin .8s linear infinite; } @keyframes rvspin { to { transform:rotate(360deg); } }
+.rv-counts { display:grid; grid-template-columns:repeat(4,1fr); text-align:center; padding:8px 4px; } .rv-counts b { display:block; font:800 20px system-ui,sans-serif; } .rv-counts small { font:700 11px system-ui,sans-serif; color:#cfe9d9; }
+.rv-jump { padding:9px 12px; text-align:left; color:#fff3d6; font:600 13.5px system-ui,sans-serif; cursor:pointer; } .rv-jump u { color:#e9c46a; font-weight:800; }
+.rv-nav { width:min(100%,520px); display:grid; grid-template-columns:52px 1fr 1fr 52px; gap:8px; } .rv-nav button { min-height:46px; border-radius:14px; border:1.5px solid rgba(233,196,106,.6); background:rgba(0,0,0,.2); color:#f3d58a; font:800 15px system-ui,sans-serif; cursor:pointer; }
+:root.rc-ivory .review { background:#f7efdf; color:#2a1a10; } :root.rc-ivory .rv-head b { color:#5a0b18; } :root.rc-ivory .rv-move small, :root.rc-ivory .rv-counts small { color:#6b5a48; } :root.rc-ivory .rv-move, :root.rc-ivory .rv-counts, :root.rc-ivory .rv-jump { background:#fffaf0; border-color:#c9a24a; color:#2a1a10; } :root.rc-ivory .rv-nav button, :root.rc-ivory .rv-x { color:#5a0b18; border-color:#c9a24a; background:#fffaf0; }
 .end-card .end-x { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(233,196,106,.4); background: rgba(0,0,0,.25); color: #ffe29a; font-size: 20px; line-height: 1; cursor: pointer; }
 @keyframes endUp { from { transform: translate(-50%, 110%); } }
 body:has(#game[hidden]) .end-card { display: none; }
@@ -484,6 +512,11 @@ html body .club-back{flex:none}
     </div>
     <a class="learn-card" href="learn.html" id="learnLink"><span class="learn-ico" aria-hidden="true"><svg viewBox="0 0 45 45" width="26" height="26"><g fill="#FFF8EA" stroke="#3a2a14" stroke-width="1.8" stroke-linejoin="round"><path d="M21.2 3.5h2.6v2.9h2.9V9h-2.9v3.4h-2.6V9h-2.9V6.4h2.9z"/><path d="M22.5 13c-3.6 0-5 2.5-4.6 5.2-3.2-2.4-8.7-1.2-8.7 3.6 0 3.9 3.6 6.5 5.6 8.7h15.4c2-2.2 5.6-4.8 5.6-8.7 0-4.8-5.5-6-8.7-3.6.4-2.7-1-5.2-4.6-5.2z"/><path d="M14.8 30.5h15.4l1.4 4.5H13.4z"/><path d="M11 39.5h23v-2.3a2.2 2.2 0 0 0-2.2-2.2H13.2a2.2 2.2 0 0 0-2.2 2.2z"/></g></svg></span><span class="learn-txt"><b>Learn Chess</b><span>52 interactive classes, from first moves to tournaments. First 3 free.</span></span><span class="learn-go" aria-hidden="true">→</span></a>
     <a class="learn-card daily-card" href="learn.html?daily=1" id="dailyLink"><span class="learn-ico" aria-hidden="true">♞</span><span class="learn-txt"><b>Daily puzzle</b><span id="dailySub">A new puzzle every day: easy Monday, hard Sunday.</span></span><span class="learn-go" aria-hidden="true">→</span></a>
+    <div class="mini-row">
+      <a class="mini-card" href="learn.html?rush=1" id="rushLink"><b>Puzzle rush</b><span id="rushMini">3 minutes, 3 misses</span></a>
+      <button class="mini-card" type="button" id="turnsLink"><b>Play by turns</b><span>Move when you like</span></button>
+      <div class="mini-card rank-card" id="rankMini" aria-live="polite"><b id="rankName">Soldier</b><span id="rankNum">Rating 800</span></div>
+    </div>
     <section class="multiplayer-panel" id="multiplayerPanel" hidden aria-labelledby="multiplayerTitle">
       <div class="multiplayer-heading"><b id="multiplayerTitle">Play with friends</b><span id="mpWho"></span></div>
       <button class="gold mp-wide" id="mpCreate" type="button">Create a room</button>
@@ -639,6 +672,14 @@ html body .club-back{flex:none}
   if (window.rcLooks && lookLocked('board-' + initialTheme)) window.rcLooks.keep('chess-board-' + initialTheme);
   applyTheme(initialTheme);
   (function () { const b = window.rcLooks && window.rcLooks.takeBought('chess-board-'); if (b && validThemes.includes(b.slice(12))) applyTheme(b.slice(12)); })();
+  const RATING_KEY = 'rc-chess-rating', OPP_RATING = { easy: 700, medium: 1100, hard: 1500 };
+  const RANKS = [[0, 'Soldier'], [900, 'Knight'], [1200, 'Senapati'], [1500, 'Raja']];
+  (function miniCards() {                                // Puzzle rush best, Play by turns, your rating and rank
+    try { const rb = JSON.parse(localStorage.getItem('rc-chess-rush') || 'null'); if (rb && rb.best) $('rushMini').textContent = 'Your best: ' + rb.best; } catch { /* storage off */ }
+    const me = myRating(), rk = rankOf(me.r);
+    $('rankName').textContent = rk.name; $('rankNum').textContent = me.games ? 'Rating ' + me.r : 'Rating 800 · new';
+    $('turnsLink').onclick = () => exitTurn('friends');
+  })();
   (function dailyLine() {                                  // the Daily puzzle card says whether today's is done
     const rec = store.get('rc-chess-daily') || {}, d = new Date(), p = (n) => String(n).padStart(2, '0');
     const k = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
@@ -933,6 +974,75 @@ html body .club-back{flex:none}
     if (!game.sans.length) sound.play('start');
   }
   /** Same opponent, level, colour and time control, from the start. */
+  /* ---------- game review: every move marked Great, Good, Mistake or Blunder, with the best move ---------- */
+  const LABELS = { great: ['!!', 'Great move', '#2AA860'], good: ['✓', 'Good move', '#5BA6E0'], mistake: ['?', 'Mistake', '#E3A62B'], blunder: ['??', 'Blunder', '#E0544A'] };
+  let review = null;
+  function analyseAt(fen) {
+    const id = ++reqId;
+    return new Promise((resolve) => {
+      const local = () => setTimeout(() => resolve(window.RoyalChessAI.analyse(fen)), 0);
+      if (!worker) return local();
+      const t = setTimeout(() => { worker.removeEventListener('message', onMsg); local(); }, 6000);
+      const onMsg = (e) => { if (e.data.id !== id) return; clearTimeout(t); worker.removeEventListener('message', onMsg); e.data.all ? resolve(e.data.all) : local(); };
+      worker.addEventListener('message', onMsg);
+      worker.postMessage({ id, fen, analyse: { depth: 3, timeMs: 900 } });
+    });
+  }
+  async function openReview() {
+    const sans = g.history().map((m) => m.san), key = sans.join(' ');
+    const t = new Chess(), plies = [];
+    for (const san of sans) { const fen = t.fen(), m = t.move(san); if (!m) break; plies.push({ fen, m, uci: m.from + m.to + (m.promotion || ''), after: t.fen() }); }
+    const mine = (m) => game.mode === 'local' || m.color === game.human;
+    review = { key, plies, at: plies.length - 1, marks: (game.review && game.review.key === key) ? game.review.marks : [], busy: false };
+    let el = $('review');
+    if (!el) { el = document.createElement('section'); el.id = 'review'; el.className = 'review'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Game review'); document.body.appendChild(el); }
+    el.hidden = false; endCard(null); paintReview();
+    if (review.marks.length === plies.length) return;
+    review.busy = true;
+    for (let i = review.marks.length; i < plies.length; i++) {
+      if (!review || review.key !== key) return;
+      const p = plies[i];
+      if (!mine(p.m)) review.marks.push(null);
+      else { const list = await analyseAt(p.fen); review.marks.push(window.RoyalChessAI.classify(list, p.uci)); }
+      if (review && review.key === key) paintReview();
+    }
+    if (!review || review.key !== key) return;
+    review.busy = false; game.review = { key, marks: review.marks }; save();
+    const firstBad = review.marks.findIndex((x) => x && (x.label === 'blunder' || x.label === 'mistake'));
+    if (firstBad >= 0) review.at = firstBad;
+    paintReview();
+  }
+  function closeReview() { review = null; const el = $('review'); if (el) el.hidden = true; overlayHidden = false; render(); }
+  function sanOf(fen, uci) { const t = new Chess(fen), m = t.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); return m ? m.san : uci; }
+  function paintReview() {
+    const el = $('review'); if (!el || !review) return;
+    const { plies, marks, at } = review, p = plies[at], mk = marks[at];
+    const t = new Chess(p ? p.after : undefined), b = t.board();
+    let html = '';
+    for (let i = 0; i < 64; i++) {
+      const row = orient === 'w' ? Math.floor(i / 8) : 7 - Math.floor(i / 8), col = orient === 'w' ? i % 8 : 7 - (i % 8);
+      const sq = FILES[col] + (8 - row), pc = b[row][col];
+      const hl = p && (p.m.from === sq || p.m.to === sq) ? (mk && (mk.label === 'blunder' || mk.label === 'mistake') ? ' rv-bad' : ' last') : '';
+      html += `<div class="sq ${(row + col) % 2 ? 'd' : ''}${hl}">${pc ? pieceSVG(pc) : ''}</div>`;
+    }
+    const counts = { great: 0, good: 0, mistake: 0, blunder: 0 };
+    marks.forEach((x) => { if (x) counts[x.label]++; });
+    const num = p ? `${Math.floor(at / 2) + 1}${p.m.color === 'w' ? '.' : '…'} ${p.m.san}` : '';
+    const L = mk && LABELS[mk.label];
+    const card = !p ? '' : mk ? `<div class="rv-move"><span class="rv-badge" style="background:${L[2]}">${L[0]}</span><div><b>${esc(num)} · ${L[1]}</b><small>${mk.label === 'good' || mk.label === 'great' ? (mk.label === 'great' ? 'The best move, and the only strong one.' : 'A solid move.') : `Best was ${esc(sanOf(p.fen, mk.best))}.`}</small></div></div>`
+      : marks.length > at ? `<div class="rv-move"><span class="rv-badge" style="background:#7a8a80">·</span><div><b>${esc(num)}</b><small>${esc(game.names ? game.names[p.m.color] || 'Opponent' : 'Opponent')}'s move</small></div></div>`
+      : `<div class="rv-move"><span class="rv-badge spin"></span><div><b>${esc(num)}</b><small>Reviewing…</small></div></div>`;
+    const worst = marks.map((x, i) => ({ x, i })).filter((o) => o.x && o.x.label === 'blunder').slice(0, 1)[0];
+    el.innerHTML = `<header class="rv-head"><button type="button" class="rv-x" id="rvClose" aria-label="Close the review">‹</button><div><b>Game review</b><small>${review.busy ? `Reviewing… ${marks.length}/${plies.length}` : esc(barSub())}</small></div></header>
+      <div class="board-wrap rv-wrap"><div class="board">${html}</div></div>
+      ${card}
+      <div class="rv-counts">${Object.keys(counts).map((k) => `<div><b style="color:${LABELS[k][2]}">${counts[k]}</b><small>${LABELS[k][1].split(' ')[0]}</small></div>`).join('')}</div>
+      ${worst && worst.i !== at ? `<button type="button" class="rv-jump" data-at="${worst.i}">✗ ${esc(Math.floor(worst.i / 2) + 1 + (plies[worst.i].m.color === 'w' ? '. ' : '… ') + plies[worst.i].m.san)} was a blunder. <u>Show</u></button>` : ''}
+      <div class="rv-nav"><button type="button" data-step="-99" aria-label="First move">«</button><button type="button" data-step="-1">‹ Prev</button><button type="button" data-step="1">Next ›</button><button type="button" data-step="99" aria-label="Last move">»</button></div>`;
+    $('rvClose').onclick = closeReview;
+    el.querySelectorAll('[data-step]').forEach((bt) => bt.onclick = () => { review.at = Math.max(0, Math.min(plies.length - 1, review.at + +bt.dataset.step)); paintReview(); });
+    el.querySelectorAll('[data-at]').forEach((bt) => bt.onclick = () => { review.at = +bt.dataset.at; paintReview(); });
+  }
   function rematch() { startGame({ mode: game.mode, level: game.level, human: game.human, names: game.names, sans: [], result: null, tc: game.tc }); }
   function save() { if (game && game.mode !== 'online') { game.sans = g.history().map((m) => m.san); store.set(SAVE_KEY, game); } }
 
@@ -1134,7 +1244,7 @@ html body .club-back{flex:none}
     } else {
     $('panel').innerHTML = movesHTML(hist) +
       `<div class="actions">
-        <button class="act" id="aUndo" type="button" ${hist.length && !thinking && !game.clock && (!r || !game.result) ? '' : 'disabled'} ${game.clock ? 'title="Undo is off in timed games"' : ''}>${ICONS.undo}Undo</button>
+        <button class="act" id="aUndo" type="button" ${hist.length && !thinking && !game.clock && (!r || !game.result) && undoAllowed() ? '' : 'disabled'} ${game.clock ? 'title="Undo is off in timed games"' : !undoAllowed() ? 'title="Take-backs are for Easy games"' : ''}>${ICONS.undo}Undo</button>
         <button class="act" id="aHint" type="button" ${canHint ? '' : 'disabled'} aria-label="Hint, ${hintsLeft} left">${ICONS.hint}Hint · ${hintsLeft}</button>
         <button class="act" id="aFlip" type="button">${ICONS.flip}Flip</button>
         <button class="act ${resignArmed ? 'warn' : ''}" id="aResign" type="button" ${r ? 'disabled' : ''}>${ICONS.flag}${resignArmed ? 'Sure?' : 'Resign'}</button>
@@ -1207,7 +1317,8 @@ html body .club-back{flex:none}
     const again = online ? (game.isHost ? '<button class="gold" id="oAgain" type="button">Rematch</button>' : '<button class="gold" id="oAgain" type="button" disabled>Waiting for the host</button>')
       : '<button class="gold" id="oAgain" type="button">Rematch</button>';
     const title = r.result === '1/2-1/2' ? 'Draw' : resultText(r).split(r.reason === 'abandoned' ? ' as ' : ' by ')[0].replace(/\.$/, '').replace(/ on time$/, '');
-    const html = `<button class="end-x" id="oHide" type="button" aria-label="Hide the result">×</button><span class="end-score">${r.result.replace('1/2-1/2', '½–½')}</span><h2>${esc(title)}</h2><p>${esc(resultText(r))}</p>`
+    const html = `<button class="end-x" id="oHide" type="button" aria-label="Hide the result">×</button><span class="end-score">${r.result.replace('1/2-1/2', '½–½')}</span><h2>${esc(title)}</h2><p>${esc(resultText(r))}</p>${ratingHTML()}`
+      + (g.history().length >= 4 ? '<button class="gold end-review" id="oReview" type="button">Review this game</button>' : '')
       + `<div class="row">${again}<button class="ghost" id="oNew" type="button">${online ? 'Leave room' : 'Change settings'}</button><button class="ghost" id="oPgn" type="button">Save PGN</button></div>`;
     if (!el) { el = document.createElement('section'); el.id = 'endCard'; el.className = 'end-card'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Game result'); document.body.appendChild(el); }
     if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
@@ -1219,6 +1330,7 @@ html body .club-back{flex:none}
     $('oNew').onclick = online ? () => leaveOnline(false) : showSetup;
     }
     $('oPgn').onclick = showPgn;
+    if ($('oReview')) $('oReview').onclick = openReview;
     $('oHide').onclick = () => { overlayHidden = true; render(); };
   }
   function movesHTML(hist) {
@@ -1283,9 +1395,30 @@ html body .club-back{flex:none}
     if (!g.status().over) sound.play(m.san.includes('+') ? 'check' : m.captured ? 'capture' : (m.flag === 'k' || m.flag === 'q' || /^O-O/.test(m.san)) ? 'castle' : 'move');
     else sound.play(m.san.includes('#') ? 'mate' : m.captured ? 'capture' : 'move');
   }
+  /* ---------- rating vs the computer: everyone starts at 800; Easy plays like 700, Medium 1100, Hard 1500 ---------- */
+  function myRating() { return Object.assign({ r: 800, games: 0 }, store.get(RATING_KEY) || {}); }
+  function rankOf(r) { let i = 0; while (i + 1 < RANKS.length && r >= RANKS[i + 1][0]) i++; return { name: RANKS[i][1], next: RANKS[i + 1] || null, i }; }
+  function rateGame(score) {                     // score: 1 win, .5 draw, 0 loss
+    if (game.mode !== 'ai' || game.rated) return null;
+    const me = myRating(), opp = OPP_RATING[game.level] || 1100;
+    const k = me.games < 10 ? 40 : 24, expect = 1 / (1 + Math.pow(10, (opp - me.r) / 400));
+    const delta = Math.round(k * (score - expect)), before = me.r;
+    me.r = Math.max(100, me.r + delta); me.games++;
+    store.set(RATING_KEY, me); game.rated = { before, after: me.r, delta }; save();
+    return game.rated;
+  }
+  function ratingHTML() {
+    if (!game || !game.rated) return '';
+    const { after, delta, before } = game.rated, rk = rankOf(after), up = rankOf(before).i < rk.i;
+    const pct = rk.next ? Math.round(100 * (after - RANKS[rk.i][0]) / (rk.next[0] - RANKS[rk.i][0])) : 100;
+    return `<div class="rate"><div class="rate-top"><span>YOUR RATING</span><b>${after}</b><em class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '+' : ''}${delta}</em></div>
+      <div class="rate-bar"><i style="width:${Math.max(4, Math.min(100, pct))}%"></i></div>
+      <div class="rate-sub"><span>${up ? 'New rank: ' : ''}${rk.name}</span><span>${rk.next ? `${rk.next[0] - after} to ${rk.next[1]}` : 'Top rank'}</span></div></div>`;
+  }
   function gameOverEffects(r) {
     const winner = r.result === '1-0' ? 'w' : r.result === '0-1' ? 'b' : null;
     const youWon = winner && (game.mode === 'local' || winner === game.human);
+    if (game.mode === 'ai' && game.level !== 'easy' || game.mode === 'ai' && game.level === 'easy' && !game.tookBack) rateGame(!winner ? 0.5 : youWon ? 1 : 0);
     if (window.rcReport) window.rcReport('chess', game.mode === 'local' ? 'done' : !winner ? 'draw' : youWon ? 'win' : 'lose', { online: game.mode === 'online' });
     if (game.mode === 'ai' && winner) cpuSay(youWon ? 'youWin' : 'theyWin', true);
     setTimeout(() => sound.play(!winner ? 'draw' : youWon ? 'win' : 'lose'), r.reason === 'checkmate' ? 950 : 180);   // after the checkmate sound
@@ -1365,10 +1498,12 @@ html body .club-back{flex:none}
   $('board').addEventListener('pointercancel', (e) => { if (drag?.ghost) drag.ghost.remove(); drag = null; render(); });
 
   /* ---------- actions ---------- */
+  /* take-backs: Pass & Play and Easy games only (Medium and Hard games count for your rating) */
+  function undoAllowed() { return !game || game.mode !== 'ai' || game.level === 'easy'; }
   function undo() {
-    if (thinking || hintBusy || !g.history().length || game.clock) return;
+    if (thinking || hintBusy || !g.history().length || game.clock || !undoAllowed()) return;
     game.result = null; game.ended = false; overInfo = null; promoPending = null; overlayHidden = false; revealAt = 0; hint = null;
-    g.undo();
+    g.undo(); game.tookBack = true;
     if (game.mode === 'ai' && g.turn() !== game.human && g.history().length) g.undo();   // take back your move and the computer's reply
     selected = null; lastAnimated = g.history().length; save(); render(); maybeComputer();
   }

@@ -544,3 +544,47 @@
 .sl-look-in .sl-opts button{color:var(--sl-ink);font-size:14px}
 .sl-look-in .sl-opts.models small{font-size:12.5px}
 .sl-look-in .sl-hint{margin:0;font-size:13px;color:var(--sl-muted)}
+
+/* ---------- Power cards, lucky squares, 5-minute race, reactions ---------- */
+.sl-plane.marks{z-index:2}
+.sl-mark{position:absolute;width:4.6%;height:4.6%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.sl-mark.card{background:radial-gradient(circle at 35% 30%,#fff3c4 0 18%,#e2b44e 45%,#9a6a16 100%);box-shadow:0 0 0 2px rgba(255,246,214,.9),0 2px 6px rgba(80,50,0,.45);opacity:.92}
+.sl-mark.card::after{content:"";position:absolute;inset:26% 30%;border-radius:3px;background:#fffaf0;border:1.5px solid #8f6418;transform:rotate(-10deg)}
+.sl-mark.lucky{background:radial-gradient(circle at 35% 30%,#d8f7df 0 18%,#3fae6a 50%,#1c6b3c 100%);box-shadow:0 0 0 2px rgba(240,255,244,.9),0 2px 6px rgba(0,60,20,.45);opacity:.9}
+.sl-mark.lucky::after{content:"";position:absolute;inset:24%;background:
+  radial-gradient(circle at 50% 22%,#fff 0 17%,transparent 18%),radial-gradient(circle at 22% 52%,#fff 0 17%,transparent 18%),
+  radial-gradient(circle at 78% 52%,#fff 0 17%,transparent 18%),linear-gradient(#fff,#fff) 50% 80%/10% 34% no-repeat}
+.sl-hand{display:inline-flex;align-items:center;gap:2px;margin-right:6px;padding:1px 6px;border-radius:999px;background:#f0d99d;color:#3a2405;font-weight:800;font-size:11px}
+.sl-hand i{display:inline-block;width:8px;height:11px;border-radius:2px;border:1.5px solid #8f6418;background:#fffaf0}
+.sl-hand em{font-style:normal;margin-left:3px;color:#9a1f2e}
+.sl-power{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:6px 4px}
+.sl-pcard{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;min-width:132px;padding:8px 12px;border-radius:12px;border:1.5px solid #d9b96f;background:linear-gradient(160deg,#fff8e6,#f3dfb0);color:#3a2405;cursor:pointer;font:inherit}
+.sl-pcard i{grid-row:1 / span 2;width:26px;height:34px;border-radius:5px;border:2px solid #8f6418;background:#fffaf0 center/70% no-repeat}
+.sl-pcard.c-shield i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z' fill='%23136b4b'/%3E%3C/svg%3E")}
+.sl-pcard.c-double i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ctext x='12' y='17' font-family='Arial' font-weight='900' font-size='14' text-anchor='middle' fill='%239a1f2e'%3E%C3%972%3C/text%3E%3C/svg%3E")}
+.sl-pcard.c-swap i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356627a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h14l-4-4M20 16H6l4 4'/%3E%3C/svg%3E")}
+.sl-pcard,.sl-pcard b,.sl-pcard small{color:#3a2405 !important}
+.sl-pcard b{font-size:14px;line-height:1.1}
+.sl-pcard small{font-size:11px;opacity:.8;line-height:1.15}
+.sl-pcard:not(:disabled){box-shadow:0 0 0 3px rgba(240,217,157,.5),0 4px 14px rgba(0,0,0,.25);animation:slCard 1.6s ease-in-out infinite}
+.sl-pcard:disabled{cursor:default;opacity:.78}
+.sl-pcard.c-shield:disabled{opacity:1}
+@keyframes slCard{50%{transform:translateY(-2px)}}
+.sl-armed{padding:4px 10px;border-radius:999px;background:#9a1f2e;color:#fff;font-weight:800;font-size:12px}
+.sl-nocards{opacity:.75;font-size:12px;text-align:center}
+.sl-race{display:block;margin:4px auto;padding:5px 12px;border-radius:999px;background:#0b2b20;border:1.5px solid #d9b96f;color:#f6f0df;font-size:12.5px;text-align:center;width:max-content;max-width:100%}
+.sl-race b{font-variant-numeric:tabular-nums;color:#f0d99d;font-size:15px}
+.sl-race.low{border-color:#e2524f}.sl-race.low b{color:#ff8a80}
+.sl-lucky{display:grid;justify-items:center;gap:6px;margin:6px auto;padding:10px 14px;border-radius:14px;background:linear-gradient(160deg,#e9fbef,#c9efd6);border:2px solid #3fae6a;color:#10331f;width:max-content;max-width:100%}
+.sl-lucky span{display:flex;gap:14px}
+.sl-lucky button{display:grid;justify-items:center;gap:4px;border:0;background:none;cursor:pointer;padding:0;font:inherit;color:inherit}
+.sl-lucky button .sl-face{animation:slCard 1.2s ease-in-out infinite}
+.sl-lucky small{font-weight:800;font-size:12px}
+.sl-av-tap{cursor:pointer}
+.sl-react{position:absolute;top:calc(100% + 6px);left:0;z-index:30;display:flex;gap:4px;padding:6px;border-radius:14px;background:#0b2b20;border:1.5px solid #d9b96f;box-shadow:0 10px 24px #0008}
+.sl-react button{border:0;background:rgba(255,255,255,.06);border-radius:10px;padding:2px;cursor:pointer;line-height:0}
+.sl-opts.themes .sl-price{display:inline-flex;align-items:center;gap:2px;margin-left:4px;font-size:11px;opacity:.85}
+.sl-extras{grid-column:1 / -1;width:100%;display:grid;justify-items:center;gap:4px}
+.sl-extras .sl-power{padding:2px 0;gap:6px}
+.sl-extras .sl-pcard{min-width:0;padding:5px 10px}
+.sl-extras .sl-pcard i{width:20px;height:26px}

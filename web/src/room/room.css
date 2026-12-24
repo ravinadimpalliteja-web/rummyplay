@@ -11,6 +11,9 @@
 .rs-brand img{height:40px;width:auto;display:block}
 .rs-brand strong{display:block;font:700 13px/1.1 'Cinzel','Playfair Display',Georgia,serif;letter-spacing:.14em;color:var(--rs-emerald);white-space:nowrap}
 .rs-brand small{display:block;font-size:8.5px;letter-spacing:.26em;color:var(--rs-gold-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the app's dark backgrounds (every look but Royal Ivory): the name in gold, readable on deep green, maroon or indigo */
+html.rc-app:not(.rc-ivory) .rs-clubbar .rs-brand strong{color:#E9C46A;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+html.rc-app:not(.rc-ivory) .rs-clubbar .rs-brand small{color:rgba(255,248,234,.78)}
 .rs-head{text-align:center;margin:2px 0 14px}
 .rs-head .eyebrow{color:var(--rs-gold-text)}
 .rs-head h1{margin:4px 0 4px;font-family:'Cinzel','Playfair Display',Georgia,serif;font-size:clamp(28px,8vw,40px);color:var(--rs-emerald);line-height:1.1}

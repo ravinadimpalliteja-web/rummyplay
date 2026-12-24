@@ -76,7 +76,7 @@
 .sl-pdie{grid-row:1;grid-column:3;position:relative;width:var(--pds);height:var(--pds);flex:none;padding:0;border:0;border-radius:22%;background:none;line-height:0}
 .sl-pdie .sl-face{position:absolute;inset:0;padding:15%;transition:opacity .2s}
 .sl-pdie:disabled{cursor:default}
-.sl-pdie:not(.live):not(.rolling) .sl-face{opacity:.6;filter:saturate(.8)}
+.sl-pdie:not(.live):not(.rolling) .sl-face{opacity:.42;filter:saturate(.8)}
 .sl-pdie.ready{animation:slDieBob 1.6s ease-in-out infinite}
 .sl-pdie.ready::after{content:"";position:absolute;inset:-5px;border-radius:28%;box-shadow:0 0 0 2.5px #ffe08a,0 0 16px 4px rgba(255,208,100,.7);animation:slDieRing 1.2s ease-in-out infinite;pointer-events:none}
 .sl-pdie.ready:active{transform:scale(.93)}
@@ -127,7 +127,7 @@
 .sl-left .sl-players.opp-3 .sl-avatar{width:30px;height:30px;border-width:2px}
 .sl-left .sl-players.opp-3 .sl-pdie{grid-row:auto;grid-column:1 / -1;justify-self:center}
 /* a player who has not rolled yet shows a faded one-dot die, not an empty square */
-.sl-pdie.unrolled .sl-face{opacity:.32 !important}
+.sl-pdie.unrolled:not(.live) .sl-face{opacity:.42 !important}
 .sl-tray{grid-area:tray;position:relative;width:calc(var(--ds) * 2.3);height:calc(var(--ds) * 1.42);display:block;margin:0;padding:0;border:0;border-radius:50% / 40%;background:none;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 /* the die is the roll button: on your turn the pedestal glows and the die bobs gently, inviting a tap */
 .sl-tray:enabled{cursor:pointer}.sl-tray:disabled{cursor:default}

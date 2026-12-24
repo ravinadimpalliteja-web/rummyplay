@@ -1050,7 +1050,7 @@ export default function SnakesGame({ onHome, joinCode, joinPass }: { onHome: () 
   const mine = table.order.includes(table.you), others = mine ? table.order.filter(s => s !== table.you) : table.order;
   const where = online && view ? `Room ${view.code}` : "You vs Comp";
   return <section className={`sl-screen table-${tableColour} ${view3d === "flat" ? "flat" : ""}`}>
-    <GameBar game="Snakes & Ladders" chip={online && view ? <RoomChip code={view.code} pass={view.passcode} game="Snakes & Ladders" invite={inviteText("Snakes & Ladders", "snakes", view.code, view.passcode)} /> : <span className="rc-chip plain">VS COMPUTER</span>}
+    <GameBar game="Snakes & Ladders" chip={online && view ? <RoomChip code={view.code} pass={view.passcode} game="Snakes & Ladders" invite={inviteText("Snakes & Ladders", "snakes", view.code, view.passcode)} /> : undefined} where="vs Computer"
       onBack={() => setSub(online ? "room" : "lobby")} backLabel={online ? "Back to the room" : "Back to the lobby"} dark className="sl-head">
       <IconButton label={sound ? "Turn sound off" : "Turn sound on"} pressed={sound} onClick={toggleSound}><SoundIcon on={sound} /></IconButton>
       <MoreMenu items={[

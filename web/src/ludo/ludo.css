@@ -907,3 +907,16 @@ html.rc-app .ld-screen{padding-top:calc(4px + var(--safe-area-inset-top,env(safe
 .ld-shape-key{display:flex;flex-wrap:wrap;gap:6px 14px}
 .ld-shape-key span{display:inline-flex;align-items:center;gap:6px}
 .ld-shape-key .ld-shape{position:relative;left:auto;bottom:auto;transform:none;width:18px;display:inline-block}
+
+/* The bottom dock's middle card (rc-ui.css .rc-dmid): whose turn, and your die */
+.ld-dmid .ld-dmid-av{flex:none;display:grid;border-radius:50%;box-shadow:0 0 0 2.5px var(--c,#E9C46A)}
+.ld-dmid>.ld-sdie{--sd:48px!important;margin-left:auto}
+.ld-dmid>.ld-sdie.wait{opacity:.38}
+/* Clearer dice: a die that is not rolling shows its last number, faded; your die on your turn gets a gold ring that pulses */
+.ld-sdie{opacity:.38}
+.ld-sdie.live{opacity:1}
+.ld-sdie.ready{border-radius:22%;box-shadow:0 0 0 3px #FFD873,0 0 18px 4px rgba(255,210,100,.65);animation:ldGoldPulse 1.4s ease-in-out infinite}
+@keyframes ldGoldPulse{50%{box-shadow:0 0 0 3px #FFE9A8,0 0 28px 8px rgba(255,210,100,.85)}}
+@media (prefers-reduced-motion:reduce){.ld-sdie.ready{animation:none}}
+.ld-calm .ld-sdie.ready{animation:none}
+.ld-calm .ld-sdie.ready::before{animation:none;opacity:0}

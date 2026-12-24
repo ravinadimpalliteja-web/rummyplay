@@ -288,18 +288,29 @@
         if (lt) lt.innerHTML = '<i class="as-tag">PREMIUM</i>' + esc(done ? 'Lesson ' + Math.min(done + 1, 52) + ' of 52 · continue' : '52 classes · first 3 free');
         modes.parentNode.insertBefore(learn, modes.nextSibling);
       }
-      // Board & pieces: one row, its sheet holds the two look buttons (each opens its own picker)
+      // LOOK · tap to change: picture tiles for the board and the pieces, like Ludo and Snakes (each opens its picker)
       var lr = lf && lf.querySelector('.look-row');
       if (lr) {
-        var sh = sheet('Board & pieces');
-        sh.body.appendChild(lr); lf.hidden = true; lf.classList.add('as-gone');
-        Array.prototype.forEach.call(lr.querySelectorAll('button'), function (x) { x.addEventListener('click', function () { sh.close(); }); });
-        var bp = row('<svg width="26" height="26" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" rx="1.2" fill="#F3EBD6"/><path fill="#2E7D55" d="M1 0h1v1H1zM3 0h1v1H3zM5 0h1v1H5zM7 0h1v1H7zM0 1h1v1H0zM2 1h1v1H2zM4 1h1v1H4zM6 1h1v1H6zM1 2h1v1H1zM3 2h1v1H3zM5 2h1v1H5zM7 2h1v1H7zM0 3h1v1H0zM2 3h1v1H2zM4 3h1v1H4zM6 3h1v1H6zM1 4h1v1H1zM3 4h1v1H3zM5 4h1v1H5zM7 4h1v1H7zM0 5h1v1H0zM2 5h1v1H2zM4 5h1v1H4zM6 5h1v1H6zM1 6h1v1H1zM3 6h1v1H3zM5 6h1v1H5zM7 6h1v1H7zM0 7h1v1H0zM2 7h1v1H2zM4 7h1v1H4zM6 7h1v1H6z"/></svg>', 'Board & pieces', function () { sh.open(); });
-        bp.el.classList.add('as-bp');
-        var bpName = function () { var a = document.getElementById('lookBoardName'), c = document.getElementById('lookPiecesName'); bp.set([a && a.textContent, c && c.textContent].filter(Boolean).join(' · ')); };
-        bpName();
-        ['lookBoardName', 'lookPiecesName'].forEach(function (i) { var n = document.getElementById(i); if (n && window.MutationObserver) new MutationObserver(bpName).observe(n, { childList: true, characterData: true, subtree: true }); });
-        setup.insertBefore(bp.el, start);
+        lf.hidden = true; lf.classList.add('as-gone');
+        var looks = el('div', 'as-two as-looks');
+        var tile = function (label, prevId, nameId, btnId) {
+          var t = el('button', 'as-tile2', '<span class="as-tl">' + esc(label) + '</span><span class="as-tv"><span class="as-pv" aria-hidden="true"></span><span class="as-tn"></span></span>');
+          t.type = 'button'; t.setAttribute('aria-haspopup', 'dialog');
+          t.addEventListener('click', function () { go('#' + btnId); });
+          var paint = function () {
+            var src = document.getElementById(prevId), nm = document.getElementById(nameId), pv = t.querySelector('.as-pv');
+            pv.innerHTML = ''; if (src) { var c = src.cloneNode(true); c.removeAttribute('id'); pv.appendChild(c); }
+            var n = nm ? nm.textContent.trim() : '';
+            t.querySelector('.as-tn').textContent = n; t.setAttribute('aria-label', label + ': ' + n + '. Change');
+          };
+          paint();
+          [prevId, nameId].forEach(function (i) { var n = document.getElementById(i); if (n && window.MutationObserver) new MutationObserver(paint).observe(n, { childList: true, characterData: true, subtree: true, attributes: true }); });
+          return t;
+        };
+        looks.appendChild(tile('Board', 'lookBoardSw', 'lookBoardName', 'lookBoard'));
+        looks.appendChild(tile('Pieces', 'lookPiecesPc', 'lookPiecesName', 'lookPieces'));
+        setup.insertBefore(kicker('Look', 'tap to change'), start);
+        setup.insertBefore(looks, start);
       }
       // the Play button names the game
       var TL = { none: '', '2+1': ' · 2+1', '5+0': ' · 5 MIN', '10+0': ' · 10 MIN' };
@@ -530,7 +541,7 @@
         var cs = sheet('Card themes');
         cs.body.appendChild(kicker('Tap a theme to use it'));
         cs.body.appendChild(ct);
-        var cb = el('button', 'as-tile2', '<span class="as-tl">Card themes</span><span class="as-tv"><span class="as-fan" aria-hidden="true"></span><span class="as-tn"></span><b class="as-go" aria-hidden="true">›</b></span>');
+        var cb = el('button', 'as-tile2', '<span class="as-tl">Cards</span><span class="as-tv"><span class="as-fan" aria-hidden="true"></span><span class="as-tn"></span><b class="as-go" aria-hidden="true">›</b></span>');
         cb.type = 'button'; cb.setAttribute('aria-haspopup', 'dialog');
         var cpaint = function () {
           var cur = ct.querySelector('[aria-pressed="true"]') || ct.querySelector('button');
@@ -552,6 +563,8 @@
         cb.addEventListener('click', function () { cs.open(); });
         ct.addEventListener('click', function (e) { if (e.target.closest('button')) setTimeout(function () { cpaint(); cs.close(); }, 0); });
         two.appendChild(tw); two.appendChild(cb);
+        two.classList.add('as-looks');
+        panel.insertBefore(kicker('Look', 'tap to change'), errEl);
         panel.insertBefore(two, errEl);
         tpaint(); cpaint();
         if (window.MutationObserver) new MutationObserver(function () { cpaint(); }).observe(ct, { childList: true });

@@ -100,3 +100,7 @@ html.rc-app .rc-bar-back svg{width:20px;height:20px}
 :root.rc-ivory .rc-dmid{color:var(--iv-ink,#3A1A10);background:rgba(255,253,248,.7);border-color:rgba(160,110,40,.35)}
 :root.rc-ivory .rc-dmid.mine{border-color:#C9A24A;background:#FFF6DE}
 :root.rc-ivory .rc-dmid.idle{background:none;border-color:transparent}
+/* the bottom dock on Royal Ivory: maroon labels and light icon tiles with a gold edge */
+:root.rc-ivory .rc-dock3>.rcc-pill,:root.rc-ivory .rc-dock3>.rc-pill{background:none;border:0;box-shadow:none;color:var(--iv-maroon,#7A1F2B) !important}
+:root.rc-ivory .rc-dock3>.rcc-pill>svg,:root.rc-ivory .rc-dock3>.rcc-pill>img,:root.rc-ivory .rc-dock3>.rc-pill>svg{background:#FFFDF8;border-color:#C9A24A;color:var(--iv-maroon,#7A1F2B);box-shadow:0 4px 0 rgba(90,6,18,.15)}
+.rc-dock3>.rcc-pill{height:auto !important}

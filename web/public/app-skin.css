@@ -730,9 +730,6 @@ html.rc-app.rc-skin-sudoku #game .num{min-height:clamp(48px,8.5svh,70px);align-c
 :root.rc-ivory.rc-app.rc-skin-words #level .gbtn,:root.rc-ivory.rc-app.rc-skin-words #level .coin{background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1.5px rgba(255,226,154,.5);color:#FFE29A}
 :root.rc-ivory.rc-app.rc-skin-words #level .coin{color:#FFF8EA}
 :root.rc-ivory.rc-app.rc-skin-words #level .tool{color:var(--iv-maroon,#7A1F2B)}
-/* the bottom dock on Royal Ivory: maroon labels and light icon tiles with a gold edge */
-:root.rc-ivory .rc-dock3>.rcc-pill,:root.rc-ivory .rc-dock3>.rc-pill{color:var(--iv-maroon,#7A1F2B) !important}
-:root.rc-ivory .rc-dock3>.rcc-pill>svg,:root.rc-ivory .rc-dock3>.rcc-pill>img,:root.rc-ivory .rc-dock3>.rc-pill>svg{background:#FFFDF8;border-color:#C9A24A;color:var(--iv-maroon,#7A1F2B);box-shadow:0 4px 0 rgba(90,6,18,.15)}
 /* LOOK · tap to change (G4): the same picture tiles as Ludo and Snakes in the Chess and EKAH lobbies — a preview on top,
    then what it is and the current choice */
 .as-looks .as-tile2{align-items:center;text-align:center;gap:2px;padding:6px 6px 8px}
@@ -748,3 +745,11 @@ html.rc-app.rc-skin-sudoku #game .num{min-height:clamp(48px,8.5svh,70px);align-c
 :root.rc-ivory .as-looks .as-tn{color:#8A1E30}
 :root.rc-ivory .as-looks :is(.as-fan,.as-pv){background:#F4EAD6}
 @media (max-height:700px){.as-looks :is(.as-sq,.as-fan,.as-pv){height:38px !important}}
+@media (max-height:700px){
+  html.rc-app.rc-skin-sudoku #game .hud>:is(.mist,.filled,.clock){min-height:32px;flex-direction:row;gap:5px;padding:2px 6px;font-size:14px}
+  html.rc-app.rc-skin-sudoku #game .hud .clock{flex-direction:row}
+  html.rc-app.rc-skin-sudoku #game .hud .clock #pauseBtn{position:static;transform:none;width:24px;height:24px}
+  html.rc-app.rc-skin-sudoku #game .hud em{font-size:9px;letter-spacing:.06em}
+  html.rc-app.rc-skin-sudoku #game .sd-prog{height:4px;margin:0 0 2px}
+  html.rc-app.rc-skin-sudoku #game .num{min-height:0}
+}

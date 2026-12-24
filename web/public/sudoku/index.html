@@ -596,7 +596,7 @@ html body .brand .rc-el + span strong{display:none}
   function size() {
     const W = Math.min(innerWidth - 24, 1000), H = innerHeight - 54 - 20;
     const land = matchMedia('(orientation:landscape) and (min-width:700px)').matches;
-    const strip = (game && game.race ? 76 : 0) + (document.querySelector('.rc-gbar') ? 34 : 0);   // the app's info chips and progress bar
+    const strip = (game && game.race ? 76 : 0) + (document.querySelector('.rc-gbar') && innerHeight > 700 ? 34 : 0);   // short phones: compact chips, the board keeps its size   // the app's info chips and progress bar
     const bw = land ? Math.min(H - 40 - (strip ? 56 : 0), W - 300, 560) : Math.min(W, H - 230 - strip, 540);
     document.documentElement.style.setProperty('--bw', Math.max(260, Math.floor(bw)) + 'px');
   }

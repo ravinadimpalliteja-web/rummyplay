@@ -43,7 +43,7 @@
     });
   })();
   /* Card styles: the same cards in six finishes (style.css, :root[data-cards]). */
-  const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani'], ['mayura', 'Mayura']];
+  const CARD_STYLES = [['classic', 'Classic'], ['gold', 'Royal Gold'], ['mandala', 'Mandala'], ['neon', 'Neon Night'], ['pastel', 'Pastel Dream'], ['folk', 'Madhubani'], ['mayura', 'Mayura'], ['temple', 'Temple']];
   /* Coin looks that stay open while we test them (they still show in the shop with their price) */
   const OPEN_FOR_TESTING = [];   // testers see every look unlocked through the testers list (wallet mirror)
   function applyCards(name) {
@@ -260,10 +260,17 @@
   }
   /* An opponent's hand: a small fan of face-down cards under their seat, like at a real table (at most 10 shown),
      with a badge for the exact number. At one card the badge turns red and pulses. */
-  function handFan(n, live) {
+  /* Each player's own card deck: room players send theirs to the room, computer players each have a favourite. */
+  const BOT_DECKS = ['mayura', 'gold', 'temple', 'mandala', 'folk'];
+  function seatDeck(i, p) {
+    if (ctrl && ctrl.online && eyeRoom && eyeRoom.seats) { const s = eyeRoom.seats.find((x) => x && x.name === p.name); if (s && s.deck) return s.deck; }
+    if (p.isBot) { let h = 0; for (const ch of p.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return BOT_DECKS[h % BOT_DECKS.length]; }
+    return 'classic';
+  }
+  function handFan(n, live, deck) {
     if (!n) return '';
     const show = Math.min(n, 10), spread = Math.min(64, 10 + show * 6);
-    let h = '<div class="ohand" role="img" aria-label="' + n + (n === 1 ? ' card' : ' cards') + '">';
+    let h = '<div class="ohand" role="img" data-cards-prev="' + (deck || 'classic') + '" aria-label="' + n + (n === 1 ? ' card' : ' cards') + '">';
     for (let j = 0; j < show; j++) {
       const a = show === 1 ? 0 : -spread / 2 + spread * j / (show - 1);
       h += '<span class="ofan" style="transform:rotate(' + a.toFixed(1) + 'deg)">' + backHTML() + '</span>';
@@ -281,7 +288,7 @@
         (p.count === 1 && v.phase === 'play' ? '<span class="badge">EKAH</span>' : '') +
         '<div class="avatar" style="--c:' + avatarColor(i) + '">' + seatAvatar(i, p) + '</div>' +
         '<div class="sinfo"><div class="name">' + esc(p.name) + (p.away ? ' (away)' : '') + '</div>' +
-        '<div class="count">' + p.score + ' pts</div></div>' + handFan(p.count, v.phase === 'play') +
+        '<div class="count">' + p.score + ' pts</div></div>' + handFan(p.count, v.phase === 'play', seatDeck(i, p)) +
         (active ? '<span class="dots" aria-label="Thinking"><i></i><i></i><i></i></span>' : '') +
         (v.vulnerable === i && v.phase === 'play' ? '<button class="catch" data-catch="' + i + '">Catch!</button>' : '') +
         '</div>';
@@ -412,11 +419,33 @@
     }).join('');
     prevHand = nowIds;
     $('hand').classList.toggle('undealt', dealing);
+    $('hand').classList.toggle('myturn', myTurn && !dealing);
+    if (myTurn && !dealing) cardTip(v, hand, legal, jodi);
     /* place new cards without the slide transition, then let later moves (resizing) animate */
     const els = Array.from($('hand').children);
     els.forEach((el) => { el.style.transition = 'none'; });
     arrangeHand();
     requestAnimationFrame(() => requestAnimationFrame(() => els.forEach((el) => { el.style.transition = ''; })));
+  }
+
+  /* The first time you can play each special card (or a Jodi), a short tip says what it does. Once per phone. */
+  const TIP_KEY = 'rc-ekah-tips';
+  const CARD_TIPS = {
+    rin: 'Rin: the next player takes 2 cards and misses a turn, unless they answer with their own Rin.',
+    maya: 'Maya: the next player misses their turn.',
+    chakra: 'Chakra: play turns the other way. With 2 players you play again.',
+    brahma: 'Brahma is wild: play it on anything and choose the next colour.',
+    mahakal: 'Mahakal is the strongest card: wild, and the next player takes 4.',
+    jodi: 'Two matching cards glow with JODI: play them together to use that colour\u2019s power.'
+  };
+  function cardTip(v, hand, legal, jodi) {
+    let seen = {}; try { seen = JSON.parse(store.get(TIP_KEY) || '{}') || {}; } catch (e) { seen = {}; }
+    let k = null;
+    if (jodi.size && !seen.jodi) k = 'jodi';
+    else { const c = hand.find((x) => legal.has(x.id) && CARD_TIPS[x.type] && !seen[x.type]); if (c) k = c.type; }
+    if (!k) return;
+    seen[k] = 1; store.set(TIP_KEY, JSON.stringify(seen));
+    setTimeout(() => toast('Tip · ' + CARD_TIPS[k]), 500);
   }
 
   /* Your cards sit on a gentle arc that flattens as your hand grows. From 12 cards they split into two rows,
@@ -634,6 +663,7 @@
     }
     const fresh = v.events.filter((e) => e.seq > lastSeq);
     lastSeq = v.seq;
+    noteMoments(v, fresh);
     let cap = null, lastPlayPi = null;
     const AFTER = 420;
     for (const ev of fresh) {
@@ -740,6 +770,31 @@
     }
     if (cap !== null) $('lastMove').textContent = cap;
     if (v.phase !== 'play') $('lastMove').textContent = '';
+  }
+
+  /* Round moments for the result sheet: the biggest hit, EKAH calls and catches, Jodis, cards you played. */
+  let moments = null;
+  function noteMoments(v, fresh) {
+    if (!moments || moments.round !== v.round) moments = { round: v.round, plays: 0, hit: null, ekah: 0, caught: [], jodi: 0, drew: 0 };
+    for (const ev of fresh) {
+      if (ev.type === 'play' && ev.pi === v.you) moments.plays++;
+      else if (ev.type === 'draws' && ev.n >= 2 && (!moments.hit || ev.n > moments.hit.n)) moments.hit = { pi: ev.pi, n: ev.n };
+      else if (ev.type === 'draw' && ev.pi === v.you) moments.drew++;
+      else if (ev.type === 'ekah') moments.ekah++;
+      else if (ev.type === 'caught') moments.caught.push(ev.pi);
+      else if (ev.type === 'jodi') moments.jodi++;
+    }
+  }
+  function momentsHTML(v) {
+    const m = moments; if (!m || m.round !== v.round) return '';
+    const out = [];
+    if (m.hit) out.push((m.hit.pi === v.you ? 'You took' : esc(v.players[m.hit.pi].name) + ' took') + ' +' + m.hit.n + ' in one go');
+    if (m.plays) out.push('You played ' + m.plays + (m.plays === 1 ? ' card' : ' cards'));
+    if (m.drew) out.push('You drew ' + m.drew);
+    if (m.jodi) out.push(m.jodi + (m.jodi === 1 ? ' Jodi' : ' Jodis'));
+    if (m.ekah) out.push(m.ekah + ' EKAH ' + (m.ekah === 1 ? 'call' : 'calls'));
+    m.caught.forEach((pi) => out.push((pi === v.you ? 'You were' : esc(v.players[pi].name) + ' was') + ' caught'));
+    return out.length ? '<ul class="recap" aria-label="Round moments">' + out.slice(0, 5).map((t) => '<li>' + t + '</li>').join('') + '</ul>' : '';
   }
 
   function handlePeek(v, first) {
@@ -875,7 +930,7 @@
     clearCelebration();
     const w = v.winner, match = v.phase === 'matchOver';
     $('resTitle').textContent = (w === v.you ? 'You win' : v.players[w].name + ' wins') + (match ? ' the match!' : ' the round!');
-    $('resSub').textContent = '+' + v.roundPoints + ' points from the cards left in other hands' + (match ? '' : ' · first to ' + v.target + ' wins');
+    $('resSub').innerHTML = esc('+' + v.roundPoints + ' points from the cards left in other hands' + (match ? '' : ' · first to ' + v.target + ' wins')) + momentsHTML(v);
     const rows = v.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score);
     $('resScores').innerHTML = '<tr><td><b>Player</b></td><td class="n">Cards left</td><td class="n">Score</td></tr>' +
       rows.map((r) => '<tr class="' + (r.i === w ? 'win' : '') + '"><td>' + esc(r.i === v.you ? r.p.name + ' (you)' : r.p.name) +
@@ -1060,6 +1115,13 @@
       '<section><h3>Scoring</h3><table class="gscore"><tr><td>Number cards</td><td>Face value (1 to 9)</td></tr><tr><td>Maya, Chakra, Rin</td><td>15 each</td></tr><tr><td>Brahma, Mahakal</td><td>40 each</td></tr></table>' +
         '<p style="margin-top:8px">Pick the winning score before you start: 100, 200, 250, 300, 500, or your own number from 50 to 2000.</p></section>';
   }
+  /* Share EKAH: a short version of the rules for WhatsApp, with the link to play */
+  function shareRules() {
+    const text = 'EKAH, the Indian card game. Match the top card by colour or number. Rin = next player takes 2, Maya = skip, Chakra = turn round, Brahma = wild, Mahakal = wild +4. Two cards left? Call EKAH! First to empty their hand wins the round. Play with me: ' + siteUrl() + '/ekah/';
+    if (navigator.share) { navigator.share({ title: 'EKAH rules', text: text }).catch(() => {}); return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
+  $('shareRules').addEventListener('click', shareRules);
   function openGuide() {
     if (!$('guideBody').innerHTML) buildGuide();
     $('guideOverlay').classList.remove('hidden');
@@ -1272,7 +1334,7 @@
         tries = 0;
         const code = store.get(ROOM_KEY);
         const av = window.rcAvatars ? window.rcAvatars.mine() : undefined;
-        ws.send(JSON.stringify(Object.assign({}, code ? { t: 'hello', game: 'ekah', code: code, token: deviceToken() } : first, av ? { av: av } : {})));
+        ws.send(JSON.stringify(Object.assign({}, code ? { t: 'hello', game: 'ekah', code: code, token: deviceToken() } : first, av ? { av: av } : {}, { deck: store.get('ekahCards') || 'classic' })));
       };
       ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
@@ -1297,7 +1359,7 @@
             toast('Reconnecting to room ' + last.code + '…', true);
             roomAuth().then((me) => {
               if (!me || !ws || ws.readyState !== 1) { live = false; try { ws.close(); } catch (x) { /* closed */ } goHome(true); return; }
-              ws.send(JSON.stringify({ t: 'join', game: 'ekah', code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token, av: window.rcAvatars ? window.rcAvatars.mine() : undefined }));
+              ws.send(JSON.stringify({ t: 'join', game: 'ekah', code: last.code, passcode: last.pass, token: deviceToken(), name: me.username, auth: me.token, av: window.rcAvatars ? window.rcAvatars.mine() : undefined, deck: store.get('ekahCards') || 'classic' }));
             });
           } else { live = false; ws.close(); goHome(true); }
         } else if (m.t === 'err') {

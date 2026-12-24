@@ -327,9 +327,11 @@ const GAME_NAME = { spades: 'Spades', snakes: 'Snakes & Ladders', ludo: 'Ludo', 
 const cleanName = (n) => String(n || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16) || 'Player';
 
 const AV_RE = /^(p(1[0-4]|[0-9])|a[0-9]|n0)$/;   // n0: no avatar (the player's initial)
-function attach(ws, room, seat, av) {
+const DECK_RE = /^(classic|gold|mandala|neon|pastel|folk|mayura|temple)$/;   // EKAH card styles: others see your deck
+function attach(ws, room, seat, av, deck) {
   const s = room.seats[seat];
   if (typeof av === 'string' && AV_RE.test(av)) s.av = av;   // the player's avatar, shown to everyone in the room
+  if (typeof deck === 'string' && DECK_RE.test(deck)) s.deck = deck;
   if (s.ws && s.ws !== ws && s.ws.open) { s.ws.ctx = null; s.ws.terminate(); }
   s.ws = ws; s.connected = true; s.missed = 0; s.quit = false;   // back in the room: not a quit any more
   ws.ctx = { room, seat };
@@ -365,7 +367,7 @@ function handle(ws, m) {
       const room = rooms.get(String(m.code || '').toUpperCase());
       const seat = room && room.kind === gameKind(m) && tokenOk(m.token) ? room.seatOf(m.token) : -1;
       if (seat < 0) return send(ws, wasClosed(String(m.code || '').toUpperCase()) ? { t: 'none', closed: 'update' } : { t: 'none' });
-      return attach(ws, room, seat, m.av);
+      return attach(ws, room, seat, m.av, m.deck);
     }
     case 'create': {
       if (ws.ctx) throw new Error('You are already in a room');
@@ -379,7 +381,7 @@ function handle(ws, m) {
       const who = m._player;
       room.seats[0] = { token: m.token, uid: who ? who.id : null, name: who ? who.username : cleanName(m.name), connected: false, ws: null, missed: 0 };
       room.hostToken = m.token;
-      return attach(ws, room, 0, m.av);
+      return attach(ws, room, 0, m.av, m.deck);
     }
     case 'turnOpen': {                         // open a game played by turns: the signed-in player's own seat
       if (!tokenOk(m.token)) throw new Error('Bad session');
@@ -390,7 +392,7 @@ function handle(ws, m) {
       if (ws.ctx && ws.ctx.room !== room) detach(ws);
       retoken(room, seat, m.token);               // this device can now reconnect with hello, like any room
       room.seats[seat].name = who.username || room.seats[seat].name;
-      return attach(ws, room, seat, m.av);
+      return attach(ws, room, seat, m.av, m.deck);
     }
     case 'join': {
       if (ws.ctx) throw new Error('You are already in a room');
@@ -413,7 +415,7 @@ function handle(ws, m) {
         if (seat < 0) throw new Error('That room is full');
         room.seats[seat] = { token: m.token, uid: who ? who.id : null, name: who ? who.username : cleanName(m.name), connected: false, ws: null, missed: 0 };
       }
-      return attach(ws, room, seat, m.av);
+      return attach(ws, room, seat, m.av, m.deck);
     }
   }
   const c = ws.ctx;

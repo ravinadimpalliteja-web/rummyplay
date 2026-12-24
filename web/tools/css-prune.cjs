@@ -87,12 +87,14 @@ async function open(browser, page, theme, [w, h], cssText) {
   await p.clock.runFor(900);
   await p.waitForLoadState("networkidle").catch(() => {});
   await p.evaluate(() => document.fonts.ready);
+  // pages that size themselves with a script (Sudoku's board) do it once at start, racing the app bar: ask again now
+  for (let i = 0; i < 3; i++) { await p.evaluate(() => dispatchEvent(new Event("resize"))); await p.clock.runFor(300); await p.waitForTimeout(40); }
   return { ctx, p };
 }
 /* every element's computed style (and its ::before / ::after), as one string per element */
 const snapshot = (p) => p.evaluate(() => {
   const all = [...document.querySelectorAll("*")];
-  const css = (e, ps) => { const c = getComputedStyle(e, ps); let s = ""; for (let i = 0; i < c.length; i++) s += c[i] + ":" + c.getPropertyValue(c[i]) + ";"; return s; };
+  const css = (e, ps) => { const c = getComputedStyle(e, ps), out = []; for (let i = 0; i < c.length; i++) out.push(c[i] + ":" + c.getPropertyValue(c[i])); return out.sort().join(";") + ";"; };   // sorted: custom properties come in no fixed order
   return all.map((e) => [e.tagName + "#" + e.id + "." + e.getAttribute("class"), css(e), css(e, "::before"), css(e, "::after")]);
 });
 /* for changed elements: the changed properties, and which candidate declarations match the element */
@@ -114,6 +116,12 @@ const blame = (p, changed, base, cands) => p.evaluate(([changed, base, cands]) =
   }
   return out;
 }, [changed, base, cands]);
+const marksOn = (p, idx, cands) => p.evaluate(([idx, cands]) => {
+  const all = [...document.querySelectorAll("*")], out = new Set();
+  for (const i of idx) { const e = all[i]; if (!e) continue;
+    for (const d of cands) if (d.sels.some((s) => { try { return e.matches(s.css); } catch { return false; } })) out.add(d.id); }
+  return [...out];
+}, [idx, cands]);
 const everMatched = (p, cands) => p.evaluate((cands) => cands.filter((d) => d.media.every((m) => matchMedia(m).matches) && d.sels.some((s) => { try { return !!document.querySelector(s.css); } catch { return false; } })).map((d) => d.id), cands);
 
 (async () => {
@@ -124,12 +132,38 @@ const everMatched = (p, cands) => p.evaluate((cands) => cands.filter((d) => d.me
   // baseline: the stylesheet as it is
   const base = [], matched = new Set();
   for (const r of runs) {
+    if (process.env.DEBUG) console.log("  baseline", r.join(" "));
     const { ctx, p } = await open(browser, ...r, null);
     base.push(await snapshot(p));
     for (const id of await everMatched(p, lite)) matched.add(id);
     await ctx.close();
   }
+  if (process.env.SELFTEST) {         // the same page twice, nothing changed: must be identical
+    for (let k = 0; k < runs.length; k++) {
+      const { ctx, p } = await open(browser, ...runs[k], null);
+      const now = await snapshot(p); await ctx.close();
+      const bad = now.map((x, i) => [x, base[k][i]]).filter(([x, y]) => y && x.join() !== y.join());
+      const props = new Set();
+      for (const [x, y] of bad.slice(0, 50)) for (let j = 1; j < 4; j++) { const A = new Set(x[j].split(";")); for (const q of y[j].split(";")) if (!A.has(q)) props.add(q.split(":")[0]); }
+      console.log("  selftest", runs[k].join(" "), now.length, base[k].length, bad.length, [...props].slice(0, 12).join(" "), bad[0] && bad[0][0][0]);
+    }
+    process.exit(0);
+  }
   let removable = new Set(decls.filter((d) => matched.has(d.id)).map((d) => d.id));
+  // load every page a second time with nothing changed: elements that differ anyway (things still settling) are
+  // never compared, and every mark that touches them stays
+  const unstable = [], keep = new Set();
+  for (let k = 0; k < runs.length; k++) {
+    const { ctx, p } = await open(browser, ...runs[k], null);
+    const now = await snapshot(p), idx = [];
+    if (now.length !== base[k].length) throw new Error("page is not steady: " + runs[k].join(" "));
+    now.forEach((x, i) => { if (x.join() !== base[k][i].join()) idx.push(i); });
+    unstable.push(new Set(idx));
+    if (idx.length) for (const id of await marksOn(p, idx, lite)) keep.add(id);
+    await ctx.close();
+  }
+  for (const id of keep) removable.delete(id);
+  console.log(`  unsteady elements: ${unstable.reduce((n, u) => n + u.size, 0)}; marks kept for them: ${keep.size}`);
   console.log(`${FILE}: ${decls.length} !important marks; ${removable.size} match something on the tested screens`);
   for (let round = 1; round <= 12; round++) {
     const text = cssWithout([...removable]), back = new Set();
@@ -142,7 +176,7 @@ const everMatched = (p, cands) => p.evaluate((cands) => cands.filter((d) => d.me
         for (const id of await everMatched(p, lite)) back.add(id);
         diffs++; await ctx.close(); continue;
       }
-      const changed = []; now.forEach((x, i) => { if (x[1] !== base[k][i][1] || x[2] !== base[k][i][2] || x[3] !== base[k][i][3]) changed.push(i); });
+      const changed = []; now.forEach((x, i) => { if (unstable[k].has(i)) return; if (x[1] !== base[k][i][1] || x[2] !== base[k][i][2] || x[3] !== base[k][i][3]) changed.push(i); });
       if (changed.length) {
         diffs += changed.length;
         const cands = lite.filter((d) => removable.has(d.id));

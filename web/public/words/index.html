@@ -100,6 +100,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .cell.hint span{opacity:1;transform:none}
 .cell.glow{box-shadow:0 4px 0 #C9A86A,0 0 0 3px #FFE29A,0 0 18px rgba(255,226,154,.85)}
 .cell.again{animation:again .5s}
+/* theme words (a world's own words, like baker and toast in Bakery): warm gold boxes, gold when found */
+.cell.th:not(.on):not(.hint){background:linear-gradient(180deg,#FFF1C4,#F7DC92);border-color:#C8901E}
+.cell.on.tho{background:linear-gradient(180deg,#F6C453,#C8901E);border-color:#9A6A10;box-shadow:0 4px 0 #8A5E0C,0 6px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.55)}
+.prog .thp{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding:3px 9px 3px 7px;border-radius:99px;background:rgba(233,196,106,.16);border:1px solid rgba(233,196,106,.55);color:#FFE29A;white-space:nowrap}
+.prog .thp svg{width:13px;height:13px;fill:#E9C46A}
+.prog .thp.all{background:linear-gradient(180deg,#F6C453,#C8901E);color:#2A1605;border-color:#9A6A10}
+.prog .thp.all svg{fill:#2A1605}
 @keyframes again{30%{transform:scale(1.12)}}
 .praise{position:absolute;left:50%;top:9%;z-index:6;pointer-events:none;font-family:'Cinzel',serif;font-weight:800;font-size:40px;letter-spacing:.04em;white-space:nowrap;
   background:linear-gradient(180deg,#FFF3C0,#E6BD5F 55%,#A87A24);-webkit-background-clip:text;background-clip:text;color:transparent;
@@ -447,7 +454,7 @@ canvas.petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:55;pointer
 'use strict';
 const $=id=>document.getElementById(id);
 const ELEPHANT='../brand/ambaro-elephant.webp', JOY='../sounds/animals/elephant-joy.mp3';
-const HINT_COST=20, POT_SIZE=10, POT_PRIZE=25, GIFT=100, PAY={win:[25,50],daily:[50,60]};
+const HINT_COST=20, POT_SIZE=10, POT_PRIZE=25, GIFT=100, PAY={win:[25,50],daily:[50,60]}, THEME_PAY=5;
 const IST=5.5*3600e3, DAY=864e5, istDay=(t=Date.now())=>Math.floor((t+IST)/DAY), DAILY0=Math.floor(Date.UTC(2026,10,25)/DAY);
 let WORLDS=[], DAILY=[], flat=[];
 
@@ -601,6 +608,9 @@ let cur,found,bonus,hints,letters,sel,drag,done,streak,lastFind,tip,CS,PL,reveal
 const ck=(r,c)=>r+','+c;
 const cellsOf=w=>Array.from(w.w,(_,i)=>w.d==='H'?[w.r,w.c+i]:[w.r+i,w.c]);
 const cellEl=(r,c)=>document.querySelector(`.cell[data-k="${ck(r,c)}"]`);
+/* theme words of this level (levels.json "theme"); the daily puzzle has none */
+const isTheme=w=>!cur.daily&&(cur.l.theme||[]).includes(w);
+const themeWords=()=>cur.l.words.filter(w=>isTheme(w.w));
 function start(c){
   cur=c;found=new Set();bonus=new Set();hints=0;sel=[];drag=false;done=false;streak=0;lastFind=0;revealed=[];
   letters=shuffle(cur.l.base.split(''));
@@ -626,7 +636,8 @@ function layout(){
     cur.l.words.forEach(w=>cellsOf(w).forEach(([r,c],k)=>{const id=ck(r,c);if(seen[id])return;seen[id]=1;
       const d=document.createElement('div');d.className='cell';d.dataset.k=id;Object.assign(d.style,{left:c*CS+3+'px',top:r*CS+3+'px',width:CS-6+'px',height:CS-6+'px',fontSize:CS*.56+'px'});
       d.innerHTML=`<span>${w.w[k]}</span>`;g.appendChild(d)}));
-    cur.l.words.forEach(w=>{if(found.has(w.w))cellsOf(w).forEach(([r,c])=>cellEl(r,c).classList.add('on'))});
+    themeWords().forEach(w=>cellsOf(w).forEach(([r,c])=>cellEl(r,c).classList.add('th')));
+    cur.l.words.forEach(w=>{if(found.has(w.w))cellsOf(w).forEach(([r,c])=>{const e=cellEl(r,c);e.classList.add('on');if(isTheme(w.w))e.classList.add('tho')})});
     revealed.forEach(id=>{const e=document.querySelector(`.cell[data-k="${id}"]`);if(e&&!e.classList.contains('on'))e.classList.add('hint')});
     placeTokens(false);
   });
@@ -677,7 +688,8 @@ function submit(){
     if(found.has(word)){$('bub').className='dup';cellsOf(t).forEach(([r,c])=>{const e=cellEl(r,c);e.classList.remove('again');void e.offsetWidth;e.classList.add('again')});toast('Already found');clearBub(600);return}
     found.add(word);flyTo(bubTiles,cellsOf(t).map(([r,c])=>cellEl(r,c)),()=>landWord(t));
     const now=performance.now();streak=(now-lastFind<9000)?streak+1:1;lastFind=now;
-    if(streak>=2)praise(['','','Good!','Great!','Excellent!','Brilliant!'][Math.min(streak,5)]);
+    if(isTheme(word))setTimeout(()=>toast(`${cur.w.name} word!`),420);
+    else if(streak>=2)praise(['','','Good!','Great!','Excellent!','Brilliant!'][Math.min(streak,5)]);
     updProg();if(found.size===cur.l.words.length){done=true;setTimeout(complete,950)}
     return;
   }
@@ -698,10 +710,12 @@ function flyTo(tiles,targets,after){
     setTimeout(()=>f.remove(),480+k*45)});
   $('bub').innerHTML='';setTimeout(after,420);
 }
-function landWord(t){const r1=rec('word');cellsOf(t).forEach(([r,c],k)=>{const e=cellEl(r,c);setTimeout(()=>{e.classList.remove('hint');e.classList.add('on','glow');if(!r1)tone(NOTES[Math.min(k,6)]*2,.22,.05);setTimeout(()=>e.classList.remove('glow'),650)},k*60)});
+function landWord(t){const r1=rec('word'),th=isTheme(t.w);cellsOf(t).forEach(([r,c],k)=>{const e=cellEl(r,c);setTimeout(()=>{e.classList.remove('hint');e.classList.add('on','glow');if(th)e.classList.add('tho');if(!r1)tone(NOTES[Math.min(k,6)]*2,.22,.05);setTimeout(()=>e.classList.remove('glow'),650)},k*60)});
   if(!r1)setTimeout(()=>arp([523.25,659.25,783.99],70),60);buzz(20)}
 function praise(txt){const d=document.createElement('div');d.className='praise';d.textContent=txt;$('trayWrap').appendChild(d);setTimeout(()=>d.remove(),1150)}
-function updProg(){const n=cur.l.words.length;$('prog').innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<found.size?'on':''}"></i>`).join('')+`<span>${found.size} of ${n} words</span>`}
+function updProg(){const n=cur.l.words.length,tw=themeWords(),tf=tw.filter(w=>found.has(w.w)).length;
+  $('prog').innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<found.size?'on':''}"></i>`).join('')+`<span>${found.size} of ${n} words</span>`+
+    (tw.length?`<span class="thp${tf===tw.length?' all':''}" title="Gold boxes are ${esc(cur.w.name)} words"><svg><use href="#star"/></svg>${tf}/${tw.length} ${esc(cur.w.name)}</span>`:'')}
 function updPot(){$('potN').textContent=P.jar;$('potFill').style.height=P.jar*(100/POT_SIZE)+'%'}
 $('shufBtn').onclick=()=>{if(done)return;letters=shuffle(letters);placeTokens(true);tone(440,.12,.05);tone(554,.12,.04)};
 $('potBtn').onclick=()=>toast(bonus.size?`Bonus words: ${[...bonus].join(', ')}`:`Real words that aren't in the grid go here. ${POT_SIZE} fill the pot for ${POT_PRIZE} coins.`,2200);
@@ -710,7 +724,7 @@ $('hintBtn').onclick=()=>{
   if(!spend(HINT_COST)){toast(`You need ${HINT_COST} lotus coins for a hint`);return}
   hints++;coins(true);
   const e=empty[Math.floor(Math.random()*empty.length)];e.classList.add('hint');revealed.push(e.dataset.k);bell(1046.5);
-  cur.l.words.forEach(w=>{if(!found.has(w.w)&&cellsOf(w).every(([r,c])=>{const x=cellEl(r,c);return x.classList.contains('on')||x.classList.contains('hint')})){found.add(w.w);cellsOf(w).forEach(([r,c])=>cellEl(r,c).classList.add('on'))}});
+  cur.l.words.forEach(w=>{if(!found.has(w.w)&&cellsOf(w).every(([r,c])=>{const x=cellEl(r,c);return x.classList.contains('on')||x.classList.contains('hint')})){found.add(w.w);cellsOf(w).forEach(([r,c])=>{const e=cellEl(r,c);e.classList.add('on');if(isTheme(w.w))e.classList.add('tho')})}});
   updProg();if(found.size===cur.l.words.length){done=true;setTimeout(complete,700)}
 };
 function toMap(){stopTutorial();$('level').hidden=true;$('map').hidden=false;renderMap()}
@@ -733,11 +747,13 @@ function stopTutorial(){clearTimeout(tutTimer);['tutTip','tutHand'].forEach(id=>
 function complete(){
   stopTutorial();
   const stars=hints===0?3:hints===1?2:1;
-  let sub,result='win';
+  let sub,result='win',themeBonus=0;
   if(cur.daily){const d=today();result=P.daily[d]?'':'daily';P.daily[d]=Math.max(P.daily[d]||0,stars);const s=dailyStreak();sub=`Daily puzzle complete${s>1?` · ${window.rcIcon?window.rcIcon('flame',15):''} ${s}-day streak`:''}`}
-  else{const k=cur.wi+'-'+cur.li;P.stars[k]=Math.max(P.stars[k]||0,stars);sub=`${cur.w.name}, level ${cur.li+1} complete`}
+  else{const k=cur.wi+'-'+cur.li;const first=!P.stars[k];P.stars[k]=Math.max(P.stars[k]||0,stars);sub=`${cur.w.name}, level ${cur.li+1} complete`;
+    // theme words pay a little extra, once per level (the first time it is finished)
+    const tn=themeWords().length;if(first&&tn){themeBonus=tn*THEME_PAY;earn(themeBonus);sub+=` · +${themeBonus} for ${tn} ${esc(cur.w.name)} word${tn>1?'s':''}`}}
   save();if(result)report(result);
-  const earnN=result?PAY[result][0]:0;
+  const earnN=(result?PAY[result][0]:0)+themeBonus;
   $('celTitle').textContent=['Well done!','Great job!','Wonderful!'][stars-1];
   $('celSub').innerHTML=sub;   // may hold the streak flame icon (names come from the level list, not players)
   $('stars').innerHTML=[1,2,3].map(n=>`<svg class="s${n} ${n<=stars?'got':'off'}"><use href="#star"/></svg>`).join('');

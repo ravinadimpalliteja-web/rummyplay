@@ -9,7 +9,8 @@ Run from the repo root:  python3 tools/words/gen-levels.py   (re-running replace
 import json, random, collections, sys
 
 LEVELS = "web/public/words/levels.json"
-MEAN = json.load(open("web/public/words/meanings.json"))["w"]
+MEANINGS = "web/public/words/meanings.json"
+MEAN = json.load(open(MEANINGS))["w"]
 KEEP = 20                       # the hand-checked first 20 worlds stay exactly as they are
 NEW = [                         # name, emoji, colour  (15 worlds x 15 levels -> 525 levels in all)
     ("Desert Safari", "🐪", "#C9853A"), ("Royal Palace", "🏰", "#8A2D4A"), ("Farm Life", "🚜", "#5E8C31"),
@@ -94,75 +95,76 @@ stain taint purge expel trash waste scalp molar serum sinew sty grime germ gore
 tilde trope decal edict overt ombre chard infer glean exalt tepid terse emote lingo onset optic islet nomad
 caper cinch dealt plied preen prone rerun spore spurt splat twang tuber tonic stoic stint singe niche gruel
 brood feral frail lapse parry scour taper teary flop poser satyr penal ardor wrest trite matey vie
+psalm rebus rayon salve shorn droit sower elfin
 """.split())
 
+THEMES = json.load(open("tools/words/themes.json"))          # world name -> its theme words (made by hand)
+EXTRA = "tools/words/theme-meanings.json"                      # meanings for theme words the dictionary lacked
+PLAN = "--plan" in sys.argv                                    # dry run: list the theme words that still need a meaning
+
 def main():
+    global MEAN
+    extra = json.load(open(EXTRA))
+    meanings = json.load(open(MEANINGS))
+    for w, m in extra.items(): meanings["w"].setdefault(w, m)
+    MEAN = meanings["w"]
+    known = set(MEAN)
+    if PLAN:                                                   # pretend every theme word has a meaning, to see which get used
+        for ws in THEMES.values():
+            for w in ws: MEAN.setdefault(w, "?")
     data = json.load(open(LEVELS))
     data["worlds"] = data["worlds"][:KEEP]
     used_bases = {l["base"] for w in data["worlds"] for l in w["levels"]}
-    daily_bases = {l["base"] for l in data["daily"]}
-    # every 7-letter word is already a level or a daily base: 6-letter wheels come from unused words, and the 7-letter
-    # wheels reuse a daily puzzle's letters with a new crossword (never another level's)
     vocab = sorted(w for w in MEAN if w.isalpha() and w.islower() and 3 <= len(w) <= 7 and w not in BAN)
-    rng = random.Random(20261224)
-    # the first 300 levels: banned words only ever sit in the bonus lists, which lose them
+    rng = random.Random(20261226)
+    # the first 20 worlds keep their grids; their theme words (the world's own wheel words and topic words) are marked
     for w in data["worlds"]:
+        theme = set(THEMES[w["name"]]) | {l["base"] for l in w["levels"]}
         for l in w["levels"]:
             assert not any(x["w"] in BAN for x in l["words"]), l["base"]
             l["bonus"] = [x for x in l["bonus"] if x not in BAN]
-    # daily puzzles: drop banned bonus words; a grid with a banned word gets a new crossword on the same letters
-    # (or, when the wheel word itself is banned, on an unused 6-letter word)
-    all_bases = used_bases | daily_bases
-    spare = [b for b in vocab if len(b) == 6 and b not in all_bases]
-    rng.shuffle(spare)
-    for di, l in enumerate(data["daily"]):
+            l["theme"] = [x["w"] for x in l["words"] if x["w"] in theme]
+    for l in data["daily"]:
+        assert l["base"] not in BAN and not any(x["w"] in BAN for x in l["words"]), l["base"]
         l["bonus"] = [x for x in l["bonus"] if x not in BAN]
-        if not (l["base"] in BAN or any(x["w"] in BAN for x in l["words"])): continue
-        b, tries = l["base"], 0
-        while True:
-            if b in BAN or tries: b = spare.pop()
-            tries += 1
+    # worlds 21-35: every wheel is one of the world's theme words (Bakery: baker, pancake, toaster...), and theme words
+    # get first pick of the crossword, so the grid fills with words that fit the world's name
+    taken, worlds, need = set(used_bases), [], set()
+    for wi, (name, emoji, colour) in enumerate(NEW):
+        theme = set(t for t in THEMES[name] if t in MEAN and t not in BAN)
+        bases = []
+        for b in sorted(theme):
+            if not 5 <= len(b) <= 7 or b in taken: continue
             pool = collections.Counter(b)
             cands = [w for w in vocab if w != b and letters_ok(w, pool)]
-            want = len(l["words"]) - 1
-            placed, size = place_all(b, sorted(cands, key=lambda w: (-len(w), rng.random())), want, rng)
-            if len(placed) >= min(want, 6): break
-            # too few crossings: the next try uses a spare word
-        on = {x["w"] for x in placed}
-        learn = l["learn"] if l["learn"]["w"] in on and l["learn"]["w"] not in BAN else {"w": b, "mean": MEAN[b]}
-        data["daily"][di] = {"base": b, "size": size, "words": placed, "bonus": [w for w in cands if w not in on][:8],
-                             "title": b.capitalize(), "learn": learn}
-        check(data["daily"][di])
-        print("daily", di, l["base"], "->", b, file=sys.stderr)
-    daily_bases = {l["base"] for l in data["daily"]}
-    pools = {6: [], 7: []}
-    for b in vocab:
-        if len(b) not in pools or b in used_bases or (len(b) == 6 and b in daily_bases) or (len(b) == 7 and b not in daily_bases): continue
-        pool = collections.Counter(b)
-        cands = [w for w in vocab if w != b and letters_ok(w, pool)]
-        if len([w for w in cands if len(w) >= 4]) >= 4 and len(cands) >= 8: pools[len(b)].append((b, cands))
-    for k in pools: rng.shuffle(pools[k])
-    print("bases available:", {k: len(v) for k, v in pools.items()}, file=sys.stderr)
-    worlds = []
-    for wi, (name, emoji, colour) in enumerate(NEW):
+            th = [w for w in cands if w in theme]
+            if len([w for w in cands if len(w) >= 4]) >= 4 and len(cands) >= 8: bases.append((len(b), -len(th), b, cands))
+        bases.sort()
         levels = []
-        while len(levels) < 15:
-            n = 6 if wi < 4 else 7                      # 6-letter wheels first, then 7-letter wheels
-            if not pools[n]: n = 13 - n
-            b, cands = pools[n].pop()
-            want = min(5 + wi // 3 + len(levels) // 8, 10)    # more words as the worlds go on
-            order = sorted(cands, key=lambda w: (-len(w), rng.random()))
+        for _, _, b, cands in bases:
+            if len(levels) == 15: break
+            want = min(5 + wi // 3 + len(levels) // 8, 10)      # more words as the worlds go on
+            order = sorted(cands, key=lambda w: (w not in theme, -len(w), rng.random()))
             placed, size = place_all(b, order, want, rng)
-            if len(placed) < max(5, want - 1): continue  # too few crossings: try another base
+            if len(placed) < max(5, want - 1): continue          # too few crossings: try the next theme word
             on = {p["w"] for p in placed}
-            level = {"base": b, "size": size, "words": placed, "bonus": [w for w in cands if w not in on][:8],
-                     "title": b.capitalize(), "learn": {"w": b, "mean": MEAN[b]}}
-            check(level); levels.append(level)
+            bonus = [w for w in sorted(cands, key=lambda w: (w not in theme, -len(w))) if w not in on][:8]
+            level = {"base": b, "size": size, "words": placed, "bonus": bonus, "title": b.capitalize(),
+                     "learn": {"w": b, "mean": MEAN[b]}, "theme": [p["w"] for p in placed if p["w"] in theme]}
+            check(level); levels.append(level); taken.add(b)
+            need |= (on | set(bonus)) - known
+        levels.sort(key=lambda l: (len(l["base"]), len(l["words"])))   # shorter wheels first: the world gets harder
+        print(f"{name}: {len(levels)} levels, theme words per level {[len(l['theme']) for l in levels]}", file=sys.stderr)
+        print("   ", " ".join(l["base"] for l in levels), file=sys.stderr)
+        assert len(levels) == 15 or PLAN, name
         worlds.append({"name": name, "emoji": emoji, "color": colour, "levels": levels})
+    if PLAN:
+        print("NEED MEANINGS:", len(need), " ".join(sorted(need)), file=sys.stderr); return
     for w in data["worlds"]:
         for l in w["levels"]: check(l)
     data["worlds"] += worlds
     json.dump(data, open(LEVELS, "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(meanings, open(MEANINGS, "w"), ensure_ascii=False, separators=(",", ":"))
     print("worlds:", len(data["worlds"]), "levels:", sum(len(w["levels"]) for w in data["worlds"]), file=sys.stderr)
 
 main()

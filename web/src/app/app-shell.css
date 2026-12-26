@@ -862,3 +862,8 @@ html.rc-app .sl-screen{animation:rx-fade .2s ease-out}
 .rx-light .rx-fd-start,.rx-light .rx-fd-new{background:linear-gradient(170deg,#FFFFFF,#FFF6E4)}
 .rx-light .rx-fd-chips span,.rx-light .rx-fd-lock-ico{background:#FFF3DA}
 .rx-light .rx-fd-strip li.done{background:#F6EAD0}
+
+/* A game open over Home (SlideLayer for Ludo and Snakes, app-mode.js layer for the others), fully slid in: Home's three
+   parts stop drawing so a budget phone spends its time on the game. Its dialogs (which can show above a game) stay. */
+html:is(.rc-under-gl,.rc-under-l) .rx>:is(.rx-top,.rx-main,.rx-nav){visibility:hidden}
+html:is(.rc-under-gl,.rc-under-l) .rx>.rx-main{content-visibility:hidden}

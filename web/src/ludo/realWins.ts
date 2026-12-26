@@ -2,7 +2,7 @@
    room server). Ludo unlocks token sets with them. Guests and signed-out players have none. The last count seen is
    kept on this device so the right tokens show straight away while the account is checked. */
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { loadSupabase } from "../lib/supabase";
 import { useAccount } from "../auth/account";
 
 const cacheKey = (uid: string, game: string) => `rc-realwins:${game}:${uid}`;
@@ -19,7 +19,7 @@ export function useRealWins(game: string) {
 
   /** Reads the count from the account; resolves the new count (or null if it couldn't be read). */
   const refresh = useCallback(async (): Promise<number | null> => {
-    const c = supabase;
+    const c = await loadSupabase().catch(() => null);
     if (!c || !uid) { setWins(0); return 0; }
     const { data, error } = await c.from("player_game_wins").select("wins").eq("user_id", uid).eq("game", game).maybeSingle();
     if (error) return null;

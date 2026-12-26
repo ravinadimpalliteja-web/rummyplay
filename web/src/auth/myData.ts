@@ -2,13 +2,13 @@
    device's game settings, as one JSON file. In the Android app the file is written to the cache and handed to the
    share menu (save to Files or Drive, or send it); on the website it downloads. */
 import { Capacitor } from "@capacitor/core";
-import { supabase } from "../lib/supabase";
+import { loadSupabase } from "../lib/supabase";
 
 export type MyDataFile = { name: string; text: string; size: number };
 
 /** Builds the file. Resolves to null when the server can't be reached. */
 export async function buildMyData(): Promise<MyDataFile | null> {
-  const c = supabase; if (!c) return null;
+  const c = await loadSupabase().catch(() => null); if (!c) return null;
   const { data, error } = await c.rpc("export_my_data");
   if (error || !data) return null;
   const device: Record<string, string> = {};

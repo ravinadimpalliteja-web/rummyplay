@@ -2,7 +2,7 @@
    - signing in loads the account's avatar and gender onto this phone (a new account takes the ones already chosen);
    - while signed in, a new choice is saved to the account;
    - the guest's own avatar and gender are kept aside and come back after signing out. */
-import { supabase } from "../lib/supabase";
+import { loadSupabase } from "../lib/supabase";
 import { subscribe, getAccount } from "./account";
 import { isAvatarId, myAvatarId, myGender, setMyAvatar, setMyGender, type Gender } from "../app/avatar";
 
@@ -18,7 +18,7 @@ function applyLook(avatar: unknown, gender: unknown) {
   finally { applying = false; }
 }
 async function save(avatar: string | null, gender: Gender | null) {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c || !owner || owner === "guest") return;
   const { error } = await c.rpc("set_my_look", { p_avatar: avatar, p_gender: gender });
   if (error) console.warn("Could not save the avatar to the account:", error.message);
@@ -38,7 +38,7 @@ async function follow() {
   }
   if (was === "guest") write(GUEST_KEY, JSON.stringify({ avatar: myAvatarId(), gender: myGender() }));
   write(OWNER_KEY, uid);
-  const c = supabase; if (!c) return;
+  const c = await loadSupabase().catch(() => null); if (!c) return;
   const { data, error } = await c.from("player_profiles").select("avatar, gender").eq("user_id", uid).maybeSingle();
   if (owner !== uid || error) return;
   if (data && (data.avatar || data.gender)) applyLook(data.avatar, data.gender);

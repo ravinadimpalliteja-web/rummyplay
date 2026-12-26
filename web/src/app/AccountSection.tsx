@@ -4,7 +4,7 @@
    profile page (src/auth/ProfilePage.tsx). */
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { buildMyData, saveMyData, type MyDataFile } from "../auth/myData";
-import { supabase } from "../lib/supabase";
+import { loadSupabase, useSupabase } from "../lib/supabase";
 import { isUsernameAccount, openAuth, pendingEmail, recoveryEmail, setRecoveryEmail, useAccount } from "../auth/account";
 
 const I = {
@@ -39,7 +39,7 @@ export function SaveProgressCard() {
 export default function AccountSection() {
   const { ready, session, guest, username } = useAccount();
   const [sheet, setSheet] = useState<null | "password" | "email" | "delete" | "signout" | "blocked" | "data">(null);
-  const c = supabase;
+  const c = useSupabase();
   if (!c || !ready) return null;
   if (!session || guest) return <><h2 className="rx-kicker">ACCOUNT</h2><SaveProgressCard /></>;
   const google = session.user.app_metadata?.provider === "google";
@@ -77,7 +77,7 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState("");
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const c = supabase; if (!c) return;
+    const c = await loadSupabase().catch(() => null); if (!c) return;
     setMsg(""); setErr("");
     if (pw.length < 6) { setErr("Use a password with at least 6 characters."); return; }
     if (pw !== pw2) { setErr("The two passwords don't match."); return; }
@@ -127,7 +127,7 @@ function DeleteSheet({ username, onClose }: { username: string | null; onClose: 
   const [typed, setTyped] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const word = username ?? "DELETE";
   const del = async () => {
-    const c = supabase; if (!c) return;
+    const c = await loadSupabase().catch(() => null); if (!c) return;
     setBusy(true); setErr("");
     const { error } = await c.rpc("delete_my_account");
     if (error) { setBusy(false); setErr("Could not delete the account. Please try again."); return; }

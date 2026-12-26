@@ -3,7 +3,7 @@
    sign-in token, and reads the friends list from Supabase (friend_list). */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { serverUrl } from "../domain/online";
-import { supabase } from "./supabase";
+import { loadSupabase, whenSupabase } from "./supabase";
 
 export type TurnGameKind = "chess" | "ludo";
 export type TurnPlayer = { seat: number; id: string | null; name: string; av: string | null; me: boolean; bot: boolean };
@@ -23,8 +23,9 @@ export const turnsBase = () => {
 };
 
 async function token(): Promise<string | null> {
-  if (!supabase) return null;
-  const { data } = await supabase.auth.getSession();
+  const c = await loadSupabase().catch(() => null);
+  if (!c) return null;
+  const { data } = await c.auth.getSession();
   const s = data.session;
   return s && !s.user.is_anonymous ? s.access_token : null;
 }
@@ -71,9 +72,10 @@ export function useTurns(): Store & { refresh: () => Promise<void> } {
       timer = window.setInterval(() => { if (!document.hidden) void refreshTurns(); }, 30000);
       document.addEventListener("visibilitychange", onVisible);
     }
-    const sub = supabase?.auth.onAuthStateChange(() => { void refreshTurns(); });
+    let sub: { data: { subscription: { unsubscribe: () => void } } } | null = null;
+    const offLoad = whenSupabase(c => { sub = c.auth.onAuthStateChange(() => { void refreshTurns(); }); });
     return () => {
-      sub?.data.subscription.unsubscribe();
+      offLoad(); sub?.data.subscription.unsubscribe();
       if (--users === 0) { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); }
     };
   }, []);
@@ -95,8 +97,9 @@ export function useFriends(): { friends: Friend[]; ready: boolean } {
     let live = true;
     void (async () => {
       try {
-        if (!supabase) throw new Error();
-        const { data, error } = await supabase.rpc("friend_list");
+        const c = await loadSupabase().catch(() => null);
+        if (!c) throw new Error();
+        const { data, error } = await c.rpc("friend_list");
         if (error) throw error;
         const list = (Array.isArray(data) ? data : []) as { id: string; name: string; status: string; av?: string | null }[];
         if (live) setS({ friends: list.filter(f => f.status === "friend").map(f => ({ id: f.id, name: f.name, av: f.av ?? null })), ready: true });

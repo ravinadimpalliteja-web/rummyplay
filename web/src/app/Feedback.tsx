@@ -4,7 +4,7 @@
    when the app is next online. */
 import { useEffect, useState } from "react";
 import { App as NativeApp } from "@capacitor/app";
-import { supabase } from "../lib/supabase";
+import { loadSupabase } from "../lib/supabase";
 import { AxSheet } from "./AccountSection";
 
 type Kind = "problem" | "idea" | "other";
@@ -38,9 +38,11 @@ function writeQueue(q: Pending[]): void {
 
 /** "sent", "wait" (no connection: try again later) or "drop" (refused for good, e.g. over the daily limit). */
 async function sendOne(p: Pending): Promise<"sent" | "wait" | "drop"> {
-  if (!supabase) return "drop";
+  const c = await loadSupabase().catch(() => undefined);
+  if (c === undefined) return "wait";                    // couldn't load the library this time: try again later
+  if (!c) return "drop";
   try {
-    const { data, error } = await supabase.rpc("send_feedback", {
+    const { data, error } = await c.rpc("send_feedback", {
       p_kind: p.kind, p_message: p.message, p_app_version: p.app, p_device: p.device, p_screen: p.screen, p_photo: p.photo,
     });
     if (error) return "wait";

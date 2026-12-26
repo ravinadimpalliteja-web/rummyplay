@@ -9,7 +9,7 @@ import { motionReduced, setMotionReduced } from "../lib/motion";
 import { SAVE_KEYS, chessInProgress, hasSavedGame, sudokuInProgress } from "../lib/localSave";
 import { createAccount, openAuth, useAccount } from "../auth/account";
 import { offerToSave, rememberUser } from "../lib/credentials";
-import { supabase } from "../lib/supabase";
+import { isSupabaseConfigured, loadSupabase } from "../lib/supabase";
 import { GameArtDefs, EkahArt, LudoArt, SnakesArt, ChessArt, SudokuArt, WordArt } from "../home/GameArt";
 import { TILES, RESUME, findResume, type RoomGame } from "../home/Home";
 import * as R from "../economy/rules";
@@ -172,7 +172,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShel
     if (!acctSession || acctGuest) return;
     const saved = acctSession.user.user_metadata?.gender as Gender | undefined;
     if (!myGender() && (saved === "male" || saved === "female" || saved === "other")) setMyGender(saved);
-    else if (myGender() && saved !== myGender()) void supabase?.auth.updateUser({ data: { gender: myGender() } });
+    else if (myGender() && saved !== myGender()) void loadSupabase().then(c => c?.auth.updateUser({ data: { gender: myGender() } }));
   }, [acctSession?.user.id, gender]);
   /* the games just played: a level-up gets its moment first (rc-moments.js), then the rewards card */
   const showEarned = (e: Earned) => {
@@ -252,7 +252,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShel
       setEarned(null);
       window.setTimeout(() => window.dispatchEvent(new CustomEvent("rc:coins-release")), Math.max(0, ms - 350));
       /* the first finished game: offer to save it, once, to guests */
-      if (supabase && (!acctSession || acctGuest)) {
+      if (isSupabaseConfigured && (!acctSession || acctGuest)) {
         let asked = true;
         try { asked = !!window.localStorage.getItem(SAVE_ASKED); if (!asked) window.localStorage.setItem(SAVE_ASKED, "1"); } catch { /* storage off */ }
         if (!asked) window.setTimeout(() => setSaveAsk(true), Math.max(600, ms + 200));
@@ -351,7 +351,7 @@ function AccountMenu({ onClose, onAvatar, onProfile }: { onClose: () => void; on
         <button type="button" className="rx-row rx-link" onClick={() => setOut(true)}><Icon name="lock" size={20} /><span className="rx-row-text"><strong>Sign out</strong></span><Icon name="chevron" size={18} /></button>
       </section>
       {out && <div className="ax-confirm"><p>Sign out? Your progress stays safe in your account.</p>
-        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { const c = supabase; if (c) void c.auth.signOut(); onClose(); }}>SIGN OUT</button>
+        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { void loadSupabase().then(c => c?.auth.signOut()); onClose(); }}>SIGN OUT</button>
         <button type="button" className="ax-ghost" onClick={() => setOut(false)}>Cancel</button></div>}
     </> : <>
       <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => { onClose(); openAuth("signup"); }}>CREATE ACCOUNT</button>

@@ -8,7 +8,8 @@
  */
 import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../lib/supabase";
+import { isSupabaseConfigured, loadSupabase } from "../lib/supabase";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 
@@ -39,7 +40,7 @@ export type Account = {
 };
 
 const NAME_KEY = "rc-username";
-let state: Account = { ready: !supabase, session: null, guest: false, username: null, recovering: false };
+let state: Account = { ready: !isSupabaseConfigured, session: null, guest: false, username: null, recovering: false };
 const subs = new Set<() => void>();
 function set(patch: Partial<Account>) {
   state = { ...state, ...patch };
@@ -54,7 +55,7 @@ export const getAccount = () => state;
 export const useAccount = () => useSyncExternalStore(subscribe, getAccount, getAccount);
 
 async function loadUsername(session: Session | null): Promise<string | null> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c || !session || session.user.is_anonymous) return null;
   const { data, error } = await c.from("player_profiles").select("username").eq("user_id", session.user.id).maybeSingle();
   if (error) { console.error("Could not read the player profile:", error.message); return null; }
@@ -64,9 +65,14 @@ async function loadUsername(session: Session | null): Promise<string | null> {
 let started = false;
 /** Start following the Supabase session (safe to call more than once). */
 export function startAccount() {
-  const c = supabase;
-  if (started || !c) return;
+  if (started || !isSupabaseConfigured) return;
   started = true;
+  // the library loads now, just after the first screen (lib/supabase.ts); the account is "ready" once it has
+  // (a failed load never counts as "signed out": that would show a signed-in player the guest's coins; it tries again)
+  const load = (wait: number) => void loadSupabase().then(c => { if (c) follow(c); }, () => window.setTimeout(() => load(Math.min(wait * 2, 30000)), wait));
+  load(1000);
+}
+function follow(c: SupabaseClient) {
   const apply = async (session: Session | null) => {
     const uid = session?.user.id ?? null, same = uid !== null && uid === state.session?.user.id;
     set({ session, guest: !!session?.user.is_anonymous, username: same ? state.username : null });
@@ -75,7 +81,7 @@ export function startAccount() {
     if ((state.session?.user.id ?? null) === uid) set({ username, ready: true });
   };
   void c.auth.getSession().then(({ data }) => apply(data.session));
-  listenForAppSignIn();
+  listenForAppSignIn(c);
   c.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") set({ recovering: true });
     try { if (event === "SIGNED_OUT") window.localStorage.setItem(OUT_KEY, "1"); else if (event === "SIGNED_IN") window.localStorage.removeItem(OUT_KEY); } catch { /* storage off */ }
@@ -85,9 +91,8 @@ export function startAccount() {
 
 /** The app was opened by the sign-in app link (Google finished in the phone's browser): finish signing in here.
     Handles both the PKCE (?code=) and implicit (#access_token=) answers, and a cold start opened by the link. */
-function listenForAppSignIn() {
-  const c = supabase;
-  if (!c || !isNativeApp()) return;
+function listenForAppSignIn(c: SupabaseClient) {
+  if (!isNativeApp()) return;
   const finish = async (url: string | undefined) => {
     if (!url || !url.startsWith(APP_AUTH_CALLBACK)) return;
     let u: URL;
@@ -112,7 +117,7 @@ export const RUDE_NAME = "Please choose a polite username.";
 
 /** True when nobody has that username yet (case-insensitive). */
 export async function usernameAvailable(name: string): Promise<boolean | null> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c || !USERNAME_RE.test(name)) return null;
   const { data, error } = await c.rpc("username_available", { name });
   if (error) return null;
@@ -121,7 +126,7 @@ export async function usernameAvailable(name: string): Promise<boolean | null> {
 
 /** Save the username on the signed-in account. Returns an error message, or "" on success. */
 export async function claimUsername(name: string): Promise<string> {
-  const c = supabase, s = state.session;
+  const c = await loadSupabase(), s = state.session;
   if (!c || !s) return "Please sign in first.";
   if (!USERNAME_RE.test(name)) return `Usernames are ${USERNAME_HINT}.`;
   if (rudeName(name)) return RUDE_NAME;
@@ -135,7 +140,7 @@ export async function claimUsername(name: string): Promise<string> {
 
 /** Make a username account and sign in to it (a guest's session is swapped for it). Returns an error message, or "". */
 export async function createAccount(name: string, password: string): Promise<string> {
-  const c = supabase, u = name.trim();
+  const c = await loadSupabase(), u = name.trim();
   if (!c) return "Accounts are not available right now.";
   if (!USERNAME_RE.test(u)) return `Usernames are ${USERNAME_HINT}.`;
   if (rudeName(u)) return RUDE_NAME;
@@ -167,7 +172,7 @@ export const ROOM_SIGNIN_MSG = "Sign in with your Ambaro username to play with f
  * has no username yet, opens the right dialog and returns null.
  */
 export async function roomAccount(): Promise<{ token: string; username: string } | null> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) { openAuth("rooms"); return null; }
   const { data } = await c.auth.getSession();           // refreshes an expired token
   const s = data.session;
@@ -183,7 +188,7 @@ export async function roomAccount(): Promise<{ token: string; username: string }
  * dialog opens).
  */
 export async function joinAccount(): Promise<{ token: string; username: string } | "guest" | null> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) { openAuth("rooms"); return null; }
   const { data } = await c.auth.getSession();
   const s = data.session;
@@ -207,7 +212,7 @@ export const savedGuestName = () => { try { return window.localStorage.getItem(G
 /** A guest joining a room from an invite: signs in as a guest on this device if needed, and returns the token and
     the name they typed (the room server shows that name; guest results are not recorded). Throws a friendly message. */
 export async function guestJoinAccount(name: string): Promise<{ token: string; username: string }> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) throw new Error("Accounts are not set up in this version.");
   const clean = name.trim().replace(/\s+/g, " ");
   if (clean.length < 2) throw new Error("Type a name of at least 2 letters.");
@@ -258,7 +263,7 @@ export async function signInWithUsername(name: string, password: string): Promis
 }
 
 async function signInOnce(name: string, password: string): Promise<string> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) return "Accounts are not set up in this version of the site.";
   let first;
   try { first = await c.auth.signInWithPassword({ email: usernameEmail(name), password }); }
@@ -274,7 +279,7 @@ async function signInOnce(name: string, password: string): Promise<string> {
 
 /** Add or change the recovery email; Supabase emails a confirmation link. Returns an error message or "". */
 export async function setRecoveryEmail(email: string): Promise<string> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) return "Accounts are not set up in this version of the site.";
   const clean = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) return "Enter a valid email address.";
@@ -288,7 +293,7 @@ export async function setRecoveryEmail(email: string): Promise<string> {
 
 /** Email a password-reset link to a recovery email. Always says the same thing, so it can't be used to find accounts. */
 export async function sendPasswordReset(email: string): Promise<string> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) return "Accounts are not set up in this version of the site.";
   const clean = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) return "Enter the recovery email on your account.";
@@ -300,7 +305,7 @@ export async function sendPasswordReset(email: string): Promise<string> {
 /** Email a one-time sign-in link to the recovery email (it opens the app, or the website, already signed in).
     Never creates an account, and always says the same thing, so it can't be used to find accounts. */
 export async function sendSignInLink(email: string): Promise<string> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) return "Accounts are not set up in this version of the site.";
   const clean = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean) || clean.endsWith("@" + USERNAME_DOMAIN)) return "Enter the recovery email on your account.";

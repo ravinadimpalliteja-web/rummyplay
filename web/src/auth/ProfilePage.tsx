@@ -1,14 +1,14 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import StatsPanel from "./StatsPanel";
 import "../room/room.css";
-import { supabase } from "../lib/supabase";
+import { loadSupabase, useSupabase } from "../lib/supabase";
 import { buildMyData, saveMyData } from "./myData";
 import { isUsernameAccount, openAuth, pendingEmail, recoveryEmail, setRecoveryEmail, useAccount } from "./account";
 
 /** The player's own account page: who you are, change password, sign out, delete account. */
 export default function ProfilePage({ onBack }: { onBack: () => void }) {
   const { ready, session, guest, username } = useAccount();
-  const c = supabase;
+  const c = useSupabase();
 
   const shell = (body: ReactNode) => <section className="mode-page rs-page pf-page">
     <button className="back-link" onClick={onBack}>← Back</button>
@@ -57,7 +57,7 @@ function PasswordPanel() {
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState("");
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const c = supabase; if (!c) return;
+    const c = await loadSupabase().catch(() => null); if (!c) return;
     setMsg(""); setErr("");
     if (pw.length < 6) { setErr("Use a password with at least 6 characters."); return; }
     if (pw !== pw2) { setErr("The two passwords don't match."); return; }
@@ -82,7 +82,7 @@ function DeletePanel({ username, onDone }: { username: string | null; onDone: ()
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const word = username ?? "DELETE";
   const del = async () => {
-    const c = supabase; if (!c) return;
+    const c = await loadSupabase().catch(() => null); if (!c) return;
     setBusy(true); setErr("");
     const { error } = await c.rpc("delete_my_account");
     if (error) { setBusy(false); setErr("Could not delete the account. Please try again."); return; }

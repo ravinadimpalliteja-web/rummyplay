@@ -139,6 +139,7 @@ const NAV: { id: AppTab | "play"; label: string; icon: IconName }[] = [
 export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShellProps) {
   const w = useWallet();
   const bg = useBg();
+  const fdNav = useFirstDays(), quiet = !!fdNav && !fdNav.played;
   const shown = w.owned.includes(bg) ? bg : BGS[0].id;            // a colour this account hasn't unlocked falls back to Emerald
   const games = TILES.filter(t => isListed(t.id));
   const [game, setGame] = useState<GameId>(() => { try { const v = window.localStorage.getItem(GAME_KEY) as GameId | null; return v && games.some(g => g.id === v) ? v : (games.find(g => g.id === "ludo") ?? games[0]).id; } catch { return games[0].id; } });
@@ -238,12 +239,12 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShel
     {turnSheet?.kind === "choice" && <FriendsChoice game={turnSheet.game} onClose={() => setTurnSheet(null)} onTurns={() => setTurnSheet({ kind: "new", game: turnSheet.game })}
       onNow={() => { const g = turnSheet.game; setTurnSheet(null); if (g === "chess") onOpen("chess"); else { setFriendGame(g); onTab("friends"); } }} />}
     {turnSheet?.kind === "new" && <NewTurnSheet game={turnSheet.game} onClose={() => setTurnSheet(null)} onStarted={g => { setTurnSheet(null); onTurn(g); }} />}
-    <nav className="rx-nav" aria-label="Main">
+    <nav className="rx-nav" aria-label="Main">{/* before the first game Friends and Rewards wait quietly (still open) */}
       <span className="rx-rail-mark" aria-hidden="true"><img src="/brand/ambaro-elephant.webp" alt="" width={480} height={403} /></span>
       {NAV.map(n => n.id === "play"
         ? <button key="play" type="button" className="rx-navplay" aria-label={`Play ${games.find(g => g.id === game)?.name ?? ""}`} onClick={() => onOpen(game)}><Icon name="play" size={28} />PLAY</button>
-        : <button key={n.id} type="button" className={`rx-navbtn${tab === n.id ? " on" : ""}`} aria-current={tab === n.id ? "page" : undefined} onClick={() => onTab(n.id as AppTab)}>
-            <Icon name={n.icon} size={25} />{n.label}{n.id === "rewards" && <RewardsDot />}{n.id === "profile" && <BadgesDot />}
+        : <button key={n.id} type="button" className={`rx-navbtn${tab === n.id ? " on" : ""}${quiet && (n.id === "friends" || n.id === "rewards") ? " quiet" : ""}`} aria-current={tab === n.id ? "page" : undefined} onClick={() => onTab(n.id as AppTab)}>
+            <Icon name={n.icon} size={25} />{n.label}{n.id === "rewards" && !quiet && <RewardsDot />}{n.id === "profile" && <BadgesDot />}
           </button>)}
     </nav>
     {earned && <EarnedDialog e={earned} onClose={() => {
@@ -266,7 +267,7 @@ export default function AppShell({ tab, onTab, onOpen, onJoin, onTurn }: AppShel
     {welcome && ready && <Welcome onDone={signIn => {
       setWelcome(false);
       try { window.localStorage.setItem(ONBOARD_KEY, "1"); } catch { /* storage off */ }
-      if (signIn) openAuth("signin");
+      if (signIn) openAuth("signin"); else startFirstDays();
     }} />}
     {saveAsk && <SaveAsk onClose={() => setSaveAsk(false)} />}
     {remindAsk && !saveAsk && !earned && <ReminderAsk onClose={() => setRemindAsk(false)} />}
@@ -407,6 +408,57 @@ function UpdateBanner() {
   </div>;
 }
 
+/* ---------- a simpler first day ----------
+   A brand-new player (one who taps START on the welcome screen) gets a quieter Home: one "Start here" card until the
+   first finished game, then the extras arrive a day at a time (day 1 missions, day 2 shop and daily gift). From the
+   third day Home is the normal one. Players who already had the app never get the key, so they see no change. Only Home
+   is quieter: every tab and game still opens as before. */
+const FIRST_KEY = "rc-first-days";
+const dayNo = (t: number) => { const d = new Date(t); return Math.floor((t - d.getTimezoneOffset() * 60000) / 86400000); };
+function startFirstDays() {
+  try { if (!window.localStorage.getItem(FIRST_KEY)) window.localStorage.setItem(FIRST_KEY, JSON.stringify({ at: Date.now() })); } catch { /* storage off */ }
+}
+type FirstDays = { played: boolean; day: number; last: GameId | null };
+function firstDays(now: number): FirstDays | null {
+  try {
+    const at = (JSON.parse(window.localStorage.getItem(FIRST_KEY) ?? "null") as { at?: number } | null)?.at;
+    if (!at) return null;
+    // a finished game in any of the six (rcTally keeps rc-stats:<game>, online games included)
+    const played = Object.keys(window.localStorage).some(k => k.startsWith("rc-stats:") && (JSON.parse(window.localStorage.getItem(k) ?? "null")?.played ?? 0) > 0);
+    const day = Math.max(0, dayNo(now) - dayNo(at));
+    if ((played && day >= 2) || day >= 7) return null;          // day 3 on: the normal Home (or a week on without a game)
+    const last = (JSON.parse(window.localStorage.getItem("rc-last-game") ?? "null") as { g?: GameId } | null)?.g ?? null;
+    return { played, day, last };
+  } catch { return null; }
+}
+function useFirstDays() { const now = useNow(30_000); return firstDays(now); }
+
+function StartHere({ game, onPlay, onFriends }: { game: GameId; onPlay: () => void; onFriends: (() => void) | null }) {
+  const name = TILES.find(t => t.id === game)?.name ?? game;
+  return <section className="rx-fd-start" aria-label="Start here">
+    <small className="rx-fd-kicker">START HERE</small>
+    <h2>Your first game: {name} {game === "sudoku" || game === "words" ? "" : "vs computer"}</h2>
+    <p>{game === "sudoku" || game === "words" ? "Start with an easy one." : "An easy computer to start."} Win or lose, you earn coins.</p>
+    <div className="rx-fd-chips">{FIRST_MIN[game] && <span>{FIRST_MIN[game]}</span>}<span>Coins for playing</span><span>Works offline</span></div>
+    <button type="button" className="rx-btn rx-saffron rx-wide" onClick={onPlay}><Icon name="play" size={22} />PLAY</button>
+    {onFriends && <button type="button" className="ax-link rx-fd-friends" onClick={onFriends}>Playing with friends? Open a room</button>}
+  </section>;
+}
+const FIRST_MIN: Partial<Record<GameId, string>> = { ludo: "About 5 min", snakes: "About 3 min", ekah: "About 5 min", chess: "About 10 min", sudoku: "About 5 min", words: "About 2 min" };
+
+function FirstDaysStrip({ fd }: { fd: FirstDays }) {
+  const days = [["Day 1", "First game + missions"], ["Day 2", "Shop + daily gift"], ["Day 3", "Events, season pass, leaderboard"]];
+  return <section className="rx-fd-strip" aria-label="Your first 3 days">
+    <small className="rx-fd-title">YOUR FIRST 3 DAYS</small>
+    <ol>{days.map(([d, t], i) => <li key={d} className={i < fd.day || (i === 0 && fd.played) ? "done" : i === fd.day ? "now" : ""}>
+      <b>{d}{(i < fd.day || (i === 0 && fd.played)) && <Icon name="check" size={13} />}</b><span>{t}</span></li>)}</ol>
+  </section>;
+}
+
+function FirstLock({ text }: { text: string }) {
+  return <div className="rx-fd-lock"><span className="rx-fd-lock-ico"><Icon name="lock" size={18} /></span><span>{text}</span></div>;
+}
+
 /* ---------- home: the Game Stage ---------- */
 function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
   games: GameId[]; game: GameId; onPick: (id: GameId) => void; onOpen: (id: GameId) => void; onTab: (t: AppTab) => void; onFriends: (g: RoomGame | "chess") => void; onTurn: (g: TurnGame) => void;
@@ -420,6 +472,9 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
   const roomGame = RESUME.some(r => r.id === game && isListed(r.id)) ? (game as RoomGame) : null;
 
   const label = (id: GameId) => TILES.find(t => t.id === id)?.name ?? id;
+  const fd = useFirstDays();
+  const friends = () => { if (game === "chess") onFriends("chess"); else if (roomGame) onFriends(roomGame); };
+  const other: GameId = fd?.last === "snakes" ? "ludo" : "snakes";
   return <div className="rx-page rx-home">
     <UpdateBanner />
     <YourTurnCard onPlay={onTurn} onAll={() => onTab("friends")} />
@@ -438,7 +493,39 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
       }} />
     <GliderDots items={games} selected={game} label={label} onSelect={id => { onPick(id); buzz(8); }} />
 
-    <div className="rx-actions">
+    {fd && !fd.played ? <div className="rx-actions">
+      {room && <button type="button" className="rx-slim rx-slim-live" onClick={() => onOpen(game)}>
+        <span className="rx-slim-ico"><Icon name="play" size={18} /></span>
+        <span className="rx-slim-text"><strong>Back to your room</strong><small>{tile.name} · Room {room.code}</small></span>
+        <Icon name="chevron" size={18} />
+      </button>}
+      <StartHere game={game} onPlay={() => onOpen(game)} onFriends={roomGame || game === "chess" ? friends : null} />
+      <FirstLock text="Missions, events and the shop show up here after your first game" />
+    </div> : fd ? <div className="rx-actions">
+      <div className="rx-two">
+        <button type="button" className="rx-btn rx-green" onClick={() => onOpen(game)}><Icon name="bot" size={20} />{saved ? "Continue" : SOLO[game] ?? "vs Computer"}</button>
+        <button type="button" className="rx-btn rx-blue" disabled={!roomGame && game !== "chess"} onClick={friends}><Icon name="friends" size={20} />With Friends</button>
+      </div>
+      {room && <button type="button" className="rx-slim rx-slim-live" onClick={() => onOpen(game)}>
+        <span className="rx-slim-ico"><Icon name="play" size={18} /></span>
+        <span className="rx-slim-text"><strong>Back to your room</strong><small>{tile.name} · Room {room.code}</small></span>
+        <Icon name="chevron" size={18} />
+      </button>}
+      <FirstDaysStrip fd={fd} />
+      <section className="rx-fd-new" aria-label="New today">
+        <small className="rx-fd-kicker">NEW TODAY</small>
+        {fd.day === 0 ? <><h2>Daily missions are open</h2><p>3 small goals each day, like winning a game or solving a puzzle. Each one pays coins.</p></>
+          : <><h2>Shop and daily gift</h2><p>Collect a gift every day, and spend your coins on new looks for your games.</p></>}
+        <button type="button" className="rx-btn rx-saffron rx-wide" onClick={() => onTab("rewards")}>{fd.day === 0 ? "SEE MISSIONS" : "OPEN REWARDS"}</button>
+      </section>
+      {fd.day >= 1 && <MissionsRow onOpen={() => onTab("rewards")} />}
+      <button type="button" className="rx-slim" onClick={() => { onPick(other); onOpen(other); }}>
+        <span className="rx-slim-ico"><Icon name="play" size={18} /></span>
+        <span className="rx-slim-text"><strong>Try another game</strong><small>{other === "snakes" ? "Snakes & Ladders: 3 min, pure fun" : "Ludo: race your tokens home"}</small></span>
+        <Icon name="chevron" size={18} />
+      </button>
+      <FirstLock text={fd.day === 0 ? "Shop and daily gift: new tomorrow" : "Events, season pass and leaderboard: new tomorrow"} />
+    </div> : <div className="rx-actions">
       <div className="rx-two">
         <button type="button" className="rx-btn rx-green" onClick={() => onOpen(game)}><Icon name="bot" size={20} />{saved ? "Continue" : SOLO[game] ?? "vs Computer"}</button>
         <button type="button" className="rx-btn rx-blue" disabled={!roomGame && game !== "chess"} onClick={() => { if (game === "chess") onFriends("chess"); else if (roomGame) onFriends(roomGame); }}><Icon name="friends" size={20} />With Friends</button>
@@ -461,7 +548,7 @@ function HomeStage({ games, game, onPick, onOpen, onTab, onFriends, onTurn }: {
         <span className="rx-slim-text"><strong>Word of the Day</strong><small>{wordLine}</small></span>
         <Icon name="chevron" size={18} />
       </a>
-    </div>
+    </div>}
   </div>;
 }
 

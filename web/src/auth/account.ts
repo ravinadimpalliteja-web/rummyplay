@@ -46,6 +46,7 @@ function set(patch: Partial<Account>) {
   state = { ...state, ...patch };
   try {
     if (state.username) window.localStorage.setItem(NAME_KEY, state.username);
+    if (state.username && state.session && !state.session.user.is_anonymous) window.localStorage.setItem(NAME_KEY + ":" + state.session.user.id, state.username);
     else if (state.ready) window.localStorage.removeItem(NAME_KEY);
   } catch { /* storage off */ }
   subs.forEach(f => f());
@@ -54,11 +55,12 @@ export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.d
 export const getAccount = () => state;
 export const useAccount = () => useSyncExternalStore(subscribe, getAccount, getAccount);
 
-async function loadUsername(session: Session | null): Promise<string | null> {
+/** The account's username; null when it has none yet; undefined when it couldn't be read (no internet). */
+async function loadUsername(session: Session | null): Promise<string | null | undefined> {
   const c = await loadSupabase().catch(() => null);
   if (!c || !session || session.user.is_anonymous) return null;
   const { data, error } = await c.from("player_profiles").select("username").eq("user_id", session.user.id).maybeSingle();
-  if (error) { console.error("Could not read the player profile:", error.message); return null; }
+  if (error) { console.error("Could not read the player profile:", error.message); return undefined; }
   return (data?.username as string | null | undefined) ?? null;
 }
 
@@ -73,14 +75,25 @@ export function startAccount() {
   load(1000);
 }
 function follow(c: SupabaseClient) {
-  const apply = async (session: Session | null) => {
+  const apply = async (session: Session | null, first = false) => {
     const uid = session?.user.id ?? null, same = uid !== null && uid === state.session?.user.id;
     set({ session, guest: !!session?.user.is_anonymous, username: same ? state.username : null });
     if (same && state.username) { if (!state.ready) set({ ready: true }); return; }
+    /* A username this phone already knows for the account: ready at once, so the player's own coins show even with no
+       internet (the lookup below can retry for a long time offline). The plain rc-username belongs to the last account,
+       which is the one restored at start-up, so it counts for that first check only (phones from before this kept no other). */
+    let known: string | null = null;
+    if (uid && !session!.user.is_anonymous) {
+      try { known = window.localStorage.getItem(NAME_KEY + ":" + uid) || (first ? window.localStorage.getItem(NAME_KEY) : null); } catch { /* storage off */ }
+    }
+    if (known) set({ username: known, ready: true });
     const username = await loadUsername(session);
-    if ((state.session?.user.id ?? null) === uid) set({ username, ready: true });
+    if ((state.session?.user.id ?? null) !== uid) return;
+    if (username === undefined) { if (!known) set({ username: null, ready: true }); return; }   // offline: keep what is known
+    if (username === null && uid) { try { window.localStorage.removeItem(NAME_KEY + ":" + uid); } catch { /* storage off */ } }
+    if (username !== state.username || !state.ready) set({ username, ready: true });
   };
-  void c.auth.getSession().then(({ data }) => apply(data.session));
+  void c.auth.getSession().then(({ data }) => apply(data.session, true));
   listenForAppSignIn(c);
   c.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") set({ recovering: true });

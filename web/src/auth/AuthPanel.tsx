@@ -3,7 +3,7 @@ import { startLookSync } from "./look";
 import { SignupLook, myGender, setMyAvatar, setMyGender, type Gender } from "../app/avatar";
 import { EyeIcon } from "../ui/EyeIcon";
 import { createPortal } from "react-dom";
-import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { isSupabaseConfigured, useSupabase } from "../lib/supabase";
 import {
   APP_AUTH_CALLBACK, RUDE_NAME, USERNAME_HINT, USERNAME_RE, rudeName, claimUsername, doneRecovering, isNativeApp, sendPasswordReset, sendSignInLink, signInWithUsername, isNetworkError,
   signedOutOnPurpose, startAccount, useAccount, usernameAvailable, usernameEmail, type AuthReason
@@ -162,7 +162,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
   }, [menu]);
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(""), 3500); return () => window.clearTimeout(t); }, [toast]);
 
-  const c = supabase;
+  const c = useSupabase();   // loads just after the first screen (lib/supabase.ts); typing a password takes longer
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -277,7 +277,7 @@ export default function AuthPanel({ onProfile }: { onProfile?: () => void } = {}
     setBusy(null); setMenu(false); setToast("Signed out.");
   };
 
-  if (!isSupabaseConfigured || !c) {
+  if (!isSupabaseConfigured) {
     return <button className="account-trigger" onClick={() => setToast("Accounts are not set up in this version of the site.")}>Sign in{toast && createPortal(<span className="auth-toast" role="status">{toast}</span>, document.body)}</button>;
   }
 

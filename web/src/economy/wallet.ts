@@ -2,7 +2,7 @@
    signed-in player, backed up to Supabase (table player_wallets, one row per account, readable only by its owner and
    written only through the server-checked save_wallet() function) so it follows them to a new phone. Rules: ./rules.ts. Finished games arrive through src/lib/report.ts. */
 import { useSyncExternalStore } from "react";
-import { supabase } from "../lib/supabase";
+import { isSupabaseConfigured, loadSupabase } from "../lib/supabase";
 import { getAccount, subscribe as onAccount } from "../auth/account";
 import { takeGameEvents } from "../lib/report";
 import * as R from "./rules";
@@ -36,7 +36,7 @@ function view(): R.Wallet {
 function setTester(v: boolean) { if (tester !== v) { tester = v; emit(); } }
 async function checkTester(uid: string) {
   try { setTester(window.localStorage.getItem(TESTER_KEY(uid)) === "1"); } catch { /* storage off */ }
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) return;
   const { data, error } = await c.rpc("am_i_tester");
   if (error || owner !== uid) return;                     // offline: keep the last answer
@@ -55,22 +55,21 @@ export const useWallet = () => useSyncExternalStore(subscribeWallet, getWallet, 
 let saveTimer = 0;
 const same = (a: R.Wallet, b: R.Wallet) => a.coins === b.coins && a.xp === b.xp && a.owned.length === b.owned.length && a.owned.every(x => b.owned.includes(x));
 function scheduleCloudSave() {
-  const c = supabase;
-  if (!c || owner === GUEST) return;
+  if (!isSupabaseConfigured || owner === GUEST) return;
   window.clearTimeout(saveTimer);
   const who = owner, state = wallet;
   saveTimer = window.setTimeout(() => {
-    void c.rpc("save_wallet", { p_state: state }).then(({ data, error }) => {
+    void loadSupabase().then(c => c?.rpc("save_wallet", { p_state: state }).then(({ data, error }) => {
       if (error) { console.warn("Wallet backup failed:", error.message); return; }
       if (owner !== who || wallet !== state || !data) return;          // changed meanwhile: the next save settles it
       const kept = R.readWallet(data, Date.now());
       if (same(kept, state)) return;
       wallet = kept; writeLocal(who, kept); emit();                    // the server's copy wins (no new save needed)
-    });
+    }));
   }, 1500);
 }
 async function loadCloud(who: string): Promise<R.Wallet | null> {
-  const c = supabase;
+  const c = await loadSupabase().catch(() => null);
   if (!c) return null;
   const { data, error } = await c.from("player_wallets").select("state").eq("user_id", who).maybeSingle();
   if (error || !data) return null;

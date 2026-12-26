@@ -3,7 +3,7 @@
    signed in. Room games pass { online: true } and are recorded by the room server instead. Same rules as
    window.rcPractice in public/app-mode.js. Same list as window.rcReport in public/app-mode.js (used by the plain-HTML
    games): localStorage rc-game-events, newest 50. src/economy collects it when the app's home screen opens. */
-import { supabase } from "./supabase";
+import { loadSupabase } from "./supabase";
 
 export type GameResult = "win" | "lose" | "draw" | "done" | "daily";
 export const EVENTS_KEY = "rc-game-events";
@@ -34,8 +34,10 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.
 /** A practice game's result on the signed-in player's stats (nothing when signed out, online or pass & play). */
 async function savePractice(game: string, result: GameResult, info: GameInfo): Promise<void> {
   const outcome = OUTCOME[result];
-  if (!outcome || info.online || !supabase || !/^[a-z][a-z0-9]{1,19}$/.test(game)) return;
+  if (!outcome || info.online || !/^[a-z][a-z0-9]{1,19}$/.test(game)) return;
   try {
+    const supabase = await loadSupabase();
+    if (!supabase) return;
     const { data } = await supabase.auth.getSession();
     if (!data.session || data.session.user.is_anonymous) return;   // guests have no profile to show stats on
     const args = {

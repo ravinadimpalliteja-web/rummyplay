@@ -357,8 +357,15 @@ window.rcPractice = function (game, result, info) {
      #game screen of EKAH, Chess and Sudoku. */
   var SB = C.Plugins && C.Plugins.SystemBars;
   var GAME_SEL = '.ld-screen, .sl-screen, .game-screen, #game:not(.hidden):not([hidden])';
-  var inGame = function () { var el = document.querySelector(GAME_SEL); return !!el && el.getClientRects().length > 0; };
-  var full = null, queued = false;
+  var full = null, queued = false, gameEl = null;
+  /* This runs on every class change, which in a game is many times a second (dice, hopping tokens). While the game that
+     was found is still on the page and still matches, it is still on screen: no need to measure again (measuring makes
+     the phone redo its styles each time, which cost a budget phone frames in Snakes). */
+  var inGame = function () {
+    if (full && gameEl && gameEl.isConnected && gameEl.matches(GAME_SEL)) return true;
+    var el = document.querySelector(GAME_SEL); gameEl = el;
+    return !!el && el.getClientRects().length > 0;
+  };
   var syncBars = function (force) {
     if (root.classList.contains('rc-layer-open')) return;   // the page in the game layer looks after the bars
     var want = inGame();
@@ -385,6 +392,7 @@ window.rcPractice = function (game, result, info) {
     'html.rc-full .rc-sbar{display:none}';
   (document.head || root).appendChild(stripCss);
   var paintStrip = function () {
+    if (full) return;                                  // hidden during games (html.rc-full)
     var st = document.querySelector('.rc-sbar'); if (!st) return;
     var t = ''; try { t = localStorage.getItem('rc-app-bg') || ''; } catch (e) { /* storage off */ }
     var c = STRIP[t] || STRIP['bg-emerald'];   // no choice saved yet: Emerald is the default look
@@ -453,10 +461,13 @@ window.rcPractice = function (game, result, info) {
       unsplash();
     });
     requestAnimationFrame(function () { requestAnimationFrame(function () { wrap.classList.add('in'); shade.classList.add('in'); }); });
+    // fully slid in: Home underneath stops drawing (app-shell.css html.rc-under-l), so the game gets the whole phone
+    layer.under = setTimeout(function () { if (layer && layer.wrap === wrap) root.classList.add('rc-under-l'); }, 320);
   }
   function closeLayer(next) {
     if (!layer) return;
     var l = layer; layer = null;
+    clearTimeout(l.under); root.classList.remove('rc-under-l');   // Home draws again before the slide away
     try { if (l.frame.contentWindow && l.frame.contentWindow.rcLayerCleanup) l.frame.contentWindow.rcLayerCleanup(); } catch (e) { /* gone */ }
     if (next) { window.location.href = '/index.html' + next; return; }   // Home with a request (for example ?buy=)
     l.wrap.classList.remove('in'); l.shade.classList.remove('in');

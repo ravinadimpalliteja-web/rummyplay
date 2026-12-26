@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
    Data: Supabase leaderboard() (supabase/migrations/20261201_leaderboards_avatars.sql). Points come from finished
    games: friends games count most, practice games a little. */
 import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { loadSupabase } from "../lib/supabase";
 import { openAuth, useAccount } from "../auth/account";
 import { Avatar, useMyAvatar } from "./avatar";
 import { Icon } from "./AppShell";
@@ -27,8 +27,9 @@ export function weekDaysLeft(now = Date.now()) {
 }
 
 async function fetchBoard(period: Period, game: string | null, friends: boolean): Promise<Board | "error"> {
-  if (!supabase) return "error";
-  const { data, error } = await supabase.rpc("leaderboard", { p_period: period, p_game: game, p_friends: friends });
+  const c = await loadSupabase().catch(() => null);
+  if (!c) return "error";
+  const { data, error } = await c.rpc("leaderboard", { p_period: period, p_game: game, p_friends: friends });
   if (error || !data) return "error";
   return data as Board;
 }

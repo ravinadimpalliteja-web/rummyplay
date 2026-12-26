@@ -25,23 +25,43 @@
     if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* not yet */ } }
     return ctx;
   }
+  /* Loading in steps, so a budget phone isn't asked to fetch and decode all 33 sounds at the first tap (they used to
+     compete with the game that was opening): the small app-wide sounds first, then the rest two at a time a moment
+     later, Ludo and Snakes first. A sound a game asks for before its turn comes jumps the queue (that one call plays
+     the game's own older sound, as before). */
+  var FIRST = ['tap', 'coins', 'gift', 'chat', 'tick', 'nope', 'sticker', 'heart'];
+  var queue = [], busy = 0, started = {};
+  function fetchOne(n, done) {
+    var c = ac(); if (!c) return done && done();
+    started[n] = 1;
+    fetch('/sounds/sfx/' + n + '.mp3?v=' + VER).then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject(); })
+      .then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
+      .then(function (buf) { bufs[n] = buf; })
+      .catch(function () { /* the game's own sound plays instead */ })
+      .then(function () { if (done) done(); });
+  }
+  function pump() {
+    while (busy < 2 && queue.length) {
+      var n = queue.shift();
+      if (started[n]) continue;
+      busy++; fetchOne(n, function () { busy--; pump(); });
+    }
+  }
+  function need(n) { if (!started[n] && NAMES.indexOf(n) >= 0 && ac()) fetchOne(n); }
   function load() {
     var c = ac(); if (!c || asked) return;
     asked = true;
-    NAMES.forEach(function (n) {
-      fetch('/sounds/sfx/' + n + '.mp3?v=' + VER).then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject(); })
-        .then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
-        .then(function (buf) { bufs[n] = buf; })
-        .catch(function () { /* the game's own sound plays instead */ });
-    });
+    FIRST.forEach(need);
+    queue = NAMES.filter(function (n) { return FIRST.indexOf(n) < 0; });
+    setTimeout(pump, 1500);
   }
-  /* Browsers start sound only after a tap: the first tap wakes the player and loads the sounds (about 250 KB). */
+  /* Browsers start sound only after a tap: the first tap wakes the player and starts loading the sounds (about 250 KB). */
   var wake = function () { ac(); load(); };
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, wake, { capture: true, passive: true }); });
   function play(name, o) {
     o = o || {};
     var c = ctx, buf = bufs[name];
-    if (!c || !buf) { wake(); return false; }
+    if (!c || !buf) { wake(); need(name); return false; }
     if (c.state !== 'running') { try { c.resume(); } catch (e) { /* none */ } }
     try {
       var src = c.createBufferSource(), g = c.createGain();
@@ -59,6 +79,8 @@
     ui: function (name, o) { return uiOn() && play(name, o); },
     has: function (name) { return !!bufs[name]; },
     wake: wake,
+    /* a game about to start: fetch its sounds now, ahead of the queue */
+    want: function (names) { wake(); (names || []).forEach(need); },
     /* Your own turn running out in a room: call once each time the seconds left change. A heartbeat each second from
        10 seconds; in the last 5 it beats twice a second with a soft tick. Follows Settings › Sound. */
     beat: function (secs) {

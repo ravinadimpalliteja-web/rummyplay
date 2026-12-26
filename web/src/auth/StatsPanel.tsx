@@ -2,7 +2,7 @@
    Two lines per game: With friends (room games, recorded by the room server) and Practice (against the computer,
    reported by this device). Only numbers are kept: no game is ever stored. A game added later shows up on its own. */
 import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { loadSupabase } from "../lib/supabase";
 
 interface Row {
   game: string; mode: "friends" | "practice"; played: number; wins: number; losses: number; draws: number;
@@ -40,11 +40,10 @@ export default function StatsPanel({ userId }: { userId: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    if (!supabase) return;
-    void supabase.from("player_game_stats")
+    void loadSupabase().then(c => c?.from("player_game_stats")
       .select("game,mode,played,wins,losses,draws,second_places,third_places,streak,best_streak,best_score,best_time_ms")
       .eq("user_id", userId)
-      .then(({ data, error }) => { if (!live) return; if (error) setFailed(true); else setRows((data ?? []) as Row[]); });
+      .then(({ data, error }) => { if (!live) return; if (error) setFailed(true); else setRows((data ?? []) as Row[]); }));
     return () => { live = false; };
   }, [userId]);
 

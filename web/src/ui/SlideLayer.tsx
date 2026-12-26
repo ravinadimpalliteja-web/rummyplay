@@ -10,6 +10,14 @@ export function SlideLayer({ show, fade, children }: { show: boolean; fade?: boo
   const last = useRef<ReactNode>(null);
   if (show) last.current = children;
   const [mounted, setMounted] = useState(show), [shown, setShown] = useState(false);
+  /* Once the game has fully slid in, Home underneath stops drawing (html.rc-under-gl, app-shell.css): a budget phone was
+     still painting all six game cards behind the board. It comes back the moment Back is pressed, before the slide. */
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!shown) { root.classList.remove("rc-under-gl"); return; }
+    const t = window.setTimeout(() => root.classList.add("rc-under-gl"), 320);
+    return () => { window.clearTimeout(t); root.classList.remove("rc-under-gl"); };
+  }, [shown]);
   useEffect(() => {
     if (show) {
       setMounted(true);

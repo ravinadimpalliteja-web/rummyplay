@@ -940,3 +940,36 @@ button.ld-av-tap{border:0;padding:0;background:none;cursor:pointer;font:inherit;
 .ld-stats th{font:800 10.5px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#d9b96f;padding:4px 6px;text-align:center}
 .ld-stats td{padding:5px 6px;text-align:center;border-top:1px solid #315344;font-weight:700}
 .ld-stats td:first-child{text-align:left;display:flex;align-items:center;gap:6px;font-weight:600}
+
+/* Your die is back in your own seat card (as agreed before the G5 dock). On tall phones and tablets the cards, dice,
+   status line and the Chat | Stickers bar grow to use the room instead of leaving it empty. */
+@media (orientation:portrait) and (max-width:699px) and (min-height:760px){
+  .ld-sdie{--sd:48px!important}
+  .ld-seat{padding:9px 9px 9px 11px!important}
+  .ld-seat>.ld-seat-av{width:36px!important;height:36px!important}
+  .ld-seat .ld-seat-txt strong{font-size:16px!important}
+  .ld-status{font-size:16px!important}
+  .ld-bottom .rcc-pill{height:48px!important;font-size:16px}
+}
+@media (orientation:portrait) and (min-width:700px){
+  .ld-sdie{--sd:68px!important}
+  .ld-seat{padding:8px 12px 8px 16px!important;column-gap:12px!important;border-radius:16px!important}
+  .ld-seat>.ld-seat-av{width:44px!important;height:44px!important}
+  .ld-seat .ld-seat-txt strong{font-size:19px!important}
+  .ld-seat .ld-seat-txt small{font-size:13px!important}
+  .ld-seat-home b{width:11px;height:11px}
+  .ld-seat-home em{font-size:13.5px}
+  .ld-status{font-size:18px!important}
+  .ld-bottom .rcc-pill{height:50px!important;font-size:18px!important}
+  .ld-bottom .rcc-pill>:is(svg,img){width:26px!important;height:26px!important}
+}
+@media (orientation:portrait) and (min-width:1000px){
+  .ld-sdie{--sd:70px!important}
+  .ld-seat>.ld-seat-av{width:50px!important;height:50px!important}
+  .ld-seat .ld-seat-txt strong{font-size:22px!important}
+  .ld-seat .ld-seat-txt small{font-size:14px!important}
+  .ld-seat-home b{width:12px;height:12px}
+  .ld-seat-home em{font-size:15px}
+  .ld-status{font-size:20px!important}
+  .ld-bottom .rcc-pill{height:50px!important;font-size:20px!important}
+}

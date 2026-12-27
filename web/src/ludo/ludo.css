@@ -952,24 +952,24 @@ button.ld-av-tap{border:0;padding:0;background:none;cursor:pointer;font:inherit;
   .ld-bottom .rcc-pill{height:48px!important;font-size:16px}
 }
 @media (orientation:portrait) and (min-width:700px){
-  .ld-sdie{--sd:80px!important}
-  .ld-seat{padding:14px 14px 14px 18px!important;column-gap:12px!important;border-radius:18px!important}
-  .ld-seat>.ld-seat-av{width:48px!important;height:48px!important}
-  .ld-seat .ld-seat-txt strong{font-size:21px!important;margin-bottom:6px}
-  .ld-seat .ld-seat-txt small{font-size:13.5px!important}
-  .ld-seat-home b{width:12px;height:12px}
-  .ld-seat-home em{font-size:14px}
-  .ld-status{font-size:20px!important}
-  .ld-bottom .rcc-pill{min-height:62px;font-size:19px!important}
-  .ld-bottom .rcc-pill>:is(svg,img){width:28px!important;height:28px!important}
+  .ld-sdie{--sd:68px!important}
+  .ld-seat{padding:8px 12px 8px 16px!important;column-gap:12px!important;border-radius:16px!important}
+  .ld-seat>.ld-seat-av{width:44px!important;height:44px!important}
+  .ld-seat .ld-seat-txt strong{font-size:19px!important}
+  .ld-seat .ld-seat-txt small{font-size:13px!important}
+  .ld-seat-home b{width:11px;height:11px}
+  .ld-seat-home em{font-size:13.5px}
+  .ld-status{font-size:18px!important}
+  .ld-bottom .rcc-pill{height:50px!important;font-size:18px!important}
+  .ld-bottom .rcc-pill>:is(svg,img){width:26px!important;height:26px!important}
 }
 @media (orientation:portrait) and (min-width:1000px){
-  .ld-sdie{--sd:96px!important}
-  .ld-seat>.ld-seat-av{width:56px!important;height:56px!important}
-  .ld-seat .ld-seat-txt strong{font-size:25px!important}
-  .ld-seat .ld-seat-txt small{font-size:15px!important}
-  .ld-seat-home b{width:14px;height:14px}
-  .ld-seat-home em{font-size:16px}
-  .ld-status{font-size:24px!important}
-  .ld-bottom .rcc-pill{min-height:70px;font-size:21px!important}
+  .ld-sdie{--sd:70px!important}
+  .ld-seat>.ld-seat-av{width:50px!important;height:50px!important}
+  .ld-seat .ld-seat-txt strong{font-size:22px!important}
+  .ld-seat .ld-seat-txt small{font-size:14px!important}
+  .ld-seat-home b{width:12px;height:12px}
+  .ld-seat-home em{font-size:15px}
+  .ld-status{font-size:20px!important}
+  .ld-bottom .rcc-pill{height:50px!important;font-size:20px!important}
 }
